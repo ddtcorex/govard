@@ -14,16 +14,15 @@ Go-based local development orchestrator for PHP and web projects (Magento, Larav
 
 **Runtime:** Go 1.27.4+, Node.js 24 and pnpm (desktop frontend), Docker (for integration tests)
 
-## Workflow: Superpowers skills are mandatory
+## Workflow: the 3-phase process is mandatory
 
-Multi-step changes MUST follow the Superpowers skill workflow, in order:
-brainstorming (design kept under `docs/specs/` when this checkout is your
-workspace, otherwise in the workspace you work from),
-writing-plans (`docs/plans/`, same rule), then executing-plans with strict TDD.
-Neither artifact is ever committed here, since both directories are gitignored;
-describe durable outcomes in the PR body instead. When a
-superpowers-executed task completes, squash its per-task commits into one
-commit before considering the work done.
+Multi-step changes MUST follow the 3-phase process, in order: Brainstorm
+(design kept under `docs/specs/` when this checkout is your workspace,
+otherwise in the workspace you work from), Plan (`docs/plans/`, same rule),
+then Execute with strict TDD. Neither artifact is ever committed here, since
+both directories are gitignored; describe durable outcomes in the PR body
+instead. When a multi-commit task completes, squash its per-task commits into
+one commit before considering the work done.
 
 ## Repository Map
 
@@ -395,10 +394,10 @@ reference, VI counterpart).
 - After every squash/force-push to an existing PR branch, re-read the PR description and linked issue (`gh pr view`, `gh issue view`) and update them if the shipped diff no longer matches — a squash easily leaves stale Summary/Validation bullets behind.
 - Pushes use `--no-verify` because the machine-local pre-push rehearse expects Node `ci.yml` while govard ships Go `ci-pipeline.yml` (pre-existing mismatch; real gate = CI on the PR).
 
-## Superpowers Workflow Preferences
+## Workflow Preferences
 
 - Design records and plans stay out of git: `docs/specs/` and `docs/plans/` are gitignored. When this checkout is your workspace, write them there; when you work from a coordination workspace, write them there. Never `git add` them either way, and write nowhere else in this repository.
-- When a task executed via superpowers (subagent-driven-development, executing-plans, or any multi-commit implementation) is complete, proactively squash all commits made for that task into a single commit before considering the work done — don't leave the per-step/per-task commit history in place unless the user asks to keep it granular.
+- When a task executed as a multi-commit implementation is complete, proactively squash all commits made for that task into a single commit before considering the work done. Don't leave the per-step/per-task commit history in place unless the user asks to keep it granular.
 
 ## Pre-Completion Checklist
 

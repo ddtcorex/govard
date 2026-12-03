@@ -3,7 +3,7 @@ import { installFakeBindingsLoader } from "./fake-loaders.js";
 import { installFakeTransport } from "./fake-transport.js";
 
 /**
- * The Phase 0 gate's verdict (docs/superpowers/specs/2026-09-25-wails3-preview-spike-findings.md):
+ * The Phase 0 gate's verdict (docs/specs/2026-09-25-govard-wails3-preview-spike-findings.md):
  * Candidate A won, because only the transport seam exercises the generated model
  * path, so only it can catch a fixture whose keys do not match the Go JSON tags.
  * Both candidates are fully implemented behind this one switch point: flipping
