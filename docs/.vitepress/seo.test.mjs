@@ -82,7 +82,7 @@ test('every docs page carries a title and a description', async () => {
     const entries = await readdir(dir, { withFileTypes: true })
     const files = []
     for (const entry of entries) {
-      if (entry.name === 'node_modules' || entry.name === 'superpowers' || entry.name === 'public') continue
+      if (entry.name === 'node_modules' || entry.name === 'public') continue
       const full = join(dir, entry.name)
       if (entry.isDirectory()) files.push(...(await walk(full)))
       else if (entry.name.endsWith('.md')) files.push(full)
@@ -169,7 +169,7 @@ test('every English page renders a title of 60 characters or fewer with no doubl
     const entries = await readdir(dir, { withFileTypes: true })
     const files = []
     for (const entry of entries) {
-      if (entry.name === 'node_modules' || entry.name === 'superpowers' || entry.name === 'public') continue
+      if (entry.name === 'node_modules' || entry.name === 'public') continue
       const full = join(dir, entry.name)
       if (entry.isDirectory()) files.push(...(await walk(full)))
       else if (entry.name.endsWith('.md')) files.push(full)
@@ -203,7 +203,7 @@ test('every English page description fits in a search result; the Vietnamese tre
     const entries = await readdir(dir, { withFileTypes: true })
     const files = []
     for (const entry of entries) {
-      if (entry.name === 'node_modules' || entry.name === 'superpowers' || entry.name === 'public') continue
+      if (entry.name === 'node_modules' || entry.name === 'public') continue
       const full = join(dir, entry.name)
       if (entry.isDirectory()) files.push(...(await walk(full)))
       else if (entry.name.endsWith('.md')) files.push(full)
@@ -364,7 +364,7 @@ test('frontmatter title and description are valid YAML scalars when they contain
     const entries = await readdir(dir, { withFileTypes: true })
     const files = []
     for (const entry of entries) {
-      if (entry.name === 'node_modules' || entry.name === 'superpowers' || entry.name === 'public') continue
+      if (entry.name === 'node_modules' || entry.name === 'public') continue
       const full = join(dir, entry.name)
       if (entry.isDirectory()) files.push(...(await walk(full)))
       else if (entry.name.endsWith('.md')) files.push(full)
@@ -424,7 +424,7 @@ test('the English title guard measures against the site title config.ts publishe
     const entries = await readdir(dir, { withFileTypes: true })
     const files = []
     for (const entry of entries) {
-      if (entry.name === 'node_modules' || entry.name === 'superpowers' || entry.name === 'public') continue
+      if (entry.name === 'node_modules' || entry.name === 'public') continue
       const full = join(dir, entry.name)
       if (entry.isDirectory()) files.push(...(await walk(full)))
       else if (entry.name.endsWith('.md')) files.push(full)

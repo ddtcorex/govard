@@ -23,17 +23,17 @@ Thank you for contributing to **Govard** (`github.com/ddtcorex/govard`) — a Go
 
 4. Explore the repository map in `AGENTS.md` (`internal/engine/` is framework-agnostic core, `internal/frameworks/<name>/` holds per-framework logic).
 
-## Superpowers 3-Phase Workflow (AGENTS.md)
+## 3-Phase Workflow (AGENTS.md)
 
-Every multi-step change to this repository **MUST** follow the Superpowers skill workflow defined in `AGENTS.md`, in order:
+Every multi-step change to this repository **MUST** follow the 3-phase workflow defined in `AGENTS.md`, in order:
 
-1. **brainstorming**: explore intent, requirements, and design before writing code. Record the design under `docs/specs/` when this checkout is your workspace, or in the workspace you work from; both are ignored, and nothing dated is committed here.
-2. **writing-plans**: turn the approved design into a task-by-task plan with exact test and implementation sketches, under `docs/plans/` by the same rule. The plan is transient: delete it once the batch ships.
-3. **executing-plans** — implement task by task with strict **TDD**: write a failing test first, verify RED, implement, verify GREEN, then commit that task before starting the next. Do not commit while tests are red.
+1. **Brainstorm**: explore intent, requirements, and design before writing code. Record the design under `docs/specs/` when this checkout is your workspace, or in the workspace you work from; both are ignored, and nothing dated is committed here.
+2. **Plan**: turn the approved design into a task-by-task plan with exact test and implementation sketches, under `docs/plans/` by the same rule. The plan is transient: delete it once the batch ships.
+3. **Execute**: implement task by task with strict **TDD**: write a failing test first, verify RED, implement, verify GREEN, then commit that task before starting the next. Do not commit while tests are red.
 
-Describe durable outcomes in the PR body instead of committing dated spec/plan files. When a superpowers-executed task completes, squash its per-task commits into one commit.
+Describe durable outcomes in the PR body instead of committing dated spec/plan files. When a multi-commit task completes, squash its per-task commits into one commit.
 
-Do not skip ahead to implementation and do not bundle multiple TDD tasks into one commit during `executing-plans`.
+Do not skip ahead to implementation and do not bundle multiple TDD tasks into one commit during the Execute phase.
 
 ## Branch Naming
 
@@ -130,7 +130,7 @@ Do not claim verified/done/clean without having actually run the checks — be r
 
 1. Push your branch and open a PR into `master`.
 2. Fill out `.github/PULL_REQUEST_TEMPLATE.md` (Summary, Why, Changes, Validation, Linked Issues).
-3. Link the PR to the plan that produced it when the Superpowers workflow was used.
+3. Link the PR to the plan that produced it when the 3-phase workflow was used.
 4. Ensure CI (`make test` / `make build` via `.github/workflows/ci-pipeline.yml`) is green.
 5. After any squash/force-push, re-read the PR description and linked issue and update them if the diff no longer matches.
 

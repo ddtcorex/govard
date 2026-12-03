@@ -5,7 +5,7 @@ body:
   - type: markdown
     attributes:
       value: |
-        Before filing, please search existing issues and check `AGENTS.md` for the Superpowers 3-phase workflow.
+        Before filing, please search existing issues and check `AGENTS.md` for the 3-phase workflow.
         For questions, contact kaido4492@gmail.com.
 
   - type: dropdown
@@ -58,4 +58,4 @@ body:
       options:
         - label: I have searched existing issues and this is not a duplicate
           required: true
-        - label: I am willing to contribute a PR following the Superpowers 3-phase workflow and Conventional Commits
+        - label: I am willing to contribute a PR following the 3-phase workflow and Conventional Commits

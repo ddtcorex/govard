@@ -202,7 +202,7 @@ Full documentation (auto-synced to the [GitHub Wiki](https://github.com/ddtcorex
 
 ## 🤝 Contributing
 
-Builds, tests, and the mandatory brainstorming → writing-plans → executing-plans workflow live in [CONTRIBUTING.md](CONTRIBUTING.md) and `AGENTS.md`. Quick gate before pushing: `make test && make build`.
+Builds, tests, and the mandatory Brainstorm → Plan → Execute workflow live in [CONTRIBUTING.md](CONTRIBUTING.md) and `AGENTS.md`. Quick gate before pushing: `make test && make build`.
 
 ---
 

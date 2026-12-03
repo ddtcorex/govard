@@ -112,7 +112,7 @@ func TestDocsDoNotClaimDeployCheckIsReadOnly(t *testing.T) {
 		}
 		if d.IsDir() {
 			switch d.Name() {
-			case "node_modules", ".git", "superpowers", ".superpowers":
+			case "node_modules", ".git":
 				return filepath.SkipDir
 			}
 			return nil

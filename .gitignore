@@ -71,6 +71,6 @@
 .planning/
 .worktrees/
 .playwright-mcp/
-.superpowers/
+.maestro-build/
 docs/specs/
 docs/plans/
