@@ -1,7 +1,7 @@
 // docs/.vitepress/seo.test.mjs
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { relativePathToUrl, transformSitemapItems, SITEMAP_PRIORITIES, transformPageDataSeo, transformHeadSeo, resolveTitleTemplate, renderTitle, breadcrumbLd, SITE_TITLE } from './seo.ts'
+import { relativePathToUrl, transformSitemapItems, SITEMAP_PRIORITIES, transformPageDataSeo, transformHeadSeo, resolveTitleTemplate, renderTitle, breadcrumbLd, SITE_TITLE, SEARCH_BUTTON_TRANSLATIONS } from './seo.ts'
 
 test('relativePathToUrl handles home, locale home, and nested pages', () => {
   assert.equal(relativePathToUrl('index.md'), '/')
@@ -82,7 +82,7 @@ test('every docs page carries a title and a description', async () => {
     const entries = await readdir(dir, { withFileTypes: true })
     const files = []
     for (const entry of entries) {
-      if (entry.name === 'node_modules' || entry.name === 'public') continue
+      if (['node_modules', 'public', 'specs', 'plans'].includes(entry.name)) continue
       const full = join(dir, entry.name)
       if (entry.isDirectory()) files.push(...(await walk(full)))
       else if (entry.name.endsWith('.md')) files.push(full)
@@ -169,7 +169,7 @@ test('every English page renders a title of 60 characters or fewer with no doubl
     const entries = await readdir(dir, { withFileTypes: true })
     const files = []
     for (const entry of entries) {
-      if (entry.name === 'node_modules' || entry.name === 'public') continue
+      if (['node_modules', 'public', 'specs', 'plans'].includes(entry.name)) continue
       const full = join(dir, entry.name)
       if (entry.isDirectory()) files.push(...(await walk(full)))
       else if (entry.name.endsWith('.md')) files.push(full)
@@ -203,7 +203,7 @@ test('every English page description fits in a search result; the Vietnamese tre
     const entries = await readdir(dir, { withFileTypes: true })
     const files = []
     for (const entry of entries) {
-      if (entry.name === 'node_modules' || entry.name === 'public') continue
+      if (['node_modules', 'public', 'specs', 'plans'].includes(entry.name)) continue
       const full = join(dir, entry.name)
       if (entry.isDirectory()) files.push(...(await walk(full)))
       else if (entry.name.endsWith('.md')) files.push(full)
@@ -364,7 +364,7 @@ test('frontmatter title and description are valid YAML scalars when they contain
     const entries = await readdir(dir, { withFileTypes: true })
     const files = []
     for (const entry of entries) {
-      if (entry.name === 'node_modules' || entry.name === 'public') continue
+      if (['node_modules', 'public', 'specs', 'plans'].includes(entry.name)) continue
       const full = join(dir, entry.name)
       if (entry.isDirectory()) files.push(...(await walk(full)))
       else if (entry.name.endsWith('.md')) files.push(full)
@@ -424,7 +424,7 @@ test('the English title guard measures against the site title config.ts publishe
     const entries = await readdir(dir, { withFileTypes: true })
     const files = []
     for (const entry of entries) {
-      if (entry.name === 'node_modules' || entry.name === 'public') continue
+      if (['node_modules', 'public', 'specs', 'plans'].includes(entry.name)) continue
       const full = join(dir, entry.name)
       if (entry.isDirectory()) files.push(...(await walk(full)))
       else if (entry.name.endsWith('.md')) files.push(full)
@@ -443,4 +443,113 @@ test('the English title guard measures against the site title config.ts publishe
     if (rendered.length > 60) offences.push(`${relative(root, file)}: ${rendered.length} characters`)
   }
   assert.deepEqual(offences, [], `English titles that break the rule:\n${offences.join('\n')}`)
+})
+
+test('home pages use the main landmark layout', async () => {
+  const { readFile } = await import('node:fs/promises')
+  const { join } = await import('node:path')
+  const { fileURLToPath } = await import('node:url')
+  const root = fileURLToPath(new URL('..', import.meta.url))
+
+  for (const page of ['index.md', 'vi/index.md']) {
+    const body = await readFile(join(root, page), 'utf8')
+    assert.match(body, /^layout: HomeLayout/m, `${page} must use HomeLayout`)
+  }
+
+  const layout = await readFile(join(root, '.vitepress/theme/HomeLayout.vue'), 'utf8')
+  assert.match(layout, /<main[\s>]/, 'home layout must open a main landmark')
+  assert.match(layout, /<\/main>/, 'home layout must close the main landmark')
+})
+
+test('search button relies on its visible label for the accessible name', async () => {
+  const { readFile } = await import('node:fs/promises')
+  const { join } = await import('node:path')
+  const { fileURLToPath } = await import('node:url')
+  const root = fileURLToPath(new URL('..', import.meta.url))
+
+  assert.equal(SEARCH_BUTTON_TRANSLATIONS.root.buttonText, 'Search')
+  assert.equal(SEARCH_BUTTON_TRANSLATIONS.root.buttonAriaLabel, '')
+  assert.equal(SEARCH_BUTTON_TRANSLATIONS.vi.buttonText, 'Tìm kiếm')
+  assert.equal(SEARCH_BUTTON_TRANSLATIONS.vi.buttonAriaLabel, '')
+
+  const configSource = await readFile(join(root, '.vitepress/config.ts'), 'utf8')
+  assert.match(configSource, /SEARCH_BUTTON_TRANSLATIONS\.root/)
+  assert.match(configSource, /SEARCH_BUTTON_TRANSLATIONS\.vi/)
+})
+
+test('dark code colors meet AA contrast', async () => {
+  const { readFile } = await import('node:fs/promises')
+  const { join } = await import('node:path')
+  const { fileURLToPath } = await import('node:url')
+  const root = fileURLToPath(new URL('..', import.meta.url))
+  const css = await readFile(join(root, '.vitepress/theme/style.css'), 'utf8')
+
+  const background = '#0a1410'
+  const foregrounds = ['#7f9c88', '#7d8590']
+  assert.match(css, new RegExp(background), 'dark code background must stay pinned')
+
+  const luminance = (hex) => {
+    const parts = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255)
+    const channels = parts.map((c) => (c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4))
+    return 0.2126 * channels[0] + 0.7152 * channels[1] + 0.0722 * channels[2]
+  }
+  const bgLum = luminance(background)
+
+  for (const fg of foregrounds) {
+    assert.match(css, new RegExp(fg), `${fg} must be present in the theme`)
+    const fgLum = luminance(fg)
+    const ratio = (Math.max(fgLum, bgLum) + 0.05) / (Math.min(fgLum, bgLum) + 0.05)
+    assert.ok(ratio >= 4.5, `${fg} on ${background} is ${ratio.toFixed(2)}:1, below 4.5:1`)
+  }
+})
+
+test('unpaired english pages hide the missing vietnamese locale link', () => {
+  const siteConfig = { srcDir: new URL('.', import.meta.url).pathname.replace(/\.vitepress\/$/, '') }
+
+  const unpaired = { relativePath: 'workflows/ci-integration.md', frontmatter: {} }
+  transformPageDataSeo(unpaired, { siteConfig })
+  const styles = unpaired.frontmatter.head.filter((tag) => tag[0] === 'style')
+  assert.ok(styles.length > 0, 'unpaired page must emit a scoped style')
+  assert.match(styles[0][2], /\/vi\/workflows\/ci-integration/)
+  assert.match(styles[0][2], /display: none/)
+  for (const scope of ['.VPNavBarTranslations', '.VPNavScreenTranslations', '.VPNavBarExtra']) {
+    assert.ok(styles[0][2].includes(scope), `style must scope the hide rule to ${scope}`)
+  }
+
+  const paired = { relativePath: 'reference/cli-commands.md', frontmatter: {} }
+  transformPageDataSeo(paired, { siteConfig })
+  assert.equal(paired.frontmatter.head.filter((tag) => tag[0] === 'style').length, 0)
+})
+
+test('frontmatter titles and descriptions stay within display limits', async () => {
+  const { readdir, readFile } = await import('node:fs/promises')
+  const { join, relative } = await import('node:path')
+  const { fileURLToPath } = await import('node:url')
+  const root = fileURLToPath(new URL('..', import.meta.url))
+
+  const walk = async (dir) => {
+    const entries = await readdir(dir, { withFileTypes: true })
+    const files = []
+    for (const entry of entries) {
+      if (['node_modules', 'public', 'specs', 'plans'].includes(entry.name)) continue
+      const full = join(dir, entry.name)
+      if (entry.isDirectory()) files.push(...(await walk(full)))
+      else if (entry.name.endsWith('.md')) files.push(full)
+    }
+    return files
+  }
+
+  const offences = []
+  for (const file of await walk(root)) {
+    const body = await readFile(file, 'utf8')
+    const block = body.match(/^---\n([\s\S]*?)\n---/)?.[1]
+    if (!block) continue
+    for (const [key, limit] of [['title', 60], ['description', 160]]) {
+      const raw = block.match(new RegExp(`^${key}:\\s*(.*)$`, 'm'))?.[1]
+      if (!raw) continue
+      const value = raw.trim().replace(/^["']|["']$/g, '')
+      if (value.length > limit) offences.push(`${relative(root, file)}: ${key} ${value.length} > ${limit}`)
+    }
+  }
+  assert.deepEqual(offences, [], `metadata outliers:\n${offences.join('\n')}`)
 })

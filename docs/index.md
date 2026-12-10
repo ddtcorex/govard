@@ -1,5 +1,5 @@
 ---
-layout: home
+layout: HomeLayout
 title: "Govard: the DDEV alternative for Magento and Laravel"
 description: "Native Go local dev orchestrator for Magento, Laravel, Symfony and WordPress: a faster, more stable DDEV and Warden alternative with built-in HTTPS and sync."
 

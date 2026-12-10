@@ -8,6 +8,16 @@ export const SITE_TITLE = 'Govard'
 const MAX_TITLE_LENGTH = 60
 
 /**
+ * The button's visible text, including the platform shortcut keycap, already
+ * produces the correct accessible name. An aria-label duplicates that text
+ * with a different line break and fails axe label-content-name-mismatch.
+ */
+export const SEARCH_BUTTON_TRANSLATIONS = {
+  root: { buttonText: 'Search', buttonAriaLabel: '' },
+  vi: { buttonText: 'Tìm kiếm', buttonAriaLabel: '' },
+}
+
+/**
  * VitePress appends ` | <site title>` unless the template is false or `:title`,
  * and its own template option accepts a string or a boolean only. So the dedupe
  * is decided per page: drop the suffix when the title already names the brand
@@ -189,6 +199,14 @@ export function transformPageDataSeo(pageData: any, ctx: { siteConfig: any }): v
   // English member of the pair, or this page when it has no counterpart.
   const englishUrl = isVi && counterpartExists ? relativePathToUrl(counterpartRelativePath) : url
   head.push(['link', { rel: 'alternate', hreflang: 'x-default', href: `${SITE_HOSTNAME}${englishUrl}` }])
+
+  // VitePress renders a locale menu entry for every configured locale even when
+  // this page has no counterpart. Hide only that link on English unpaired pages.
+  if (!counterpartExists && !isVi) {
+    const viUrl = url === '/' ? '/vi/' : `/vi${url}`
+    const rule = `.VPNavBarTranslations a[href="${viUrl}"], .VPNavScreenTranslations a[href="${viUrl}"], .VPNavBarExtra a[href="${viUrl}"] { display: none; }`
+    head.push(['style', { 'data-unpaired-locale': url }, rule])
+  }
 
   const breadcrumb = breadcrumbLd(relativePath, pageData.title ?? SITE_TITLE, siteTitle)
   if (breadcrumb) head.push(['script', { type: 'application/ld+json' }, JSON.stringify(breadcrumb)])

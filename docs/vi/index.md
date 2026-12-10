@@ -1,7 +1,7 @@
 ---
-layout: home
-title: Govard — Giải pháp thay thế DDEV & Warden cho Magento, Laravel, Symfony, WordPress
-description: Govard là công cụ điều phối môi trường dev cục bộ viết bằng Go — nhanh và ổn định hơn DDEV, Warden. Tự động nhận diện Magento, Laravel, Symfony, WordPress. HTTPS tích hợp sẵn, Docker SDK, đồng bộ remote an toàn.
+layout: HomeLayout
+title: "Govard: thay DDEV và Warden cho Magento và Laravel"
+description: "Govard điều phối môi trường dev cục bộ bằng Go, thay DDEV và Warden. Tự nhận diện Magento, Laravel, Symfony, WordPress, có HTTPS và đồng bộ remote an toàn."
 
 hero:
   name: Govard

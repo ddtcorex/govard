@@ -1,6 +1,6 @@
 ---
 title: Benchmark của Govard
-description: Số đo hiệu năng Govard có thể tái lập từ harness nằm trong repo; start, stop, thời gian phản hồi đầu tiên, static deploy, DI compile và bộ nhớ, đo trên một máy được nêu tên.
+description: "Số đo hiệu năng Govard có thể tái lập từ harness trong repo: start, stop, phản hồi đầu tiên, static deploy, DI compile và bộ nhớ, trên máy được nêu tên."
 ---
 
 # Benchmark

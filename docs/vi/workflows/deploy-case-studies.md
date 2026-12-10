@@ -1,6 +1,6 @@
 ---
 title: Case study triển khai
-description: Những cấu hình triển khai govard cụ thể cho dự án Magento — Luma, Hyvä, nhiều theme và store view, chế độ developer và production, docroot symlink hoặc docroot thật — mỗi ca kèm cấu hình, lần diễn tập trong sandbox và lỗi mà nó ngăn được.
+description: "Cấu hình triển khai Govard cho Magento: Luma, Hyvä, nhiều theme và store view, developer hay production, docroot symlink hoặc thật, kèm sandbox diễn tập."
 ---
 
 # Case study triển khai
