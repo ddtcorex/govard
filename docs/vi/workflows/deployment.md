@@ -1,6 +1,6 @@
 ---
 title: Triển khai
-description: Triển khai một revision git lên remote bằng govard — pipeline task trung tính, recipe theo framework, hook, mô hình CI hai job với artifact, rollback, và sandbox để diễn tập ngay trên máy bạn.
+description: "Triển khai revision git lên remote bằng Govard: pipeline trung tính, recipe theo framework, hook, CI hai job có artifact, rollback và sandbox diễn tập."
 ---
 
 # Triển khai

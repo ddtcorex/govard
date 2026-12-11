@@ -1,5 +1,5 @@
 import { defineConfig } from 'vitepress'
-import { SITE_HOSTNAME, SITE_TITLE, transformSitemapItems, transformPageDataSeo, transformHeadSeo } from './seo'
+import { SITE_HOSTNAME, SITE_TITLE, SEARCH_BUTTON_TRANSLATIONS, transformSitemapItems, transformPageDataSeo, transformHeadSeo } from './seo'
 
 export default defineConfig({
   title: SITE_TITLE,
@@ -91,12 +91,14 @@ export default defineConfig({
       provider: 'local',
       options: {
         locales: {
+          root: {
+            translations: {
+              button: { ...SEARCH_BUTTON_TRANSLATIONS.root },
+            },
+          },
           vi: {
             translations: {
-              button: {
-                buttonText: 'Tìm kiếm',
-                buttonAriaLabel: 'Tìm kiếm',
-              },
+              button: { ...SEARCH_BUTTON_TRANSLATIONS.vi },
               modal: {
                 displayDetails: 'Hiển thị chi tiết',
                 resetButtonTitle: 'Xóa tìm kiếm',

@@ -1,6 +1,6 @@
 ---
 title: Các lệnh chạy không cần Docker — Govard
-description: Toàn bộ lệnh Govard có yêu cầu trong manifest không bao gồm Docker — phân tích audit không cần container, chẩn đoán trên host, remote và tunnel — kèm capability gate và mã thoát.
+description: "Các lệnh Govard chạy được không cần Docker: audit không dùng container, chẩn đoán trên host, remote và tunnel, kèm capability gate và mã thoát."
 ---
 
 # Chạy không cần Docker

@@ -152,6 +152,14 @@
   box-shadow: 0 0 0 1px rgba(13, 242, 89, 0.08) !important;
 }
 
+.dark .vp-doc [class*='language-'] > span.lang {
+  color: #7f9c88 !important;
+}
+
+.dark .vp-doc pre.shiki span[style*='--shiki-dark:#6A737D'] {
+  --shiki-dark: #7d8590 !important;
+}
+
 /* ---- Buttons ---- */
 .dark .VPNavBarTitle .title {
   color: var(--gov-primary-dark) !important;

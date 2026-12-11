@@ -1,6 +1,6 @@
 ---
-title: Framework được hỗ trợ — Magento, Mage-OS, Laravel, Symfony, WordPress
-description: Govard tự động nhận diện Magento 1/2, Mage-OS, Laravel, Symfony, Drupal, Shopware, CakePHP, PrestaShop, WordPress, Next.js và áp dụng cấu hình mặc định theo từng framework.
+title: "Framework được hỗ trợ: Magento, Laravel, Symfony"
+description: "Govard tự nhận diện Magento, Laravel, Symfony, Drupal, Shopware, WordPress và Next.js rồi áp cấu hình mặc định theo từng framework."
 ---
 
 # Frameworks
