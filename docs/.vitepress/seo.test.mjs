@@ -461,6 +461,18 @@ test('home pages use the main landmark layout', async () => {
   assert.match(layout, /<\/main>/, 'home layout must close the main landmark')
 })
 
+test('home layout keeps the upstream bottom spacing before the footer', async () => {
+  const { readFile } = await import('node:fs/promises')
+  const { join } = await import('node:path')
+  const { fileURLToPath } = await import('node:url')
+  const root = fileURLToPath(new URL('..', import.meta.url))
+  const layout = await readFile(join(root, '.vitepress/theme/HomeLayout.vue'), 'utf8')
+
+  assert.match(layout, /margin-bottom:\s*96px/, 'home layout must keep the base bottom spacing')
+  assert.match(layout, /min-width:\s*768px/, 'home layout must keep the desktop breakpoint')
+  assert.match(layout, /margin-bottom:\s*128px/, 'home layout must keep the desktop bottom spacing')
+})
+
 test('search button relies on its visible label for the accessible name', async () => {
   const { readFile } = await import('node:fs/promises')
   const { join } = await import('node:path')
