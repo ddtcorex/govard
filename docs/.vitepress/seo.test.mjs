@@ -592,3 +592,12 @@ test('config registers the llms plugin with the English only options', async () 
   assert.match(source, /ignoreFiles: \['vi\/\*\*'\]/)
   assert.match(source, /domain: SITE_HOSTNAME/)
 })
+
+test('transformPageDataSeo omits the Markdown alternate when no index page is generated', () => {
+  const siteConfig = { srcDir: new URL('.', import.meta.url).pathname.replace(/\.vitepress\/$/, '') }
+  const page = { relativePath: 'index.md', frontmatter: {} }
+  transformPageDataSeo(page, { siteConfig })
+  const links = page.frontmatter.head.filter((tag) => tag[0] === 'link')
+  assert.ok(links.some((tag) => tag[1].rel === 'describedby' && tag[1].href === '/llms.txt'))
+  assert.equal(links.some((tag) => tag[1].type === 'text/markdown'), false)
+})

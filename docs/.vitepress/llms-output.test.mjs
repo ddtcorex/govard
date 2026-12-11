@@ -6,6 +6,7 @@ test('build output publishes English llms files', async () => {
   const llms = await readFile(new URL('./dist/llms.txt', import.meta.url), 'utf8')
   const full = await readFile(new URL('./dist/llms-full.txt', import.meta.url), 'utf8')
   const cli = await readFile(new URL('./dist/reference/cli-commands.md', import.meta.url), 'utf8')
+  const home = await readFile(new URL('./dist/index.html', import.meta.url), 'utf8')
 
   assert.ok(llms.startsWith('# Govard'), 'llms.txt must start with the site H1')
   assert.match(llms, /^>/m, 'llms.txt must carry a blockquote summary')
@@ -17,4 +18,5 @@ test('build output publishes English llms files', async () => {
   for (const [name, text] of [['llms.txt', llms], ['llms-full.txt', full], ['cli.md', cli]]) {
     assert.equal(/[\u2014\u2013]/.test(text), false, `${name} must not carry em or en dashes`)
   }
+  assert.equal(home.includes('https://govard.ddtcorex.com/.md'), false, 'homepage must not link a Markdown file the plugin does not generate')
 })

@@ -191,7 +191,7 @@ export function transformPageDataSeo(pageData: any, ctx: { siteConfig: any }): v
   head.push(['link', { rel: 'describedby', href: '/llms.txt' }])
   head.push(['link', { rel: 'alternate', hreflang: isVi ? 'vi-VN' : 'en-US', href: `${SITE_HOSTNAME}${url}` }])
 
-  if (!isVi) {
+  if (!isVi && url !== '/') {
     head.push(['link', { rel: 'alternate', type: 'text/markdown', href: `${SITE_HOSTNAME}${url}.md` }])
   }
 
