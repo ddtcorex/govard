@@ -35,3 +35,7 @@ jobs:
       - name: Build VitePress
         run: npm run docs:build
         working-directory: docs
+
+      - name: LLM output tests
+        run: npm run docs:verify-llms
+        working-directory: docs

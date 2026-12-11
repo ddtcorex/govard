@@ -31,10 +31,10 @@ test('transformPageDataSeo adds canonical + reciprocal hreflang when a vi/ count
   const pageData = { relativePath: 'reference/cli-commands.md', frontmatter: {} }
   const siteConfig = { srcDir: new URL('.', import.meta.url).pathname.replace(/\.vitepress\/$/, '') }
   transformPageDataSeo(pageData, { siteConfig })
-  const head = pageData.frontmatter.head
-  assert.deepEqual(head[0], ['link', { rel: 'canonical', href: 'https://govard.ddtcorex.com/reference/cli-commands' }])
-  assert.deepEqual(head[1], ['link', { rel: 'alternate', hreflang: 'en-US', href: 'https://govard.ddtcorex.com/reference/cli-commands' }])
-  assert.deepEqual(head[2], ['link', { rel: 'alternate', hreflang: 'vi-VN', href: 'https://govard.ddtcorex.com/vi/reference/cli-commands' }])
+  const links = pageData.frontmatter.head.filter((tag) => tag[0] === 'link')
+  assert.ok(links.some((tag) => tag[1].rel === 'canonical' && tag[1].href === 'https://govard.ddtcorex.com/reference/cli-commands'))
+  assert.ok(links.some((tag) => tag[1].hreflang === 'en-US' && tag[1].href === 'https://govard.ddtcorex.com/reference/cli-commands'))
+  assert.ok(links.some((tag) => tag[1].hreflang === 'vi-VN' && tag[1].href === 'https://govard.ddtcorex.com/vi/reference/cli-commands'))
 })
 
 test('transformPageDataSeo skips the reciprocal hreflang when no counterpart file exists', () => {
@@ -42,8 +42,8 @@ test('transformPageDataSeo skips the reciprocal hreflang when no counterpart fil
   const siteConfig = { srcDir: new URL('.', import.meta.url).pathname.replace(/\.vitepress\/$/, '') }
   transformPageDataSeo(pageData, { siteConfig })
   const links = pageData.frontmatter.head.filter((t) => t[0] === 'link')
-  assert.equal(links.length, 3)
-  assert.deepEqual(links[2], ['link', { rel: 'alternate', hreflang: 'x-default', href: 'https://govard.ddtcorex.com/nonexistent-page' }])
+  assert.equal(links.filter((tag) => tag[1].hreflang).length, 2)
+  assert.ok(links.some((tag) => tag[1].hreflang === 'x-default' && tag[1].href === 'https://govard.ddtcorex.com/nonexistent-page'))
 })
 
 test('transformHeadSeo emits OG/Twitter tags using the resolved page title and description', () => {
@@ -82,7 +82,7 @@ test('every docs page carries a title and a description', async () => {
     const entries = await readdir(dir, { withFileTypes: true })
     const files = []
     for (const entry of entries) {
-      if (['node_modules', 'public', 'specs', 'plans'].includes(entry.name)) continue
+      if (['node_modules', 'public', 'specs', 'plans', '.vitepress', 'dist'].includes(entry.name)) continue
       const full = join(dir, entry.name)
       if (entry.isDirectory()) files.push(...(await walk(full)))
       else if (entry.name.endsWith('.md')) files.push(full)
@@ -110,10 +110,10 @@ test('transformPageDataSeo declares x-default pointing at the English page of a 
   const siteConfig = { srcDir: new URL('.', import.meta.url).pathname.replace(/\.vitepress\/$/, '') }
   const en = { relativePath: 'reference/cli-commands.md', frontmatter: {} }
   transformPageDataSeo(en, { siteConfig })
-  assert.deepEqual(en.frontmatter.head[3], ['link', { rel: 'alternate', hreflang: 'x-default', href: 'https://govard.ddtcorex.com/reference/cli-commands' }])
+  assert.ok(en.frontmatter.head.some((tag) => tag[1]?.hreflang === 'x-default' && tag[1].href === 'https://govard.ddtcorex.com/reference/cli-commands'))
   const vi = { relativePath: 'vi/reference/cli-commands.md', frontmatter: {} }
   transformPageDataSeo(vi, { siteConfig })
-  assert.deepEqual(vi.frontmatter.head[3], ['link', { rel: 'alternate', hreflang: 'x-default', href: 'https://govard.ddtcorex.com/reference/cli-commands' }])
+  assert.ok(vi.frontmatter.head.some((tag) => tag[1]?.hreflang === 'x-default' && tag[1].href === 'https://govard.ddtcorex.com/reference/cli-commands'))
 })
 
 test('transformPageDataSeo declares x-default for itself on a page with no counterpart', () => {
@@ -121,8 +121,8 @@ test('transformPageDataSeo declares x-default for itself on a page with no count
   const page = { relativePath: 'workflows/ci-integration.md', frontmatter: {} }
   transformPageDataSeo(page, { siteConfig })
   const links = page.frontmatter.head.filter((t) => t[0] === 'link')
-  assert.equal(links.length, 3)
-  assert.deepEqual(links[2], ['link', { rel: 'alternate', hreflang: 'x-default', href: 'https://govard.ddtcorex.com/workflows/ci-integration' }])
+  assert.equal(links.filter((tag) => tag[1].hreflang).length, 2)
+  assert.ok(links.some((tag) => tag[1].hreflang === 'x-default' && tag[1].href === 'https://govard.ddtcorex.com/workflows/ci-integration'))
 })
 
 test('transformSitemapItems adds x-default to a locale pair and to a lone page', () => {
@@ -169,7 +169,7 @@ test('every English page renders a title of 60 characters or fewer with no doubl
     const entries = await readdir(dir, { withFileTypes: true })
     const files = []
     for (const entry of entries) {
-      if (['node_modules', 'public', 'specs', 'plans'].includes(entry.name)) continue
+      if (['node_modules', 'public', 'specs', 'plans', '.vitepress', 'dist'].includes(entry.name)) continue
       const full = join(dir, entry.name)
       if (entry.isDirectory()) files.push(...(await walk(full)))
       else if (entry.name.endsWith('.md')) files.push(full)
@@ -203,7 +203,7 @@ test('every English page description fits in a search result; the Vietnamese tre
     const entries = await readdir(dir, { withFileTypes: true })
     const files = []
     for (const entry of entries) {
-      if (['node_modules', 'public', 'specs', 'plans'].includes(entry.name)) continue
+      if (['node_modules', 'public', 'specs', 'plans', '.vitepress', 'dist'].includes(entry.name)) continue
       const full = join(dir, entry.name)
       if (entry.isDirectory()) files.push(...(await walk(full)))
       else if (entry.name.endsWith('.md')) files.push(full)
@@ -364,7 +364,7 @@ test('frontmatter title and description are valid YAML scalars when they contain
     const entries = await readdir(dir, { withFileTypes: true })
     const files = []
     for (const entry of entries) {
-      if (['node_modules', 'public', 'specs', 'plans'].includes(entry.name)) continue
+      if (['node_modules', 'public', 'specs', 'plans', '.vitepress', 'dist'].includes(entry.name)) continue
       const full = join(dir, entry.name)
       if (entry.isDirectory()) files.push(...(await walk(full)))
       else if (entry.name.endsWith('.md')) files.push(full)
@@ -424,7 +424,7 @@ test('the English title guard measures against the site title config.ts publishe
     const entries = await readdir(dir, { withFileTypes: true })
     const files = []
     for (const entry of entries) {
-      if (['node_modules', 'public', 'specs', 'plans'].includes(entry.name)) continue
+      if (['node_modules', 'public', 'specs', 'plans', '.vitepress', 'dist'].includes(entry.name)) continue
       const full = join(dir, entry.name)
       if (entry.isDirectory()) files.push(...(await walk(full)))
       else if (entry.name.endsWith('.md')) files.push(full)
@@ -543,7 +543,7 @@ test('frontmatter titles and descriptions stay within display limits', async () 
     const entries = await readdir(dir, { withFileTypes: true })
     const files = []
     for (const entry of entries) {
-      if (['node_modules', 'public', 'specs', 'plans'].includes(entry.name)) continue
+      if (['node_modules', 'public', 'specs', 'plans', '.vitepress', 'dist'].includes(entry.name)) continue
       const full = join(dir, entry.name)
       if (entry.isDirectory()) files.push(...(await walk(full)))
       else if (entry.name.endsWith('.md')) files.push(full)
@@ -564,4 +564,40 @@ test('frontmatter titles and descriptions stay within display limits', async () 
     }
   }
   assert.deepEqual(offences, [], `metadata outliers:\n${offences.join('\n')}`)
+})
+
+test('transformPageDataSeo declares describedby and a Markdown alternate on English pages', () => {
+  const siteConfig = { srcDir: new URL('.', import.meta.url).pathname.replace(/\.vitepress\/$/, '') }
+  const page = { relativePath: 'reference/cli-commands.md', frontmatter: {} }
+  transformPageDataSeo(page, { siteConfig })
+  const links = page.frontmatter.head.filter((tag) => tag[0] === 'link')
+  assert.ok(links.some((tag) => tag[1].rel === 'describedby' && tag[1].href === '/llms.txt'))
+  assert.ok(links.some((tag) => tag[1].rel === 'alternate' && tag[1].type === 'text/markdown' && tag[1].href === 'https://govard.ddtcorex.com/reference/cli-commands.md'))
+})
+
+test('transformPageDataSeo omits the Markdown alternate on Vietnamese pages', () => {
+  const siteConfig = { srcDir: new URL('.', import.meta.url).pathname.replace(/\.vitepress\/$/, '') }
+  const page = { relativePath: 'vi/reference/cli-commands.md', frontmatter: {} }
+  transformPageDataSeo(page, { siteConfig })
+  const links = page.frontmatter.head.filter((tag) => tag[0] === 'link')
+  assert.ok(links.some((tag) => tag[1].rel === 'describedby' && tag[1].href === '/llms.txt'))
+  assert.equal(links.some((tag) => tag[1].type === 'text/markdown'), false)
+})
+
+test('config registers the llms plugin with the English only options', async () => {
+  const { readFile } = await import('node:fs/promises')
+  const source = await readFile(new URL('./config.ts', import.meta.url), 'utf8')
+  assert.match(source, /from ['"]vitepress-plugin-llms['"]/)
+  assert.match(source, /llmstxt\(/)
+  assert.match(source, /ignoreFiles: \['vi\/\*\*'\]/)
+  assert.match(source, /domain: SITE_HOSTNAME/)
+})
+
+test('transformPageDataSeo omits the Markdown alternate when no index page is generated', () => {
+  const siteConfig = { srcDir: new URL('.', import.meta.url).pathname.replace(/\.vitepress\/$/, '') }
+  const page = { relativePath: 'index.md', frontmatter: {} }
+  transformPageDataSeo(page, { siteConfig })
+  const links = page.frontmatter.head.filter((tag) => tag[0] === 'link')
+  assert.ok(links.some((tag) => tag[1].rel === 'describedby' && tag[1].href === '/llms.txt'))
+  assert.equal(links.some((tag) => tag[1].type === 'text/markdown'), false)
 })
