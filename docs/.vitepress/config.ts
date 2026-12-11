@@ -1,4 +1,5 @@
 import { defineConfig } from 'vitepress'
+import llmstxt from 'vitepress-plugin-llms'
 import { SITE_HOSTNAME, SITE_TITLE, SEARCH_BUTTON_TRANSLATIONS, transformSitemapItems, transformPageDataSeo, transformHeadSeo } from './seo'
 
 export default defineConfig({
@@ -11,8 +12,12 @@ export default defineConfig({
   lastUpdated: true,
   appearance: 'dark',
 
+  vite: {
+    plugins: [llmstxt({ domain: SITE_HOSTNAME, ignoreFiles: ['vi/**'] })],
+  },
+
   // sitemap.xml is generated at build time from the resolved page list
-  // (siteConfig.pages) plus git-based lastUpdated timestamps — do not
+  // (siteConfig.pages) plus git-based lastUpdated timestamps. Do not
   // hand-edit docs/public/sitemap.xml, it no longer exists as a static file.
   sitemap: {
     hostname: SITE_HOSTNAME,

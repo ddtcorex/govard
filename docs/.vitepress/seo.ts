@@ -48,7 +48,7 @@ export function relativePathToUrl(relativePath: string): string {
 }
 
 // Keyed by the English-relative sitemap url (no locale prefix, no leading
-// slash — matches the `item.url` shape VitePress's sitemap generator
+// slash, which matches the `item.url` shape VitePress's sitemap generator
 // produces). The same entry is applied to both the English page and its
 // `vi/` counterpart in transformSitemapItems below.
 export const SITEMAP_PRIORITIES: Record<string, { changefreq: string; priority: number }> = {
@@ -188,7 +188,12 @@ export function transformPageDataSeo(pageData: any, ctx: { siteConfig: any }): v
   }
 
   head.push(['link', { rel: 'canonical', href: `${SITE_HOSTNAME}${url}` }])
+  head.push(['link', { rel: 'describedby', href: '/llms.txt' }])
   head.push(['link', { rel: 'alternate', hreflang: isVi ? 'vi-VN' : 'en-US', href: `${SITE_HOSTNAME}${url}` }])
+
+  if (!isVi) {
+    head.push(['link', { rel: 'alternate', type: 'text/markdown', href: `${SITE_HOSTNAME}${url}.md` }])
+  }
 
   if (counterpartExists) {
     const counterpartUrl = relativePathToUrl(counterpartRelativePath)
