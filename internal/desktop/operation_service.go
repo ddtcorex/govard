@@ -75,7 +75,7 @@ var opRetryInflight = struct {
 // are retryable: succeeded, cancelled, and interrupted records are refused,
 // and an id with no terminal record is an error, never an invented run.
 //
-// Fail-closed scrub enforcement (deferred from Task 2): when the stored
+// Fail-closed scrub enforcement: when the stored
 // args carry a "***" scrub placeholder the replay is refused with an
 // actionable error asking for a fresh run with fresh credentials. The
 // placeholder no longer authenticates, so replaying it could only fail

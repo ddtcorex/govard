@@ -310,7 +310,7 @@ func streamDatabaseDumpWithLimit(ctx context.Context, runtime SandboxRuntime, fr
 	// Every failure is reported, not the first one checked. One failure in this
 	// chain causes the next: an import that dies closes the pipe under the
 	// stripper and the dump, and a dump that dies truncates the stream the import
-	// is reading. Reporting only the dump — the order this used to check in — named
+	// is reading. Reporting only the dump would name
 	// a broken pipe for a failure that was really `Unknown collation` in the
 	// import, which is the one sentence the operator needed. The labels say which
 	// side each error came from; the "partial" sentence says the sandbox database

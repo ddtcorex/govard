@@ -710,8 +710,8 @@ func ArtifactUploadCommandForTest(host Host, source, destination string, progres
 func writeTargetFile(ctx context.Context, host Host, target string, payload []byte) error {
 	temporary := target + ".tmp"
 	// The payload is the command's standard input, never part of its argv. A
-	// record carrying the captured output of a chatty step used to be embedded in
-	// the command text, and a payload past the kernel's argument limit made the
+	// record carrying the captured output of a chatty step embedded in the command
+	// text would pass the kernel's argument limit and make the
 	// command unlaunchable — the deploy then failed to write the very record that
 	// says what happened. Standard input has no such limit, and it also keeps the
 	// payload out of the target's process list.

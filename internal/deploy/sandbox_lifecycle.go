@@ -159,7 +159,7 @@ type SandboxRequest struct {
 	SeedMediaTarget  string
 	// SeedEnvSource and SeedEnvTarget copy one env file through EnvRewriter.
 	// A nil rewriter skips the file (the registry wiring in cmd supplies the
-	// framework implementation; see Task 5).
+	// framework implementation).
 	SeedEnvSource  string
 	SeedEnvTarget  string
 	SeedEnvMapping map[string]string

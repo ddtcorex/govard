@@ -187,7 +187,7 @@ func CoreCheck(ctx context.Context, sc *StepContext) error {
 //
 // It is shared rather than written twice because the answer is the same question
 // for both probes, and they are the same question precisely when the deploy path
-// is absent: a fresh host is the case that used to make the disk-space preflight
+// is absent: a fresh host is the case that would make the disk-space preflight
 // a silent no-op, because `df` on a path that does not exist fails. It runs in
 // the shell because the commands execute through the host's runner — on the
 // machine that owns the path — and it creates nothing on either branch.

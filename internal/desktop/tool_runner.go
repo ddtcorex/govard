@@ -34,7 +34,7 @@ type ToolArgSpec struct {
 // ToolPreset is one allowlisted tool invocation the desktop may run.
 // Display is the human-readable form of the base command, never executed.
 // Argv is the exec-ready base argv (no shell metacharacters by
-// construction); Task 2 appends validated args and runs it with exec.Command
+// construction); RunTool appends validated args and runs it with exec.Command
 // and no shell.
 type ToolPreset struct {
 	ID      string        `json:"id"`
@@ -47,7 +47,7 @@ type ToolPreset struct {
 // defaultSafeToolArgPattern allows plain tokens only: letters, digits, and
 // a small set of inert punctuation. It rejects whitespace and every shell
 // metacharacter (; & | $ ( ) < > \ ` " ' * ? ~ # ! ^ { } [ ]) with no
-// quoting exemption: Task 2 executes via shell-free argv, so a quote char
+// quoting exemption: RunTool executes via shell-free argv, so a quote char
 // is data, never protection, and is rejected like any other metachar.
 const defaultSafeToolArgPattern = `^[A-Za-z0-9_@+.,:/=-]+$`
 
@@ -139,7 +139,7 @@ func FindToolPreset(id string) (ToolPreset, bool) {
 // stored config. Resolution or config-load failures are returned (never a
 // silent fallback) so the palette can show guidance instead of a misleading
 // list; a resolved project with an unknown framework yields the generic set.
-// RunTool (Task 2) re-resolves the project at execution time.
+// RunTool re-resolves the project at execution time.
 func ListToolPresets(project string) ([]ToolPreset, error) {
 	root, _, err := resolveProjectRootForRemotes(project)
 	if err != nil {

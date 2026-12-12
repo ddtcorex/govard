@@ -97,8 +97,7 @@ var remoteAddCmd = &cobra.Command{
 		// capabilities, protection — and drop every identity flag, which is the
 		// reverse of what the 2026-09-17 plan decided and for the same reason it
 		// decided the opposite: an operator needs to state the target's shape,
-		// and a refusal made a hand-written block (which used to be dead weight)
-		// the only way to do it.
+		// and a refusal would make a hand-written block the only way to do it.
 		synthetic := name == deploy.SandboxRemoteName
 
 		host, _ := cmd.Flags().GetString("host")

@@ -820,7 +820,7 @@ func (e *Executor) printStep(step Step, status string, duration time.Duration) {
 // or "" when it has work. It covers the two tasks whose switch lives in the
 // options rather than in the recipe's command: the database backup runs only
 // with --db-backup, and the worker pause and resume only with the worker_control
-// setting. Both used to return success without doing anything.
+// setting.
 func optionSkipReason(id string, opts Options) string {
 	switch id {
 	case TaskDBBackup:

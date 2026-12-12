@@ -45,8 +45,7 @@ var projectListShowOrphans bool
 var projectListCmd = &cobra.Command{
 	Annotations: map[string]string{
 		// The listing reads the Govard registry only. The Docker-resource scan
-		// that used to ride on --orphans now lives in `project orphans`, which
-		// keeps the group's requirement.
+		// lives in `project orphans`, which keeps the group's requirement.
 		runtime.AnnotationRequires: string(runtime.CapNone),
 	},
 	Use:     "list",

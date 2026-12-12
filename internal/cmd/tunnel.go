@@ -687,8 +687,8 @@ func (s *tunnelHostSlot) get() string {
 var tunnelContainerRuntimeAvailable = func() bool { return runtime.Probe(runtime.CapDocker) == nil }
 
 // revertTunnelBaseURLOnStop runs the revert and reports a failure instead of
-// discarding it. The start path already warns on its deferred revert; the stop
-// path used to drop the error with _ =. A base URL that was not reverted
+// discarding it. The start path already warns on its deferred revert, and the stop
+// path must not drop the error. A base URL that was not reverted
 // outlives the tunnel and breaks every absolute URL the store emits, so silence
 // there is the one outcome the operator cannot diagnose.
 //

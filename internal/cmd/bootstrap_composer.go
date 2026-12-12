@@ -58,9 +58,7 @@ func ensureBootstrapAuthJSON(config engine.Config, opts BootstrapRuntimeOptions)
 		}
 
 		if useGlobal {
-			// Instead of copying, we just acknowledge it's there.
-			// If we need to write project-specific logic later, we can,
-			// but for now we rely on the mount handled in Render.
+			// The mount handled in Render already provides it.
 			pterm.Success.Printf("Using global auth.json from %s\n", globalAuthPath)
 			return nil
 		}

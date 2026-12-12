@@ -26,7 +26,7 @@ import (
 	"govard/internal/projectstores"
 )
 
-// AuditService backend (Task 2, WS-E health UX): wraps the existing audit
+// AuditService backend: wraps the existing audit
 // integrity paths so the desktop health header can run them docker-free.
 // It builds an audit.Runner with an integrity-only request (the same
 // container-free analyzers `govard audit run --checks integrity` executes),
@@ -37,11 +37,10 @@ import (
 // DisabledReason pointing at the CLI. Long runs register an op (kind
 // "audit") with audit:progress events and real cancel through CancelAudit.
 // The last completed result per project is indexed in memory for banner use
-// by Task 3 (the audit store on disk stays the durable record).
+// (the audit store on disk stays the durable record).
 //
 // This file stays binding-free (plain package functions, no Wails service
-// methods) so the bindings contract tests are unaffected until Task 3 binds
-// these to the frontend.
+// methods); HealthService exposes them to the frontend.
 
 // AuditCheckView is one audit check row for the UI. Docker-backed checks
 // render with Enabled=false and a DisabledReason, never hidden.
@@ -712,8 +711,8 @@ func GetAuditResult(projectID, sessionID, runID string) (AuditResultView, error)
 }
 
 // LastAuditResult reports the last completed integrity result for a project
-// root (any spelling; empty means the working directory), for banner use by
-// Task 3. It reads the persisted disk copy, so it survives service restarts.
+// root (any spelling; empty means the working directory), for banner use. It
+// reads the persisted disk copy, so it survives service restarts.
 // It reports false when no run has completed yet; cancelled and
 // infrastructure-failed runs never create an entry, so the banner keeps its
 // last completed result instead of flipping to an empty state.

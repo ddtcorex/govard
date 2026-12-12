@@ -728,20 +728,6 @@ func TestAuditModeFlagHelpDocumentsEveryTargetMode(t *testing.T) {
 	}
 }
 
-func TestAuditUnknownModeErrorNamesValidModes(t *testing.T) {
-	project := auditCommandProject(t, "magento2")
-	installAuditCommandDependencies(t, &commandLintBackend{})
-	_, err := executeAuditCommand(t, project, []string{"audit", "run", "--mode", "module"})
-	if err == nil {
-		t.Fatal("an unknown audit target mode was accepted")
-	}
-	for _, mode := range auditTargetModeVocabulary {
-		if !strings.Contains(err.Error(), mode) {
-			t.Fatalf("unknown-mode error does not name valid mode %q: %v", mode, err)
-		}
-	}
-}
-
 func TestAuditUnknownModeIsRejectedWithTheModeVocabulary(t *testing.T) {
 	// Outside any framework project: the mode vocabulary check must fire
 	// before target resolution can produce its less actionable

@@ -128,10 +128,7 @@ func RunBootstrapFrameworkFreshInstallForTest(cmd *cobra.Command, config engine.
 // RunBootstrapFrameworkFreshInstallWithOptionsForTest exposes
 // runBootstrapFrameworkFreshInstall for tests in /tests that need to set
 // fields RunBootstrapFrameworkFreshInstallForTest doesn't forward (e.g.
-// SkipUp) - added when Django moved off its own dedicated
-// runBootstrapDjangoFreshInstall function onto the registry FreshInstall
-// path, since RunBootstrapDjangoFreshInstallForTest (which used to serve
-// this purpose) no longer has any Django-specific function left to wrap.
+// SkipUp).
 func RunBootstrapFrameworkFreshInstallWithOptionsForTest(cmd *cobra.Command, config engine.Config, opts BootstrapRuntimeOptions) error {
 	return runBootstrapFrameworkFreshInstall(cmd, config, opts)
 }
