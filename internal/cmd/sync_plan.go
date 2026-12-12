@@ -282,9 +282,8 @@ func buildFallbackSyncPlanSummary(source, destination string, opts SyncExecution
 		"",
 		"Planned Actions:",
 		"",
-		// No rsync command is printed here on purpose. The display-only builder that
-		// used to fill this line had drifted from the argv the real builder produces,
-		// so a "planned" command that cannot be executed is worse than none: say what
+		// No rsync command is printed here on purpose. A display-only builder drifts
+		// from the argv the real builder produces, so a "planned" command that cannot be executed is worse than none: say what
 		// the plan would cover and why the command itself is not available.
 		" 1. The exact rsync command needs resolved endpoints; fix the remote",
 		"    configuration above and re-run, or use --path to narrow the sync.",

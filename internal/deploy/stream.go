@@ -162,8 +162,8 @@ func progressArgs(sc *StepContext) []string {
 // whole point is that an operator can tell the difference without waiting for the
 // timeout.
 func startHeartbeat(step Step, writer *liveWriter) func() {
-	// Read the cadence once, here, before the goroutine exists. The ticker used to
-	// read the variable from inside its own goroutine, which both raced with a test
+	// Read the cadence once, here, before the goroutine exists. Reading the
+	// variable from inside the goroutine would race with a test
 	// setting it and let a heartbeat change speed mid-flight — neither of which is
 	// what starting a heartbeat means.
 	interval := heartbeatCadence()

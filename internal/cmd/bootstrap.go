@@ -392,11 +392,10 @@ func RunBootstrapFreshForTest(cmd *cobra.Command, config engine.Config, opts Boo
 // runBootstrapFresh performs a fresh install, or prints the plan and returns
 // planned=true without touching anything when opts.Plan is set.
 //
-// The plan short-circuit must stay above every write: this path used to ignore
-// --plan entirely and rewrite composer.lock and app/etc/config.php on what the
-// operator believed was a dry run (issue #460). The caller falls through to the
-// completion banner only when planned is false, so a real fresh install keeps
-// the output it always had.
+// The plan short-circuit must stay above every write: a write before it would
+// rewrite composer.lock and app/etc/config.php on what the operator believes is
+// a dry run. The caller falls through to the completion banner only when
+// planned is false.
 func runBootstrapFresh(cmd *cobra.Command, config engine.Config, opts BootstrapRuntimeOptions) (planned bool, err error) {
 	def, ok := frameworks.Get(strings.ToLower(strings.TrimSpace(config.Framework)))
 	if !ok {

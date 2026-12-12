@@ -102,7 +102,7 @@ func (manager *ToolchainManager) Ensure(ctx context.Context) (ResolvedToolchain,
 	if raw := strings.TrimSpace(GovardGlintDigest); raw != "" {
 		imageRef, pinnedDigest, ok := officialImageReference(raw)
 		if !ok {
-			// A malformed release digest is a Task 9 release-pipeline bug,
+			// A malformed release digest is a release-pipeline bug,
 			// not a transient runtime condition, but it must not brick every
 			// user's local audit run for the life of a release: degrade
 			// exactly like every other official-path failure below (pull
@@ -310,7 +310,7 @@ func officialLabelsVerify(labels map[string]string, contextDigest string) bool {
 // officialImageReference pins the configured release digest into an
 // immutable image reference. It accepts the digest with or without a
 // "sha256:" prefix so it stays compatible regardless of the exact form
-// Task 9's release automation ends up injecting. A false "ok" means the
+// the release automation injects. A false "ok" means the
 // configured value is not a valid sha256 digest; callers must treat that as
 // just another official-path failure (fall back to the embedded build), not
 // a fatal error, since this value is baked in at build time and would

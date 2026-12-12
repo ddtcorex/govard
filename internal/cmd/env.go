@@ -501,7 +501,7 @@ func containsString(items []string, want string) bool {
 // single-quoted because the pipeline runs through `sh -c`: an argument a user
 // passes after --errors ("php; touch /tmp/x") would otherwise be re-parsed by
 // the shell. Follow is detected on the exact token, not on a substring, so
-// --no-log-prefix no longer suppresses the -f --tail=100 that makes the filter
+// --no-log-prefix must not suppress the -f --tail=100 that makes the filter
 // print anything at all.
 func buildErrorLogsCommand(cwd, project, composePath string, args []string) string {
 	parts := []string{

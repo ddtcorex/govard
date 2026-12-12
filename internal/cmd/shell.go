@@ -46,7 +46,6 @@ Pass -- to disambiguate flags:
 	DisableFlagParsing: true,
 	SilenceUsage:       true,
 	RunE: func(cmd *cobra.Command, args []string) error {
-		// Strip leading -- used to separate govard flags from shell command.
 		if len(args) > 0 && args[0] == "--" {
 			args = args[1:]
 		}

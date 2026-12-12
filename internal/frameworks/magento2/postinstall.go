@@ -374,8 +374,7 @@ func runMagentoSetupUpgrade(containerName string, config engine.Config) error {
 // Only the order-insensitive sections (scopes, system, themes, ...) are
 // restored: Magento writes those keyed arrays in a nondeterministic order, so on
 // an unchanged project a reshuffle there would otherwise read as a dirty
-// checkout. A reorder of 'modules' is kept on purpose. Issue #489 used to
-// suppress it, and that is the behaviour that changed: Magento's computed order
+// checkout. A reorder of 'modules' is kept on purpose: Magento's computed order
 // is authoritative, because the order of 'modules' is the module load order
 // (ModuleList follows it and setup:upgrade re-sorts it by module.xml
 // <sequence>), so restoring a stale one would silently decide plugin, DI and

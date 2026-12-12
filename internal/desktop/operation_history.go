@@ -15,7 +15,7 @@ import (
 )
 
 // OpStatus is the terminal state of a desktop operation history record.
-// Retry (Task 3) replays the stored args of failed records only; every
+// Retry replays the stored args of failed records only; every
 // other status is informational.
 type OpStatus string
 
@@ -45,7 +45,7 @@ const opHistoryInterruptedMessage = "Interrupted by app restart"
 // replay args, and how it ended. Args are scrubbed at write (see
 // scrubToolHistoryArgv) so the history file never stores raw secrets; a
 // scrubbed record carries "***" placeholders that no longer authenticate,
-// so Task 3's RetryOp must refuse such records at arg validation (fail
+// so RetryOp must refuse such records at arg validation (fail
 // closed with an actionable error, asking for fresh credentials) instead
 // of replaying a doomed invocation. Only Message is length-capped; Args
 // stay element-complete so non-secret replays keep their exact shape.
@@ -98,7 +98,7 @@ func OperationInflightPathForTest() string {
 }
 
 // OpArgsContainScrubMarkerForTest exposes scrub-placeholder detection for
-// tests: Task 3's RetryOp must refuse records whose args carry "***".
+// tests: RetryOp must refuse records whose args carry "***".
 func OpArgsContainScrubMarkerForTest(args []string) bool {
 	return opArgsContainScrubMarker(args)
 }
@@ -327,7 +327,7 @@ func splitArgFlag(arg string) (string, bool) {
 }
 
 // opArgsContainScrubMarker reports whether argv carries a "***" scrub
-// placeholder left by scrubToolHistoryArgv. Task 3's RetryOp must refuse
+// placeholder left by scrubToolHistoryArgv. RetryOp must refuse
 // such records at arg validation (fail closed with an actionable error
 // asking for fresh credentials): the placeholder no longer authenticates,
 // so replaying it can only fail opaquely deep in the service path, and the

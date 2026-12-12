@@ -183,7 +183,7 @@ var ErrNoRollbackBackup = errors.New("the release after the rollback target reco
 // T undoes the migrations of T+1…live, and T+1's dump is the database exactly as
 // it was before the first of them. The target's own dump is the state before
 // *its* migrations — an older schema than the code being restored — which is why
-// reading the target's record, as this command used to, restored the wrong data.
+// reading the target's record restores the wrong data.
 //
 // Refusing beats guessing: when that release recorded no dump (it deployed
 // without --db-backup) the honest answer is that this rollback cannot restore a

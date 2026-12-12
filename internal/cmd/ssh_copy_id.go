@@ -94,10 +94,9 @@ func shouldOfferSSHKeyCopy(remoteName string, remoteCfg engine.RemoteConfig, int
 	return pubKeyPath != ""
 }
 
-// sshKeyCopyConfirmPrinter builds the prompt. pterm's own default is No; this
-// used to override it to Yes, so a single Enter copied a public key onto a
-// remote nobody had asked govard to write to. The default now takes pterm's,
-// and the text names the key so a Yes is still informed.
+// sshKeyCopyConfirmPrinter builds the prompt. pterm's own default is No; a
+// default of Yes would let a single Enter copy a public key onto a remote nobody
+// asked govard to write to. The text names the key so a Yes is still informed.
 func sshKeyCopyConfirmPrinter() *pterm.InteractiveConfirmPrinter {
 	return pterm.DefaultInteractiveConfirm.WithDefaultValue(false)
 }

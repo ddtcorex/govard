@@ -289,7 +289,7 @@ func deployHostFor(ctx context.Context, config engine.Config, remote string, opt
 // `.govard.yml`, never to the command.
 //
 // An error that already carries a code passes through untouched. The resolvers
-// classify as they resolve, so re-wrapping one here used to demote it: a
+// classify as they resolve, so re-wrapping one here would demote it: a
 // missing `.govard.yml` reached `deploy plan` as a ConfigError and left as a
 // UsageError, which is the same defect this function exists to prevent, one
 // layer further out.

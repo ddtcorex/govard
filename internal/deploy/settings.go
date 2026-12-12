@@ -129,7 +129,7 @@ func ValidateRecipe(recipe Recipe) error {
 // error: the core never interprets the map, so only the recipe can say whether a
 // key exists. Catching it at plan time is the difference between "this deploy
 // cannot work, and here is the typo" and a deploy that quietly ignores what the
-// operator configured — a `static_content_locale` misspelling used to ship
+// operator configured — a `static_content_locale` misspelling would ship
 // content in every locale the recipe defaults to.
 //
 // A key the recipe renders itself ("<key>_args") is accepted when its base key is

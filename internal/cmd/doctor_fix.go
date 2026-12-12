@@ -604,7 +604,6 @@ func fixLegacyConfig(check engine.DoctorCheck) DoctorFixResult {
 		delete(stackRaw, "db")
 	}
 
-	// 2. Handle legacy features (redis, elasticsearch, rabbitmq)
 	if featuresRaw, ok := stackRaw["features"].(map[string]interface{}); ok {
 		// Map redis -> services.cache
 		if val, exists := featuresRaw["redis"]; exists {

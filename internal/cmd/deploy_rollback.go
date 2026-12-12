@@ -75,7 +75,7 @@ func runDeployRollback(cmd *cobra.Command, args []string) error {
 	// The dump a rollback restores belongs to the release that ran *after* the
 	// target: that deploy dumped the database before its own migrations, which is
 	// the state the target expects. The target's own dump is older than the code
-	// being restored, which is what this command used to restore.
+	// being restored.
 	var dumpRecord *deploy.Release
 	if withDB {
 		dumpRecord, err = deploy.RollbackBackup(ctx, host, target)

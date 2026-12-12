@@ -22,21 +22,20 @@ import (
 	"govard/internal/frameworks"
 )
 
-// DoctorService backend (Task 1, WS-E health UX): wraps the existing doctor
+// Doctor fix backend: wraps the existing doctor
 // engine with a per-check fix allowlist so dead warnings become one-click
 // fixes. Safe fixes apply directly; risky fixes (network, volume, config
 // mutations, and anything touching a running project container) need a
 // dry-run preview token plus an explicit confirm; checks with no safe fix
 // expose fixKind none and no fix path at all.
 //
-// Task 3 binds these to the frontend (DoctorService methods delegating to
-// these functions plus bridge.js routes); this file stays binding-free so
-// the bindings contract tests are unaffected until then.
+// This file stays binding-free (no Wails service methods); HealthService
+// delegates to these functions.
 //
 // Project scoping: unscoped calls resolve project files from the process
 // working directory, exactly like `govard doctor --fix` run from a project
 // root. The ForProject variants scope the real dispatcher to an explicit
-// project root instead (Task 3 wiring); the allowlist, token, and sanitize
+// project root instead; the allowlist, token, and sanitize
 // layers here are root-agnostic.
 
 type DoctorFixKind string
@@ -469,7 +468,7 @@ func doctorFixNeedsProjectScope(checkID string) bool {
 // operate on the app's working directory. Host-global fixes may run
 // explicitly unscoped. The unscoped legacy wrappers (PreviewDoctorFix,
 // ApplyDoctorFix) keep their working-directory behavior for the hermetic
-// Task 1 seam and CLI-like callers; every desktop-UI path goes through the
+// seam and CLI-like callers; every desktop-UI path goes through the
 // ForProject variants or the HealthService, which both enforce this.
 func requireDoctorFixProjectScope(checkID string, projectRoot string) error {
 	if strings.TrimSpace(projectRoot) != "" || !doctorFixNeedsProjectScope(checkID) {
