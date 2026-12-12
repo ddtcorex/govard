@@ -82,7 +82,7 @@ func TestAuditScopeDiffAutoDetectsBase(t *testing.T) {
 	// With --base auto, should not fail on base missing; it should attempt detection and then run (or fail later not on base).
 	backend := &commandLintBackend{}
 	installAuditCommandDependencies(t, backend)
-	output, err := executeAuditCommand(t, project, []string{"audit", "run", "--scope", "diff", "--base", "auto", "--format", "json"})
+	_, err = executeAuditCommand(t, project, []string{"audit", "run", "--scope", "diff", "--base", "auto", "--format", "json"})
 	// The error, if any, must not be "audit diff requires --base" – auto should have resolved.
 	if err != nil && strings.Contains(err.Error(), "audit diff requires --base") {
 		t.Fatalf("auto base should have resolved, got %v", err)
@@ -99,7 +99,6 @@ func TestAuditScopeDiffAutoDetectsBase(t *testing.T) {
 		if req.Scope != "diff" {
 			t.Fatalf("scope = %q, want diff", req.Scope)
 		}
-		_ = output
 	}
 }
 
