@@ -243,8 +243,6 @@ jobs:
 
       - name: Publish
         run: npm publish ./npm --access public --provenance
-        env:
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_PUBLISH_AUTH }}
 
   # Proves both install channels work on a fresh machine for every tag
   # (stable and beta). Beta tags exercise this job without touching
