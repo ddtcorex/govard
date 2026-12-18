@@ -5,6 +5,56 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.84.0] - 2026-12-18
+
+### Added
+
+- The documentation site publishes `/llms.txt`, `/llms-full.txt` and a
+  Markdown version of each English page, linked from the page head (#716).
+
+### Changed
+
+- Govard builds with Go 1.27.4, and the desktop app moves from a Wails v3
+  pre-release to Wails 3.1.0. The direct Go modules move to their latest stable
+  releases (#680).
+- `govard env up` runs its readiness probes concurrently and moves the release
+  check off the critical path, and a container that exits once is retried for
+  the full abort window before `env up` fails (#699, #703).
+- `govard env down` no longer waits Docker's 10 s grace period on Varnish: the
+  blueprints cap its stop grace period at 2 s (#695).
+- The npm wrapper is published with Node 24, as npm trusted publishing
+  requires (#718).
+
+### Fixed
+
+- `govard sync --delete` no longer deletes `.git/`, `.env`, `auth.json`, keys
+  or the framework's protected paths on either endpoint. The framework paths
+  are anchored to the project root, and an excluded path is also left out of
+  the transfer, so a source `.env` is not pulled over the local one
+  (#691, #704).
+- `govard db import --drop` no longer resets the database before the import
+  file, credentials and stream are known to work, and an import into a remote
+  hands the credential over on stdin. Dumps staged by `--stream-db` that a
+  killed process left behind are removed after 24 hours (#693, #702, #705).
+- Two projects starting at the same time no longer lose each other's proxy
+  route: Caddy config writes are guarded with `If-Match` and retried (#697,
+  #705).
+- `govard tunnel start` routes the tunnel host to the same upstream as the
+  project's own domain (Varnish when the stack has it) instead of always the
+  web container (#689, #705).
+- `govard sandbox up --profile full` starts the database and cache on a
+  project whose recipe declares no sandbox services (#707).
+- Seven small audit findings, among them `store_domains` values that could
+  break the generated nginx and Apache maps, unquoted arguments in
+  `env logs --errors`, and `gateway allow-key` accepting `ssh-dss` keys (#701).
+- The Cloudsmith retention job deletes on its monthly schedule instead of
+  always running as a dry run (#681).
+
+### Documentation
+
+- Search and SEO fixes on the documentation site (#683, #685, #712, #714), and
+  the benchmark numbers re-measured after the teardown fix (#709).
+
 ## [1.83.0] - 2026-11-12
 
 ### Added
