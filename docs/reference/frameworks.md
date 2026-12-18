@@ -57,6 +57,8 @@ Govard detects supported frameworks and applies runtime defaults plus version-aw
 
 `—` means Govard does not force a default for that stack component.
 
+PHP images configure OPcache with `opcache.revalidate_freq = 0`, so an edited PHP or template file is revalidated on the next request rather than served stale for up to two seconds. The bundled GD extension is built with WebP support.
+
 ---
 
 ## Version-Aware Overrides

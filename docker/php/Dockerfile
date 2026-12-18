@@ -35,6 +35,7 @@ RUN set -eux; \
     freetype-dev \
     libjpeg-turbo-dev \
     libpng-dev \
+    libwebp-dev \
     libzip-dev \
     libxml2-dev \
     icu-dev \
@@ -75,9 +76,9 @@ RUN set -eux; \
 RUN set -eux; \
     PHP_VERSION_INT=$(echo $PHP_VERSION | cut -d. -f1,2 | tr -d .); \
     if [ "$PHP_VERSION_INT" -ge 74 ]; then \
-    docker-php-ext-configure gd --with-freetype --with-jpeg; \
+    docker-php-ext-configure gd --with-freetype --with-jpeg --with-webp; \
     else \
-    docker-php-ext-configure gd --with-freetype-dir=/usr/include/ --with-jpeg-dir=/usr/include/; \
+    docker-php-ext-configure gd --with-freetype-dir=/usr/include/ --with-jpeg-dir=/usr/include/ --with-webp-dir=/usr/include/; \
     fi; \
     if [ "$PHP_VERSION_INT" -ge 72 ]; then \
     libsodium_opt="sodium"; \
