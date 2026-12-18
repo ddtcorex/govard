@@ -28,6 +28,7 @@ var frontendContainerStateRunner = inspectFrontendContainerState
 type FrontendDependenciesForTest struct {
 	DiscoverFrontendSyncRuntimeForFramework func(string) (types.FrontendSyncDiscoverer, bool)
 	RenderFrontendBlueprintForFramework     func(string) (types.FrontendSyncRenderer, bool)
+	PrepareFrontendRuntimeForFramework      func(string) (types.FrontendSyncPreparer, bool)
 	IsContainerRunning                      func(context.Context, string) bool
 	RunCompose                              func(context.Context, engine.ComposeOptions) error
 	WaitForRuntimeReadiness                 func(context.Context, engine.Config, types.FrontendSyncRuntime) error
@@ -38,6 +39,7 @@ type FrontendDependenciesForTest struct {
 var frontendDeps = FrontendDependenciesForTest{
 	DiscoverFrontendSyncRuntimeForFramework: frameworks.FrontendSyncDiscoverer,
 	RenderFrontendBlueprintForFramework:     frameworks.FrontendSyncRenderer,
+	PrepareFrontendRuntimeForFramework:      frameworks.FrontendSyncPreparer,
 	IsContainerRunning:                      engine.IsContainerRunning,
 	RunCompose:                              engine.RunCompose,
 	WaitForRuntimeReadiness:                 waitForFrontendRuntimeReadiness,
@@ -127,6 +129,11 @@ func runFrontendStart(ctx context.Context, root string, config engine.Config, st
 	if err := validateFrontendRuntime(runtime); err != nil {
 		return err
 	}
+	if prepare, ok := frontendDeps.PrepareFrontendRuntimeForFramework(config.Framework); ok {
+		if err := prepare(ctx, root, config, composePath); err != nil {
+			return fmt.Errorf("prepare frontend runtime: %w", err)
+		}
+	}
 	if err := frontendDeps.RunCompose(ctx, frontendComposeOptions(root, config, composePath, []string{"up", "-d"}, stdout, stderr)); err != nil {
 		return fmt.Errorf("start frontend services: %w", err)
 	}
@@ -176,7 +183,7 @@ func runFrontendLogs(ctx context.Context, root string, config engine.Config, req
 	if err := requireFrontendBackend(ctx, config, "logs"); err != nil {
 		return err
 	}
-	runtime, err := discover(root)
+	runtime, err := discover(root, config)
 	if err != nil {
 		return fmt.Errorf("discover frontend runtime: %w", err)
 	}
@@ -339,6 +346,9 @@ func SetFrontendDependenciesForTest(dependencies FrontendDependenciesForTest) fu
 	}
 	if dependencies.RenderFrontendBlueprintForFramework != nil {
 		frontendDeps.RenderFrontendBlueprintForFramework = dependencies.RenderFrontendBlueprintForFramework
+	}
+	if dependencies.PrepareFrontendRuntimeForFramework != nil {
+		frontendDeps.PrepareFrontendRuntimeForFramework = dependencies.PrepareFrontendRuntimeForFramework
 	}
 	if dependencies.IsContainerRunning != nil {
 		frontendDeps.IsContainerRunning = dependencies.IsContainerRunning

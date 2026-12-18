@@ -394,7 +394,7 @@ func varnishTemplateFramework(framework string) string {
 }
 
 // blueprintVersion should be incremented whenever architectural changes are made to the embedded blueprints
-const blueprintVersion = "1.47"
+const blueprintVersion = "1.48"
 
 func RenderBlueprintWithProfile(root string, config Config, profile string) error {
 	blueprintsFS, err := resolveBlueprintsDirForConfig(root, config)

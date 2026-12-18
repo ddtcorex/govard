@@ -22,7 +22,7 @@ type fakeFrontendSyncProvider struct {
 	discovered  bool
 }
 
-func (provider *fakeFrontendSyncProvider) DiscoverFrontendSyncRuntime(string) (types.FrontendSyncRuntime, error) {
+func (provider *fakeFrontendSyncProvider) DiscoverFrontendSyncRuntime(string, engine.Config) (types.FrontendSyncRuntime, error) {
 	provider.discovered = true
 	return provider.runtime, nil
 }
@@ -434,5 +434,144 @@ func frontendCommandConfig() engine.Config {
 		Framework:   "fake-framework",
 		Domain:      "sample.test",
 		Stack:       engine.Stack{Features: engine.Features{FrontendSync: true}},
+	}
+}
+
+func TestFrontendStartRunsPreparerBeforeComposeUp(t *testing.T) {
+	root := t.TempDir()
+	config := frontendCommandConfig()
+	provider := &fakeFrontendSyncProvider{
+		runtime: types.FrontendSyncRuntime{
+			Mode:     "fake",
+			Services: []string{"sync"},
+			PublicEndpoint: types.FrontendSyncPublicEndpoint{
+				Path:    "/frontend-client/*",
+				Service: "sync",
+				Port:    3000,
+			},
+		},
+		composePath: "/generated/frontend.yml",
+	}
+
+	events := []string{}
+	var prepareRoot, prepareCompose string
+	restore := cmd.SetFrontendDependenciesForTest(cmd.FrontendDependenciesForTest{
+		DiscoverFrontendSyncRuntimeForFramework: func(string) (types.FrontendSyncDiscoverer, bool) { return provider.DiscoverFrontendSyncRuntime, true },
+		RenderFrontendBlueprintForFramework:     func(string) (types.FrontendSyncRenderer, bool) { return provider.RenderFrontendBlueprint, true },
+		PrepareFrontendRuntimeForFramework: func(name string) (types.FrontendSyncPreparer, bool) {
+			if name != "fake-framework" {
+				t.Fatalf("preparer lookup framework = %q", name)
+			}
+			return func(_ context.Context, gotRoot string, gotConfig engine.Config, composePath string) error {
+				prepareRoot = gotRoot
+				prepareCompose = composePath
+				if gotConfig.ProjectName != config.ProjectName {
+					t.Fatalf("prepare config = %#v", gotConfig)
+				}
+				events = append(events, "prepare")
+				return nil
+			}, true
+		},
+		IsContainerRunning: func(context.Context, string) bool { return true },
+		RunCompose:         func(context.Context, engine.ComposeOptions) error { events = append(events, "compose-up"); return nil },
+		WaitForRuntimeReadiness: func(context.Context, engine.Config, types.FrontendSyncRuntime) error {
+			events = append(events, "healthy")
+			return nil
+		},
+		RegisterFrontendProxy: func(engine.Config, types.FrontendSyncRuntime) error {
+			events = append(events, "proxy-register")
+			return nil
+		},
+	})
+	defer restore()
+
+	if err := cmd.RunFrontendStartForTest(context.Background(), root, config); err != nil {
+		t.Fatalf("frontend start: %v", err)
+	}
+	if prepareRoot != root || prepareCompose != provider.composePath {
+		t.Fatalf("prepare called with root=%q compose=%q", prepareRoot, prepareCompose)
+	}
+	if got, want := events, []string{"prepare", "compose-up", "healthy", "proxy-register"}; !reflect.DeepEqual(got, want) {
+		t.Fatalf("frontend start events = %#v, want %#v", got, want)
+	}
+}
+
+func TestFrontendStartStopsWhenPreparerFails(t *testing.T) {
+	root := t.TempDir()
+	config := frontendCommandConfig()
+	provider := &fakeFrontendSyncProvider{
+		runtime: types.FrontendSyncRuntime{
+			Mode:     "fake",
+			Services: []string{"sync"},
+			PublicEndpoint: types.FrontendSyncPublicEndpoint{
+				Path:    "/frontend-client/*",
+				Service: "sync",
+				Port:    3000,
+			},
+		},
+		composePath: "/generated/frontend.yml",
+	}
+
+	restore := cmd.SetFrontendDependenciesForTest(cmd.FrontendDependenciesForTest{
+		DiscoverFrontendSyncRuntimeForFramework: func(string) (types.FrontendSyncDiscoverer, bool) { return provider.DiscoverFrontendSyncRuntime, true },
+		RenderFrontendBlueprintForFramework:     func(string) (types.FrontendSyncRenderer, bool) { return provider.RenderFrontendBlueprint, true },
+		PrepareFrontendRuntimeForFramework: func(string) (types.FrontendSyncPreparer, bool) {
+			return func(context.Context, string, engine.Config, string) error {
+				return errors.New("synthetic prepare failure")
+			}, true
+		},
+		IsContainerRunning: func(context.Context, string) bool { return true },
+		RunCompose: func(context.Context, engine.ComposeOptions) error {
+			t.Fatal("frontend start must not run compose up when preparation fails")
+			return nil
+		},
+	})
+	defer restore()
+
+	err := cmd.RunFrontendStartForTest(context.Background(), root, config)
+	if err == nil || !strings.Contains(err.Error(), "prepare frontend runtime: synthetic prepare failure") {
+		t.Fatalf("frontend start error = %v", err)
+	}
+}
+
+func TestFrontendStartWithoutPreparerStartsAsBefore(t *testing.T) {
+	root := t.TempDir()
+	config := frontendCommandConfig()
+	provider := &fakeFrontendSyncProvider{
+		runtime: types.FrontendSyncRuntime{
+			Mode:     "fake",
+			Services: []string{"sync"},
+			PublicEndpoint: types.FrontendSyncPublicEndpoint{
+				Path:    "/frontend-client/*",
+				Service: "sync",
+				Port:    3000,
+			},
+		},
+		composePath: "/generated/frontend.yml",
+	}
+
+	var composeUp bool
+	restore := cmd.SetFrontendDependenciesForTest(cmd.FrontendDependenciesForTest{
+		DiscoverFrontendSyncRuntimeForFramework: func(string) (types.FrontendSyncDiscoverer, bool) { return provider.DiscoverFrontendSyncRuntime, true },
+		RenderFrontendBlueprintForFramework:     func(string) (types.FrontendSyncRenderer, bool) { return provider.RenderFrontendBlueprint, true },
+		PrepareFrontendRuntimeForFramework:      func(string) (types.FrontendSyncPreparer, bool) { return nil, false },
+		IsContainerRunning:                      func(context.Context, string) bool { return true },
+		RunCompose: func(_ context.Context, options engine.ComposeOptions) error {
+			if got, want := options.Args, []string{"up", "-d"}; !reflect.DeepEqual(got, want) {
+				t.Fatalf("compose args = %#v, want %#v", got, want)
+			}
+			composeUp = true
+			return nil
+		},
+		WaitForRuntimeReadiness: func(context.Context, engine.Config, types.FrontendSyncRuntime) error { return nil },
+		RegisterFrontendProxy:   func(engine.Config, types.FrontendSyncRuntime) error { return nil },
+	})
+	defer restore()
+
+	if err := cmd.RunFrontendStartForTest(context.Background(), root, config); err != nil {
+		t.Fatalf("frontend start: %v", err)
+	}
+	if !composeUp {
+		t.Fatal("frontend start did not run compose up without a preparer")
 	}
 }

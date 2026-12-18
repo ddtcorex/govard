@@ -52,7 +52,7 @@ func TestMagentoFrontendSyncProviderDeclaresModeSpecificPublicRuntime(t *testing
 		t.Run(test.name, func(t *testing.T) {
 			root := t.TempDir()
 			test.writeRuntime(t, root)
-			runtime, err := discover(root)
+			runtime, err := discover(root, engine.Config{})
 			if err != nil {
 				t.Fatalf("discover runtime: %v", err)
 			}
@@ -100,7 +100,7 @@ func TestMageOSInheritsMagentoFrontendSyncProvider(t *testing.T) {
 	root := t.TempDir()
 	setTestGovardHome(t, t.TempDir())
 	writeFrontendSyncTheme(t, root, "Vendor", "Theme", "theme-lock")
-	result, err := mageOSDiscoverer(root)
+	result, err := mageOSDiscoverer(root, engine.Config{})
 	if err != nil {
 		t.Fatalf("discover Mage-OS frontend runtime: %v", err)
 	}

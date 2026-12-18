@@ -526,7 +526,11 @@ govard frontend stop
 
 `start` chỉ render và khởi động các dịch vụ Compose frontend riêng biệt
 (`sync`, mọi `watch-<theme>` được phát hiện, và `inject`), sau đó đợi
-BrowserSync/Luma và mọi watcher được phát hiện ở trạng thái healthy. Sau khi
+BrowserSync/Luma và mọi watcher được phát hiện ở trạng thái healthy. Với Luma,
+trước khi khởi động dịch vụ, lệnh đọc map theme Grunt qua dịch vụ `sync` và
+chạy `bin/magento dev:source-theme:deploy` cho từng theme LESS, để `pub/static`
+có nguồn theme trước lần lưu đầu tiên; sau đó dịch vụ `sync` chạy
+`npx grunt less` trước `grunt watch`. Sau khi
 health check thành công, lệnh đăng ký runtime đang hoạt động qua Caddy Admin
 API. Cả hai chế độ đều expose 1 path hẹp cho client asset trên đúng domain của
 ứng dụng, đồng thời chạy 1 proxy HTML-injection "che" route ứng dụng (khớp mọi

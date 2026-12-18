@@ -349,6 +349,17 @@ func FrontendSyncRenderer(name string) (types.FrontendSyncRenderer, bool) {
 	return definition.FrontendSyncRenderer, true
 }
 
+// FrontendSyncPreparer resolves a framework's optional frontend-sync
+// preparation function without exposing framework-specific checks to command
+// code.
+func FrontendSyncPreparer(name string) (types.FrontendSyncPreparer, bool) {
+	definition, ok := Get(name)
+	if !ok || definition.FrontendSyncPreparer == nil {
+		return nil, false
+	}
+	return definition.FrontendSyncPreparer, true
+}
+
 // All returns every definition in the package-level default registry.
 func All() []types.FrameworkDefinition { return defaultRegistry.All() }
 

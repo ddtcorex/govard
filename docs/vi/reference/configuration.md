@@ -201,6 +201,18 @@ Govard sử dụng giá trị này cho Magento 2/Mage-OS `env.php`, Magento 1/Op
 
 Chỉ đặt `stack.features.frontend_sync: true` cho dự án Magento 2 hoặc Mage-OS. Tùy chọn này bật phát hiện runtime frontend theo yêu cầu; `govard env up` không khởi động, chờ, hoặc proxy các dịch vụ frontend development.
 
+Dự án có cả setup Hyva BrowserSync lẫn Gruntfile Luma, hoặc có theme Hyva nằm ngoài `app/design/frontend`, có thể khai báo phát hiện tường minh:
+
+```yaml
+frontend:
+  mode: "hyva"   # hyva hoặc luma; bỏ trống để tự phát hiện
+  theme_dirs:
+    - "vendor/acme/theme-frontend-shop"
+```
+
+- `frontend.mode` chọn một runtime và bỏ qua setup còn lại; giá trị khác `hyva` hoặc `luma` bị từ chối.
+- `frontend.theme_dirs` liệt kê các thư mục theme Hyva bổ sung, đường dẫn tương đối và nằm trong dự án. Mỗi thư mục cần `web/tailwind/package.json` và được gộp vào danh sách theme đã phát hiện; Govard không tự quét `vendor/`.
+
 #### Truy cập Elasticsearch/OpenSearch từ Host
 
 Khi `stack.services.search` là `elasticsearch` hoặc `opensearch`, Govard tự động mở REST API của search engine cho host tại:

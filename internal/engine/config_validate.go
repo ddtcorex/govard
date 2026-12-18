@@ -2,6 +2,7 @@ package engine
 
 import (
 	"fmt"
+	"path/filepath"
 	"regexp"
 	"strings"
 
@@ -76,6 +77,9 @@ func ValidateConfig(cfg Config) error {
 	}
 	if cfg.Stack.Features.FrontendSync && !FrameworkSupportsFrontendSync(cfg.Framework) {
 		return fmt.Errorf("stack.features.frontend_sync is not supported for framework %q", cfg.Framework)
+	}
+	if err := validateFrontendConfig(cfg.Frontend); err != nil {
+		return err
 	}
 
 	if err := validateStoreDomains(cfg.StoreDomains); err != nil {
@@ -210,6 +214,24 @@ func validateAuditConfig(config AuditConfig) error {
 	if providerID != "govard" {
 		if _, ok := config.Lint.ExternalProviders[providerID]; !ok {
 			return fmt.Errorf("audit.lint.provider %q is not a configured external provider", providerID)
+		}
+	}
+	return nil
+}
+
+func validateFrontendConfig(frontend FrontendConfig) error {
+	mode := strings.ToLower(strings.TrimSpace(frontend.Mode))
+	if mode != "" && mode != "hyva" && mode != "luma" {
+		return fmt.Errorf("frontend.mode %q is invalid (allowed: hyva, luma)", frontend.Mode)
+	}
+	for _, dir := range frontend.ThemeDirs {
+		trimmed := strings.TrimSpace(dir)
+		if trimmed == "" {
+			return fmt.Errorf("frontend.theme_dirs contains an empty path")
+		}
+		cleaned := filepath.Clean(filepath.FromSlash(trimmed))
+		if filepath.IsAbs(cleaned) || cleaned == ".." || strings.HasPrefix(cleaned, ".."+string(filepath.Separator)) || cleaned == "." {
+			return fmt.Errorf("frontend.theme_dirs entry %q must be a project-relative directory inside the project", dir)
 		}
 	}
 	return nil
