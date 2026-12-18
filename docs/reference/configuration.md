@@ -201,6 +201,18 @@ Govard uses this value for Magento 2/Mage-OS `env.php`, Magento 1/OpenMage `loca
 
 Set `stack.features.frontend_sync: true` only for Magento 2 or Mage-OS projects. This enables explicit frontend runtime discovery; `govard env up` does not start, wait for, or proxy frontend development services.
 
+Projects with both a Hyva BrowserSync setup and a Luma Gruntfile, or with Hyva themes outside `app/design/frontend`, configure discovery explicitly:
+
+```yaml
+frontend:
+  mode: "hyva"   # hyva or luma; omit to auto-detect
+  theme_dirs:
+    - "vendor/acme/theme-frontend-shop"
+```
+
+- `frontend.mode` selects one runtime and ignores the other setup; any value other than `hyva` or `luma` is rejected.
+- `frontend.theme_dirs` lists extra Hyva theme directories, project-relative and inside the project. Each must contain `web/tailwind/package.json` and joins the discovered theme list; Govard does not scan `vendor/` on its own.
+
 #### Connecting to Elasticsearch/OpenSearch from the Host
 
 When `stack.services.search` is `elasticsearch` or `opensearch`, Govard automatically exposes the search engine's REST API on the host at:

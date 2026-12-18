@@ -84,7 +84,7 @@ func TestDiscoverFrontendSyncRuntimeDiscoversLumaAtProjectRoot(t *testing.T) {
 	root := t.TempDir()
 	writeFrontendSyncLumaRoot(t, root)
 
-	runtime, err := magento2.DiscoverFrontendSyncRuntime(root)
+	runtime, err := magento2.DiscoverFrontendSyncRuntime(root, magento2.FrontendSyncOptions{})
 	if err != nil {
 		t.Fatalf("discover Luma frontend runtime: %v", err)
 	}
@@ -106,11 +106,11 @@ func TestDiscoverFrontendSyncRuntimeRejectsHyvaAndLuma(t *testing.T) {
 	writeFrontendSyncTheme(t, root, "Vendor", "Theme", "hyva-lock")
 	writeFrontendSyncLumaRoot(t, root)
 
-	_, err := magento2.DiscoverFrontendSyncRuntime(root)
+	_, err := magento2.DiscoverFrontendSyncRuntime(root, magento2.FrontendSyncOptions{})
 	if err == nil {
 		t.Fatal("expected a project with Hyva and Luma runtimes to be rejected")
 	}
-	for _, want := range []string{"Hyva", "Luma", "remove one frontend runtime"} {
+	for _, want := range []string{"Hyva", "Luma", "remove one frontend runtime", "frontend.mode"} {
 		if !strings.Contains(err.Error(), want) {
 			t.Fatalf("expected ambiguity remediation to contain %q, got %v", want, err)
 		}
@@ -124,7 +124,7 @@ func TestDiscoverFrontendSyncRuntimeRejectsLumaWithoutPackageLock(t *testing.T) 
 		t.Fatalf("remove Luma package lock: %v", err)
 	}
 
-	_, err := magento2.DiscoverFrontendSyncRuntime(root)
+	_, err := magento2.DiscoverFrontendSyncRuntime(root, magento2.FrontendSyncOptions{})
 	if err == nil {
 		t.Fatal("expected Luma runtime without a package lock to be rejected")
 	}
@@ -143,7 +143,7 @@ func TestDiscoverFrontendSyncRuntimeRejectsHyvaAndIncompleteLumaWithMissingLockR
 		t.Fatalf("remove incomplete Luma package lock: %v", err)
 	}
 
-	_, err := magento2.DiscoverFrontendSyncRuntime(root)
+	_, err := magento2.DiscoverFrontendSyncRuntime(root, magento2.FrontendSyncOptions{})
 	if err == nil {
 		t.Fatal("expected Hyva and incomplete Luma setup to be rejected")
 	}
@@ -217,7 +217,7 @@ func TestDiscoverFrontendSyncRuntimeRejectsMalformedNPMFilesBeforeCompose(t *tes
 		t.Run(test.name, func(t *testing.T) {
 			root := t.TempDir()
 			test.setup(t, root)
-			_, err := magento2.DiscoverFrontendSyncRuntime(root)
+			_, err := magento2.DiscoverFrontendSyncRuntime(root, magento2.FrontendSyncOptions{})
 			if err == nil {
 				t.Fatal("expected malformed npm file to be rejected")
 			}
@@ -232,7 +232,12 @@ func TestDiscoverFrontendSyncRuntimeRejectsMalformedNPMFilesBeforeCompose(t *tes
 
 func writeFrontendSyncTheme(t *testing.T, root, vendor, theme, packageLock string) {
 	t.Helper()
-	tailwindDir := filepath.Join(root, "app", "design", "frontend", vendor, theme, "web", "tailwind")
+	writeFrontendSyncThemeAt(t, root, "app/design/frontend/"+vendor+"/"+theme, packageLock)
+}
+
+func writeFrontendSyncThemeAt(t *testing.T, root, relThemeDir, packageLock string) {
+	t.Helper()
+	tailwindDir := filepath.Join(root, filepath.FromSlash(relThemeDir), "web", "tailwind")
 	if err := os.MkdirAll(tailwindDir, 0o755); err != nil {
 		t.Fatalf("create Tailwind directory: %v", err)
 	}
@@ -270,35 +275,184 @@ func writeFrontendSyncLumaRoot(t *testing.T, root string) {
 	}
 }
 
-// Stock Magento's Gruntfile requires dev/tools/grunt/configs/local-themes.js,
-// which is a developer-owned copy of themes.js. Without it `grunt watch`
-// aborts and the sync container only ever reports unhealthy, so the missing
-// copy must be named up front.
-func TestDiscoverFrontendSyncRuntimeRejectsLumaWithoutLocalThemes(t *testing.T) {
-	root := t.TempDir()
-	writeFrontendSyncLumaRoot(t, root)
-	configs := filepath.Join(root, "dev", "tools", "grunt", "configs")
-	if err := os.MkdirAll(configs, 0o755); err != nil {
+func writeGruntConfigFile(t *testing.T, root, name, content string) {
+	t.Helper()
+	path := filepath.Join(root, "dev", "tools", "grunt", "configs", name)
+	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
 		t.Fatalf("create grunt configs: %v", err)
 	}
-	if err := os.WriteFile(filepath.Join(configs, "themes.js"), []byte("module.exports = {};\n"), 0o644); err != nil {
-		t.Fatalf("write themes.js: %v", err)
+	if err := os.WriteFile(path, []byte(content), 0o644); err != nil {
+		t.Fatalf("write %s: %v", name, err)
+	}
+}
+
+func TestLumaThemesFileUsesGruntConfigThemesKey(t *testing.T) {
+	root := t.TempDir()
+	if err := os.WriteFile(filepath.Join(root, "grunt-config.json"), []byte(`{"themes":"dev/tools/grunt/configs/local-themes"}`), 0o644); err != nil {
+		t.Fatalf("write grunt-config.json: %v", err)
+	}
+	writeGruntConfigFile(t, root, "local-themes.js", "module.exports = {};\n")
+
+	got, err := magento2.ResolveFrontendSyncLumaThemesFileForTest(root)
+	if err != nil {
+		t.Fatalf("resolve Luma themes file: %v", err)
+	}
+	if want := "dev/tools/grunt/configs/local-themes.js"; got != want {
+		t.Fatalf("themes file = %q, want %q", got, want)
+	}
+}
+
+func TestLumaThemesFileRejectsGruntConfigPointingAtMissingFile(t *testing.T) {
+	root := t.TempDir()
+	if err := os.WriteFile(filepath.Join(root, "grunt-config.json"), []byte(`{"themes":"dev/tools/grunt/configs/local-themes"}`), 0o644); err != nil {
+		t.Fatalf("write grunt-config.json: %v", err)
 	}
 
-	_, err := magento2.DiscoverFrontendSyncRuntime(root)
+	_, err := magento2.ResolveFrontendSyncLumaThemesFileForTest(root)
 	if err == nil {
-		t.Fatal("expected Luma runtime without local-themes.js to be rejected")
+		t.Fatal("expected a missing grunt-config themes file to be rejected")
 	}
-	for _, want := range []string{"local-themes.js", "themes.js"} {
+	for _, want := range []string{"grunt-config.json", "local-themes.js"} {
 		if !strings.Contains(err.Error(), want) {
-			t.Fatalf("expected local-themes remediation to contain %q, got %v", want, err)
+			t.Fatalf("error = %v, want %q", err, want)
 		}
 	}
+}
 
-	if err := os.WriteFile(filepath.Join(configs, "local-themes.js"), []byte("module.exports = {};\n"), 0o644); err != nil {
-		t.Fatalf("write local-themes.js: %v", err)
+func TestLumaThemesFilePrefersThemesLoc(t *testing.T) {
+	root := t.TempDir()
+	writeGruntConfigFile(t, root, "themes.loc.js", "module.exports = {};\n")
+	writeGruntConfigFile(t, root, "themes.js", "module.exports = {};\n")
+
+	got, err := magento2.ResolveFrontendSyncLumaThemesFileForTest(root)
+	if err != nil {
+		t.Fatalf("resolve Luma themes file: %v", err)
 	}
-	if _, err := magento2.DiscoverFrontendSyncRuntime(root); err != nil {
-		t.Fatalf("expected Luma runtime to pass once local-themes.js exists: %v", err)
+	if want := "dev/tools/grunt/configs/themes.loc.js"; got != want {
+		t.Fatalf("themes file = %q, want %q", got, want)
+	}
+}
+
+func TestLumaThemesFileFallsBackToStockThemes(t *testing.T) {
+	root := t.TempDir()
+	writeGruntConfigFile(t, root, "themes.js", "module.exports = {};\n")
+
+	got, err := magento2.ResolveFrontendSyncLumaThemesFileForTest(root)
+	if err != nil {
+		t.Fatalf("resolve Luma themes file: %v", err)
+	}
+	if want := "dev/tools/grunt/configs/themes.js"; got != want {
+		t.Fatalf("themes file = %q, want %q", got, want)
+	}
+}
+
+func TestLumaThemesFileRejectsIgnoredLocalThemes(t *testing.T) {
+	root := t.TempDir()
+	writeGruntConfigFile(t, root, "themes.js", "module.exports = {};\n")
+	writeGruntConfigFile(t, root, "local-themes.js", "module.exports = {};\n")
+
+	_, err := magento2.ResolveFrontendSyncLumaThemesFileForTest(root)
+	if err == nil {
+		t.Fatal("expected an ignored local-themes.js to be rejected")
+	}
+	if want := "cp grunt-config.json.sample grunt-config.json"; !strings.Contains(err.Error(), want) {
+		t.Fatalf("error = %v, want %q", err, want)
+	}
+}
+
+func TestLumaThemesFileRejectsMalformedGruntConfig(t *testing.T) {
+	root := t.TempDir()
+	if err := os.WriteFile(filepath.Join(root, "grunt-config.json"), []byte(`{"themes":`), 0o644); err != nil {
+		t.Fatalf("write malformed grunt-config.json: %v", err)
+	}
+
+	_, err := magento2.ResolveFrontendSyncLumaThemesFileForTest(root)
+	if err == nil {
+		t.Fatal("expected malformed grunt-config.json to be rejected")
+	}
+	if !strings.Contains(err.Error(), "grunt-config.json") {
+		t.Fatalf("error = %v, want the file name", err)
+	}
+}
+
+func TestDiscoverFrontendSyncRuntimeModeLumaIgnoresHyvaThemes(t *testing.T) {
+	root := t.TempDir()
+	writeFrontendSyncTheme(t, root, "Vendor", "Theme", "hyva-lock")
+	writeFrontendSyncLumaRoot(t, root)
+
+	runtime, err := magento2.DiscoverFrontendSyncRuntime(root, magento2.FrontendSyncOptions{Mode: magento2.FrontendSyncModeLuma})
+	if err != nil {
+		t.Fatalf("discover Luma runtime with both setups: %v", err)
+	}
+	if runtime.Mode != magento2.FrontendSyncModeLuma {
+		t.Fatalf("runtime mode = %q, want Luma", runtime.Mode)
+	}
+}
+
+func TestDiscoverFrontendSyncRuntimeModeHyvaIgnoresLuma(t *testing.T) {
+	root := t.TempDir()
+	writeFrontendSyncTheme(t, root, "Vendor", "Theme", "hyva-lock")
+	writeFrontendSyncLumaRoot(t, root)
+
+	runtime, err := magento2.DiscoverFrontendSyncRuntime(root, magento2.FrontendSyncOptions{Mode: magento2.FrontendSyncModeHyva})
+	if err != nil {
+		t.Fatalf("discover Hyva runtime with both setups: %v", err)
+	}
+	if runtime.Mode != magento2.FrontendSyncModeHyva {
+		t.Fatalf("runtime mode = %q, want Hyva", runtime.Mode)
+	}
+}
+
+func TestDiscoverFrontendSyncRuntimeModeWithoutThatRuntimeFails(t *testing.T) {
+	root := t.TempDir()
+	writeFrontendSyncLumaRoot(t, root)
+
+	_, err := magento2.DiscoverFrontendSyncRuntime(root, magento2.FrontendSyncOptions{Mode: magento2.FrontendSyncModeHyva})
+	if err == nil {
+		t.Fatal("expected Hyva mode without a Hyva runtime to be rejected")
+	}
+	for _, want := range []string{"no Hyva runtime was found", "frontend.mode"} {
+		if !strings.Contains(err.Error(), want) {
+			t.Fatalf("error = %v, want %q", err, want)
+		}
+	}
+}
+
+func TestDiscoverFrontendSyncRuntimeIncludesConfiguredThemeDir(t *testing.T) {
+	root := t.TempDir()
+	writeFrontendSyncThemeAt(t, root, "vendor/acme/theme-frontend-shop", "configured-lock")
+
+	runtime, err := magento2.DiscoverFrontendSyncRuntime(root, magento2.FrontendSyncOptions{
+		ThemeDirs: []string{"vendor/acme/theme-frontend-shop"},
+	})
+	if err != nil {
+		t.Fatalf("discover configured Hyva theme: %v", err)
+	}
+	if runtime.Mode != magento2.FrontendSyncModeHyva {
+		t.Fatalf("runtime mode = %q, want Hyva", runtime.Mode)
+	}
+	if got, want := runtime.BrowserSync.TailwindDir, "vendor/acme/theme-frontend-shop/web/tailwind"; got != want {
+		t.Fatalf("BrowserSync TailwindDir = %q, want %q", got, want)
+	}
+	if len(runtime.Themes) != 1 {
+		t.Fatalf("themes = %#v, want one configured theme", runtime.Themes)
+	}
+	theme := runtime.Themes[0]
+	if theme.Vendor != "acme" || theme.Theme != "theme-frontend-shop" || theme.CSSOutputDir != "vendor/acme/theme-frontend-shop/web/css" {
+		t.Fatalf("configured theme = %#v", theme)
+	}
+}
+
+func TestDiscoverFrontendSyncRuntimeRejectsThemeDirWithoutTailwindPackage(t *testing.T) {
+	root := t.TempDir()
+
+	_, err := magento2.DiscoverFrontendSyncRuntime(root, magento2.FrontendSyncOptions{
+		ThemeDirs: []string{"vendor/acme/theme-frontend-shop"},
+	})
+	if err == nil {
+		t.Fatal("expected a configured theme dir without package.json to be rejected")
+	}
+	if want := "vendor/acme/theme-frontend-shop/web/tailwind/package.json"; !strings.Contains(err.Error(), want) {
+		t.Fatalf("error = %v, want %q", err, want)
 	}
 }

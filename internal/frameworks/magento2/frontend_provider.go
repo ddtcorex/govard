@@ -7,8 +7,8 @@ import (
 
 // FrontendSyncDiscoverer exposes Magento's frontend-sync discovery through
 // the framework registry. Mage-OS inherits this from Magento 2.
-func FrontendSyncDiscoverer(root string) (types.FrontendSyncRuntime, error) {
-	runtime, err := DiscoverFrontendSyncRuntime(root)
+func FrontendSyncDiscoverer(root string, config engine.Config) (types.FrontendSyncRuntime, error) {
+	runtime, err := DiscoverFrontendSyncRuntime(root, frontendSyncOptions(config))
 	if err != nil {
 		return types.FrontendSyncRuntime{}, err
 	}
@@ -26,6 +26,7 @@ func FrontendSyncRenderer(root string, config engine.Config) (types.FrontendSync
 }
 
 func frontendSyncProviderRuntime(runtime FrontendSyncRuntime) types.FrontendSyncRuntime {
+	// volume-init is a one-shot setup service, never part of readiness waits.
 	services := []string{"sync"}
 	providerRuntime := types.FrontendSyncRuntime{
 		Mode:     string(runtime.Mode),

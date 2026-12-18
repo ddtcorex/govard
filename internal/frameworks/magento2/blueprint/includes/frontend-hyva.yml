@@ -1,11 +1,47 @@
 services:
+  {{ if .RunAsUser }}
+  volume-init:
+    image: node:{{ .Config.Stack.NodeVersion }}-alpine
+    user: "0:0"
+    working_dir: {{ printf "%q" .WorkDir }}
+    volumes:
+      - .:{{ .WorkDir }}
+      - {{ printf "%q" (printf "%s:/chown/sync" .Runtime.BrowserSync.NodeModulesVolume) }}
+      {{- range $index, $watcher := .FrontendSyncWatchers }}
+      - {{ printf "%q" (printf "%s:/chown/watch-%d" $watcher.NodeModulesVolume $index) }}
+      {{- end }}
+    environment:
+      HOME: /tmp
+    command:
+      - sh
+      - -ec
+      - |
+        for dir in "$$@"; do
+          if [ -d "$$dir" ]; then chown -R {{ .RunAsUser }} "$$dir"; fi
+        done
+      - sh
+      - /chown/sync
+      {{ range $index, $watcher := .FrontendSyncWatchers }}
+      - /chown/watch-{{ $index }}
+      {{ end }}
+      {{ range .Runtime.Themes }}
+      - {{ printf "%q" (printf "%s/%s" $.WorkDir .CSSOutputDir) }}
+      {{ end }}
+  {{ end }}
+
   sync:
     image: node:{{ .Config.Stack.NodeVersion }}-alpine
+    {{ if .RunAsUser }}
+    user: {{ printf "%q" .RunAsUser }}
+    {{ end }}
     working_dir: {{ printf "%q" (printf "%s/%s" .WorkDir .Runtime.BrowserSync.TailwindDir) }}
     volumes:
       - .:{{ .WorkDir }}
       - {{ printf "%q" (printf "%s:%s/%s/node_modules" .Runtime.BrowserSync.NodeModulesVolume .WorkDir .Runtime.BrowserSync.TailwindDir) }}
     environment:
+      {{ if .RunAsUser }}
+      HOME: /tmp
+      {{ end }}
       GOVARD_FRONTEND_SYNC_TARGET: {{ printf "%q" .FrontendSyncTarget }}
       GOVARD_FRONTEND_SYNC_PUBLIC_URL: {{ printf "%q" .FrontendSyncPublicURL }}
       GOVARD_FRONTEND_SYNC_PORT: "3000"
@@ -19,6 +55,11 @@ services:
       fi;
       exec npm run browser-sync
       '
+    {{ if .RunAsUser }}
+    depends_on:
+      volume-init:
+        condition: service_completed_successfully
+    {{ end }}
     networks:
       - govard-net
       - govard-proxy
@@ -56,11 +97,18 @@ services:
   {{ range .FrontendSyncWatchers }}
   {{ .ServiceName }}:
     image: node:{{ $.Config.Stack.NodeVersion }}-alpine
+    {{ if $.RunAsUser }}
+    user: {{ printf "%q" $.RunAsUser }}
+    {{ end }}
     stdin_open: true
     working_dir: {{ printf "%q" (printf "%s/%s" $.WorkDir .TailwindDir) }}
     volumes:
       - .:{{ $.WorkDir }}
       - {{ printf "%q" (printf "%s:%s/%s/node_modules" .NodeModulesVolume $.WorkDir .TailwindDir) }}
+    {{ if $.RunAsUser }}
+    environment:
+      HOME: /tmp
+    {{ end }}
     command: >-
       sh -ec '
       marker=node_modules/.govard-package-lock;
@@ -70,6 +118,11 @@ services:
       fi;
       exec env NODE_NO_TTY=1 npm run watch
       '
+    {{ if $.RunAsUser }}
+    depends_on:
+      volume-init:
+        condition: service_completed_successfully
+    {{ end }}
     networks:
       - govard-net
     healthcheck:

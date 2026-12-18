@@ -531,7 +531,11 @@ govard frontend stop
 
 `start` renders and starts only the dedicated frontend Compose services
 (`sync`, any discovered `watch-<theme>`, and `inject`), then waits for
-BrowserSync/Luma and every discovered watcher to be healthy. After health
+BrowserSync/Luma and every discovered watcher to be healthy. On Luma, before
+starting the services, it reads the Grunt theme map through the `sync` service
+and runs `bin/magento dev:source-theme:deploy` for each LESS theme, so
+`pub/static` has theme sources before the first save; the `sync` service then
+runs `npx grunt less` before `grunt watch`. After health
 succeeds, it registers the active runtime through Caddy's Admin API. Both
 modes expose a narrow client-asset path on the application's own domain and
 run an HTML-injection proxy that shadows the application route (matching every

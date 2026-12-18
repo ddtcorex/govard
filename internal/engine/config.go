@@ -88,6 +88,14 @@ type Config struct {
 	Hooks             map[string][]HookStep   `yaml:"hooks,omitempty"`
 	Audit             AuditConfig             `yaml:"audit,omitempty"`
 	Deploy            DeployConfig            `yaml:"deploy,omitempty"`
+	Frontend          FrontendConfig          `yaml:"frontend,omitempty"`
+}
+
+// FrontendConfig selects the frontend development runtime and names Hyva
+// theme directories outside app/design/frontend.
+type FrontendConfig struct {
+	Mode      string   `yaml:"mode,omitempty"`
+	ThemeDirs []string `yaml:"theme_dirs,omitempty"`
 }
 
 // ExternalLintProviderConfig identifies an explicitly selected, local Docker

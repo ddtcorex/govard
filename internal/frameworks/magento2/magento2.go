@@ -24,6 +24,7 @@ func Definition() types.FrameworkDefinition {
 		Config:                 config,
 		FrontendSyncDiscoverer: FrontendSyncDiscoverer,
 		FrontendSyncRenderer:   FrontendSyncRenderer,
+		FrontendSyncPreparer:   PrepareFrontendRuntime,
 		Manifest:               Manifest,
 		DefaultDBCredentials: types.DefaultDBCredentials{
 			Port:     conventions.MySQLPort,

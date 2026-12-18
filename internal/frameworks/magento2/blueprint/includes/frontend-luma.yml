@@ -1,10 +1,32 @@
 services:
+  {{ if .RunAsUser }}
+  volume-init:
+    image: node:{{ .Config.Stack.NodeVersion }}-alpine
+    user: "0:0"
+    working_dir: {{ printf "%q" .WorkDir }}
+    volumes:
+      - {{ printf "%q" (printf "%s:%s/node_modules" .Runtime.NodeModulesVolume .WorkDir) }}
+    environment:
+      HOME: /tmp
+    command: >-
+      sh -ec '
+      chown -R {{ .RunAsUser }} {{ printf "%q" (printf "%s/node_modules" .WorkDir) }};
+      '
+  {{ end }}
+
   sync:
     image: node:{{ .Config.Stack.NodeVersion }}-alpine
+    {{ if .RunAsUser }}
+    user: {{ printf "%q" .RunAsUser }}
+    {{ end }}
     working_dir: {{ printf "%q" .WorkDir }}
     volumes:
       - .:{{ .WorkDir }}
       - {{ printf "%q" (printf "%s:%s/node_modules" .Runtime.NodeModulesVolume .WorkDir) }}
+    {{ if .RunAsUser }}
+    environment:
+      HOME: /tmp
+    {{ end }}
     command: >-
       sh -ec '
       marker=node_modules/.govard-package-lock;
@@ -12,8 +34,14 @@ services:
         npm ci;
         printf "%s\n" "{{ .Runtime.PackageLockHash }}" > "$$marker";
       fi;
+      npx grunt less;
       exec npx grunt watch
       '
+    {{ if .RunAsUser }}
+    depends_on:
+      volume-init:
+        condition: service_completed_successfully
+    {{ end }}
     networks:
       - govard-net
       - govard-proxy

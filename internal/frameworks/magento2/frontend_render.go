@@ -30,6 +30,7 @@ type frontendRenderData struct {
 	FrontendSyncTarget    string
 	FrontendSyncPublicURL string
 	WorkDir               string
+	RunAsUser             string
 	InjectScriptPath      string
 	InjectScriptHTML      string
 }
@@ -38,6 +39,10 @@ type frontendRenderData struct {
 // its own Compose file. Application rendering deliberately never includes
 // these development-only services.
 func RenderFrontendBlueprint(root string, config engine.Config) (FrontendSyncRuntime, string, error) {
+	runAsUser := ""
+	if config.Stack.UserID > 0 && config.Stack.GroupID > 0 {
+		runAsUser = fmt.Sprintf("%d:%d", config.Stack.UserID, config.Stack.GroupID)
+	}
 	engine.NormalizeConfig(&config, root)
 	if config.Framework != "magento2" && config.Framework != "mageos" {
 		return FrontendSyncRuntime{}, "", fmt.Errorf("frontend sync is only supported for Magento 2 and Mage-OS, got %q", config.Framework)
@@ -46,7 +51,7 @@ func RenderFrontendBlueprint(root string, config engine.Config) (FrontendSyncRun
 		return FrontendSyncRuntime{}, "", fmt.Errorf("frontend sync is disabled; enable stack.features.frontend_sync before rendering frontend services")
 	}
 
-	runtime, err := DiscoverFrontendSyncRuntime(root)
+	runtime, err := DiscoverFrontendSyncRuntime(root, frontendSyncOptions(config))
 	if err != nil {
 		return FrontendSyncRuntime{}, "", err
 	}
@@ -62,6 +67,7 @@ func RenderFrontendBlueprint(root string, config engine.Config) (FrontendSyncRun
 		FrontendSyncTarget:    "http://" + config.ProjectName + conventions.WebSuffix,
 		FrontendSyncPublicURL: "https://" + config.Domain,
 		WorkDir:               conventions.DefaultWorkDir,
+		RunAsUser:             runAsUser,
 	}
 	templatePath := "magento2/includes/frontend-luma.yml"
 	data.InjectScriptHTML = lumaInjectScriptHTML

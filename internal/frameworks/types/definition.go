@@ -1,6 +1,7 @@
 package types
 
 import (
+	"context"
 	"text/template"
 
 	"govard/internal/deploy"
@@ -49,12 +50,16 @@ type FrontendSyncHTMLInjection struct {
 // project-owned frontend development runtime, if any. Commands obtain this
 // capability through the framework registry instead of branching on
 // framework names.
-type FrontendSyncDiscoverer func(root string) (FrontendSyncRuntime, error)
+type FrontendSyncDiscoverer func(root string, config engine.Config) (FrontendSyncRuntime, error)
 
 // FrontendSyncRenderer renders a framework's dedicated frontend Compose
 // blueprint and returns the resulting runtime plus the path to the rendered
 // compose file.
 type FrontendSyncRenderer func(root string, config engine.Config) (FrontendSyncRuntime, string, error)
+
+// FrontendSyncPreparer runs framework-owned setup against the rendered
+// frontend compose file before its services start.
+type FrontendSyncPreparer func(ctx context.Context, root string, config engine.Config, composePath string) error
 
 // FrameworkDefinition is the single source of truth for one framework's
 // identity, runtime defaults, sync/manifest data, and dispatch (bootstrap,
@@ -95,6 +100,7 @@ type FrameworkDefinition struct {
 	// are nil for those. Mage-OS inherits Magento 2's functions.
 	FrontendSyncDiscoverer FrontendSyncDiscoverer
 	FrontendSyncRenderer   FrontendSyncRenderer
+	FrontendSyncPreparer   FrontendSyncPreparer
 	// Manifest carries sync/media exclude and sensitive-table data,
 	// currently sourced from engine.GetFrameworkManifestConfig.
 	Manifest engine.FrameworkManifestConfig
