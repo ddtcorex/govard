@@ -57,6 +57,8 @@ Govard tự động nhận diện các framework được hỗ trợ và áp d�
 
 Ký hiệu `—` nghĩa là Govard không ép buộc giá trị mặc định cho thành phần stack đó.
 
+Image PHP cấu hình OPcache với `opcache.revalidate_freq = 0`, nên file PHP hoặc template vừa sửa được kiểm tra lại ở request kế tiếp thay vì trả bản cũ tới hai giây. Extension GD đi kèm được build với hỗ trợ WebP.
+
 ---
 
 ## Ghi đè theo phiên bản (Version-Aware Overrides)
