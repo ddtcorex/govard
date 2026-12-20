@@ -5,6 +5,7 @@ import (
 	"os"
 	"path/filepath"
 	"reflect"
+	"regexp"
 	"strconv"
 	"syscall"
 	"testing"
@@ -15,6 +16,9 @@ import (
 	"govard/internal/deploy"
 	"govard/internal/engine"
 )
+
+// ANSIEscape matches ANSI SGR escape sequences stripped from captured output.
+var ANSIEscape = regexp.MustCompile("\x1b\\[[0-9;]*m")
 
 // ContainsAdjacent reports whether fragment appears as a contiguous slice of
 // values.
