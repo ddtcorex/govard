@@ -1,7 +1,6 @@
 package tests
 
 import (
-	"os"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -174,16 +173,4 @@ func TestCompareLockFileDetectsDomainMismatches(t *testing.T) {
 	if result.Compliant {
 		t.Fatal("expected non-compliant for store_domains mismatch")
 	}
-}
-
-func osWriteFile(path string, data []byte) error {
-	dir := filepath.Dir(path)
-	if err := osMkdirAll(dir); err != nil {
-		return err
-	}
-	return os.WriteFile(path, data, 0o644)
-}
-
-func osMkdirAll(path string) error {
-	return os.MkdirAll(path, 0o755)
 }

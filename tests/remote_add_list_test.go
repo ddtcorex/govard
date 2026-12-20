@@ -1,10 +1,7 @@
 package tests
 
 import (
-	"bytes"
 	"context"
-	"encoding/json"
-	"io"
 	"os"
 	"path/filepath"
 	"strings"
@@ -13,149 +10,14 @@ import (
 	"govard/internal/cmd"
 	"govard/internal/deploy"
 	"govard/internal/engine"
-
-	"github.com/spf13/cobra"
-	"github.com/spf13/pflag"
-	"gopkg.in/yaml.v3"
 )
-
-// A remote that uses every field `remote add` has no flag for: url, the db
-// credentials, paths.media and the whole nested deploy block are YAML-only, so
-// a re-add that does not merge deletes them.
-const remoteAddExistingYAML = `project_name: mergecase
-framework: magento2
-domain: mergecase.test
-remotes:
-    r1:
-        host: first.example
-        user: deploy
-        port: 2222
-        path: /var/www/app
-        url: https://r1.example
-        db_name: shopdb
-        db_user: shopuser
-        db_pass: secret
-        protected: true
-        capabilities:
-            db: false
-        paths:
-            media: pub/media
-        deploy:
-            branch: release
-            repository: git@example.com:shop.git
-`
-
-const remoteAddFreshYAML = `project_name: mergecase
-framework: magento2
-domain: mergecase.test
-`
-
-type remoteAddEnv struct {
-	t      *testing.T
-	config string
-}
-
-func newRemoteAddEnv(t *testing.T, configYAML string) *remoteAddEnv {
-	t.Helper()
-	dir := t.TempDir()
-	t.Setenv("GOVARD_AUTH_STORE_PATH", filepath.Join(dir, "auth.json"))
-
-	configPath := filepath.Join(dir, ".govard.yml")
-	if err := os.WriteFile(configPath, []byte(configYAML), 0o644); err != nil {
-		t.Fatalf("write config: %v", err)
-	}
-
-	cwd, err := os.Getwd()
-	if err != nil {
-		t.Fatalf("getwd: %v", err)
-	}
-	t.Cleanup(func() { _ = os.Chdir(cwd) })
-	if err := os.Chdir(dir); err != nil {
-		t.Fatalf("chdir: %v", err)
-	}
-
-	return &remoteAddEnv{t: t, config: configPath}
-}
-
-// add runs one `remote add`, resetting the flags first: pflag never clears
-// Changed, so in a single process a second invocation would look as if it had
-// passed every flag the first one used. The flags are reset again on cleanup,
-// because that state is package-global and would otherwise leak into the remote
-// tests living in other files.
-func (e *remoteAddEnv) add(args ...string) error {
-	e.t.Helper()
-	root := cmd.RootCommandForTest()
-	addCmd, _, err := root.Find([]string{"remote", "add"})
-	if err != nil {
-		e.t.Fatalf("find remote add: %v", err)
-	}
-	resetCommandFlags(addCmd)
-	e.t.Cleanup(func() { resetCommandFlags(addCmd) })
-
-	root.SetArgs(append([]string{"remote", "add"}, args...))
-	return root.Execute()
-}
-
-func (e *remoteAddEnv) list(args ...string) (string, error) {
-	e.t.Helper()
-	root := cmd.RootCommandForTest()
-	listCmd, _, err := root.Find([]string{"remote", "list"})
-	if err != nil {
-		e.t.Fatalf("find remote list: %v", err)
-	}
-	resetCommandFlags(listCmd)
-
-	// cobra hands the buffer to OutOrStdout, so the table never touches fd 1;
-	// the writers are cleared again because rootCmd is a package-level command.
-	buf := &bytes.Buffer{}
-	root.SetOut(buf)
-	root.SetErr(io.Discard)
-	e.t.Cleanup(func() {
-		root.SetOut(nil)
-		root.SetErr(nil)
-	})
-
-	root.SetArgs(append([]string{"remote", "list"}, args...))
-	// Not `return buf.String(), root.Execute()`: Go evaluates the operands
-	// left to right, so the buffer would be read before the command ran.
-	runErr := root.Execute()
-	return buf.String(), runErr
-}
-
-func (e *remoteAddEnv) remote(name string) engine.RemoteConfig {
-	e.t.Helper()
-	data, err := os.ReadFile(e.config)
-	if err != nil {
-		e.t.Fatalf("read config: %v", err)
-	}
-	var doc struct {
-		Remotes map[string]engine.RemoteConfig `yaml:"remotes"`
-	}
-	if err := yaml.Unmarshal(data, &doc); err != nil {
-		e.t.Fatalf("unmarshal config: %v", err)
-	}
-	remote, ok := doc.Remotes[name]
-	if !ok {
-		e.t.Fatalf("remote %q is not in the config:\n%s", name, data)
-	}
-	return remote
-}
-
-func resetCommandFlags(command *cobra.Command) {
-	command.Flags().VisitAll(func(flag *pflag.Flag) {
-		if err := flag.Value.Set(flag.DefValue); err != nil {
-			panic(err)
-		}
-		flag.Changed = false
-	})
-}
 
 func TestRemoteAddReAddPreservesFieldsWithoutFlags(t *testing.T) {
 	env := newRemoteAddEnv(t, remoteAddExistingYAML)
-	if err := env.add("r1", "--host", "second.example"); err != nil {
+	if err := env.Add("r1", "--host", "second.example"); err != nil {
 		t.Fatalf("remote add: %v", err)
 	}
-	got := env.remote("r1")
+	got := env.Remote("r1")
 
 	if got.Host != "second.example" {
 		t.Errorf("host = %q, want the value just passed", got.Host)
@@ -189,10 +51,10 @@ func TestRemoteAddReAddPreservesFieldsWithoutFlags(t *testing.T) {
 
 func TestRemoteAddCanStillClearProtectionAndCapabilities(t *testing.T) {
 	env := newRemoteAddEnv(t, remoteAddExistingYAML)
-	if err := env.add("r1", "--protected=false", "--capabilities", "none"); err != nil {
+	if err := env.Add("r1", "--protected=false", "--capabilities", "none"); err != nil {
 		t.Fatalf("remote add: %v", err)
 	}
-	got := env.remote("r1")
+	got := env.Remote("r1")
 
 	if got.Protected != nil && *got.Protected {
 		t.Errorf("--protected=false must clear protection, got %+v", got.Protected)
@@ -204,10 +66,10 @@ func TestRemoteAddCanStillClearProtectionAndCapabilities(t *testing.T) {
 
 func TestRemoteAddReplaceDropsUnspecifiedFields(t *testing.T) {
 	env := newRemoteAddEnv(t, remoteAddExistingYAML)
-	if err := env.add("r1", "--host", "second.example", "--user", "deploy", "--path", "/var/www/app", "--replace"); err != nil {
+	if err := env.Add("r1", "--host", "second.example", "--user", "deploy", "--path", "/var/www/app", "--replace"); err != nil {
 		t.Fatalf("remote add --replace: %v", err)
 	}
-	got := env.remote("r1")
+	got := env.Remote("r1")
 
 	if got.Host != "second.example" {
 		t.Errorf("host = %q, want the value passed", got.Host)
@@ -222,10 +84,10 @@ func TestRemoteAddReplaceDropsUnspecifiedFields(t *testing.T) {
 
 func TestRemoteAddNewRemoteTakesFlagDefaults(t *testing.T) {
 	env := newRemoteAddEnv(t, remoteAddFreshYAML)
-	if err := env.add("fresh", "--host", "h.example", "--user", "u", "--path", "/tmp"); err != nil {
+	if err := env.Add("fresh", "--host", "h.example", "--user", "u", "--path", "/tmp"); err != nil {
 		t.Fatalf("remote add: %v", err)
 	}
-	got := env.remote("fresh")
+	got := env.Remote("fresh")
 
 	if got.Host != "h.example" || got.User != "u" || got.Path != "/tmp" {
 		t.Errorf("new remote = %+v, want the passed values", got)
@@ -251,12 +113,12 @@ func TestRemoteListShowsAuthMethodAndResolvedKey(t *testing.T) {
 	if err := os.WriteFile(keyPath, []byte("PRIVATE KEY"), 0o600); err != nil {
 		t.Fatalf("write key: %v", err)
 	}
-	if err := env.add("kf", "--host", "h.example", "--user", "u", "--path", "/tmp",
+	if err := env.Add("kf", "--host", "h.example", "--user", "u", "--path", "/tmp",
 		"--auth-method", "keyfile", "--key-path", keyPath); err != nil {
 		t.Fatalf("remote add: %v", err)
 	}
 
-	out, err := env.list()
+	out, err := env.List()
 	if err != nil {
 		t.Fatalf("remote list: %v", err)
 	}
@@ -274,12 +136,12 @@ func TestRemoteListShowsKeychainKeyFromTheAuthStore(t *testing.T) {
 	if err := os.WriteFile(keyPath, []byte("PRIVATE KEY"), 0o600); err != nil {
 		t.Fatalf("write key: %v", err)
 	}
-	if err := env.add("kc", "--host", "h.example", "--user", "u", "--path", "/tmp",
+	if err := env.Add("kc", "--host", "h.example", "--user", "u", "--path", "/tmp",
 		"--key-path", keyPath); err != nil {
 		t.Fatalf("remote add: %v", err)
 	}
 
-	out, err := env.list()
+	out, err := env.List()
 	if err != nil {
 		t.Fatalf("remote list: %v", err)
 	}
@@ -292,37 +154,6 @@ func TestRemoteListShowsKeychainKeyFromTheAuthStore(t *testing.T) {
 	}
 }
 
-func (e *remoteAddEnv) remotes() map[string]engine.RemoteConfig {
-	e.t.Helper()
-	data, err := os.ReadFile(e.config)
-	if err != nil {
-		e.t.Fatalf("read config: %v", err)
-	}
-	var doc struct {
-		Remotes map[string]engine.RemoteConfig `yaml:"remotes"`
-	}
-	if err := yaml.Unmarshal(data, &doc); err != nil {
-		e.t.Fatalf("unmarshal config: %v", err)
-	}
-	return doc.Remotes
-}
-
-func (e *remoteAddEnv) authStore() map[string]string {
-	e.t.Helper()
-	data, err := os.ReadFile(os.Getenv("GOVARD_AUTH_STORE_PATH"))
-	if err != nil {
-		if os.IsNotExist(err) {
-			return map[string]string{}
-		}
-		e.t.Fatalf("read auth store: %v", err)
-	}
-	var entries map[string]string
-	if err := json.Unmarshal(data, &entries); err != nil {
-		e.t.Fatalf("parse auth store: %v", err)
-	}
-	return entries
-}
-
 // A key path that cannot be an ssh identity used to be stored as a success; the
 // only symptom was an ssh "Identity file ... not accessible" warning buried in
 // an error govard classifies as a network failure.
@@ -330,14 +161,14 @@ func TestRemoteAddRefusesAKeyPathThatDoesNotExist(t *testing.T) {
 	env := newRemoteAddEnv(t, remoteAddFreshYAML)
 	missing := filepath.Join(t.TempDir(), "nope")
 
-	err := env.add("bad", "--host", "h.example", "--user", "u", "--path", "/tmp", "--key-path", missing)
+	err := env.Add("bad", "--host", "h.example", "--user", "u", "--path", "/tmp", "--key-path", missing)
 	if err == nil {
 		t.Fatal("a key path that does not exist must be refused")
 	}
 	if !strings.Contains(err.Error(), "--force") {
 		t.Errorf("the refusal should name the escape hatch: %v", err)
 	}
-	if _, saved := env.remotes()["bad"]; saved {
+	if _, saved := env.Remotes()["bad"]; saved {
 		t.Error("a refused key path must not save the remote")
 	}
 }
@@ -346,10 +177,10 @@ func TestRemoteAddForceStoresAKeyPathAnyway(t *testing.T) {
 	env := newRemoteAddEnv(t, remoteAddFreshYAML)
 	missing := filepath.Join(t.TempDir(), "nope")
 
-	if err := env.add("bad", "--host", "h.example", "--user", "u", "--path", "/tmp", "--key-path", missing, "--force"); err != nil {
+	if err := env.Add("bad", "--host", "h.example", "--user", "u", "--path", "/tmp", "--key-path", missing, "--force"); err != nil {
 		t.Fatalf("--force must store the path anyway: %v", err)
 	}
-	if got := env.authStore()["remote.bad.key_path"]; got != missing {
+	if got := env.AuthStore()["remote.bad.key_path"]; got != missing {
 		t.Errorf("auth store holds %q, want %q", got, missing)
 	}
 }
@@ -366,7 +197,7 @@ func TestRemoteAddRefusesAPublicKeyAndNamesThePrivateOne(t *testing.T) {
 	}
 
 	env := newRemoteAddEnv(t, remoteAddFreshYAML)
-	err := env.add("bad", "--host", "h.example", "--user", "u", "--path", "/tmp", "--key-path", public)
+	err := env.Add("bad", "--host", "h.example", "--user", "u", "--path", "/tmp", "--key-path", public)
 	if err == nil {
 		t.Fatal("a public key must be refused")
 	}
@@ -390,19 +221,19 @@ func TestRemoteAddNormalisesTheKeyPathForBothAuthMethods(t *testing.T) {
 
 	env := newRemoteAddEnv(t, remoteAddFreshYAML)
 
-	if err := env.add("kf", "--host", "h.example", "--user", "u", "--path", "/tmp",
+	if err := env.Add("kf", "--host", "h.example", "--user", "u", "--path", "/tmp",
 		"--auth-method", "keyfile", "--key-path", "~/.ssh/id_ed25519"); err != nil {
 		t.Fatalf("keyfile add: %v", err)
 	}
-	if got := env.remote("kf").Auth.KeyPath; got != key {
+	if got := env.Remote("kf").Auth.KeyPath; got != key {
 		t.Errorf("keyfile stored %q in the config, want the absolute %q", got, key)
 	}
 
-	if err := env.add("kc", "--host", "h.example", "--user", "u", "--path", "/tmp",
+	if err := env.Add("kc", "--host", "h.example", "--user", "u", "--path", "/tmp",
 		"--key-path", "~/.ssh/id_ed25519"); err != nil {
 		t.Fatalf("keychain add: %v", err)
 	}
-	if got := env.authStore()["remote.kc.key_path"]; got != key {
+	if got := env.AuthStore()["remote.kc.key_path"]; got != key {
 		t.Errorf("keychain stored %q in the auth store, want the absolute %q", got, key)
 	}
 }
@@ -422,23 +253,23 @@ func TestRemoteAddKeyDestinationFollowsTheStoredAuthMethod(t *testing.T) {
 	}
 
 	env := newRemoteAddEnv(t, remoteAddFreshYAML)
-	if err := env.add("kf", "--host", "h.example", "--user", "u", "--path", "/tmp",
+	if err := env.Add("kf", "--host", "h.example", "--user", "u", "--path", "/tmp",
 		"--auth-method", "keyfile", "--key-path", first); err != nil {
 		t.Fatalf("first add: %v", err)
 	}
 
 	// Rotate the key without naming --auth-method again.
-	if err := env.add("kf", "--key-path", rotated); err != nil {
+	if err := env.Add("kf", "--key-path", rotated); err != nil {
 		t.Fatalf("re-add: %v", err)
 	}
 
-	if got := env.remote("kf").Auth.KeyPath; got != rotated {
+	if got := env.Remote("kf").Auth.KeyPath; got != rotated {
 		t.Errorf("auth.key_path = %q, want the rotated key %q kept in the config", got, rotated)
 	}
-	if got := env.remote("kf").Auth.Method; got != "keyfile" {
+	if got := env.Remote("kf").Auth.Method; got != "keyfile" {
 		t.Errorf("auth.method = %q, want the stored method preserved", got)
 	}
-	if got := env.authStore()["remote.kf.key_path"]; got != "" {
+	if got := env.AuthStore()["remote.kf.key_path"]; got != "" {
 		t.Errorf("the re-add moved the key into the auth store: %q", got)
 	}
 }
@@ -460,7 +291,7 @@ func TestRemoteListShowsTheSandboxIdentity(t *testing.T) {
 	})
 	t.Cleanup(restore)
 
-	out, err := env.list()
+	out, err := env.List()
 	if err != nil {
 		t.Fatalf("remote list: %v", err)
 	}

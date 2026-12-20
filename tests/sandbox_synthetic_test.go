@@ -14,7 +14,7 @@ func TestResolveSyntheticSandboxRemoteReportsAbsentWithNoContainer(t *testing.T)
 	defer restore()
 	fake := absentContainerFake()
 	_, liveness, err := deploy.ResolveSyntheticSandboxRemoteForTest(
-		context.Background(), deploy.NewDockerCLIForTest(fake.run), deploy.LocalRunner{},
+		context.Background(), deploy.NewDockerCLIForTest(fake.Run), deploy.LocalRunner{},
 		t.TempDir(), "sample-project")
 	if liveness != deploy.SandboxLivenessAbsent {
 		t.Fatalf("liveness = %q, want absent", liveness)
@@ -28,9 +28,9 @@ func TestResolveSyntheticSandboxRemoteReportsDormantWhenStopped(t *testing.T) {
 	restore := runtime.StubSatisfiedCapabilitiesForTest(runtime.CapDocker)
 	defer restore()
 	fake := sandboxFake()
-	fake.answers["inspect --format {{.State.Running}}"] = "false\n" // container exists, ContainerRunning reports false
+	fake.Answers["inspect --format {{.State.Running}}"] = "false\n" // container exists, ContainerRunning reports false
 	_, liveness, err := deploy.ResolveSyntheticSandboxRemoteForTest(
-		context.Background(), deploy.NewDockerCLIForTest(fake.run), deploy.LocalRunner{},
+		context.Background(), deploy.NewDockerCLIForTest(fake.Run), deploy.LocalRunner{},
 		t.TempDir(), "sample-project")
 	if liveness != deploy.SandboxLivenessDormant {
 		t.Fatalf("liveness = %q, want dormant", liveness)
@@ -45,7 +45,7 @@ func TestResolveSyntheticSandboxRemoteBuildsARemoteWhenRunning(t *testing.T) {
 	defer restore()
 	fake := sandboxFake() // must answer "true" to `inspect -f {{.State.Running}}` and a published SSH port, matching the existing sandboxFake() helper's defaults used throughout tests/deploy_sandbox_test.go
 	remote, liveness, err := deploy.ResolveSyntheticSandboxRemoteForTest(
-		context.Background(), deploy.NewDockerCLIForTest(fake.run), deploy.LocalRunner{},
+		context.Background(), deploy.NewDockerCLIForTest(fake.Run), deploy.LocalRunner{},
 		t.TempDir(), "sample-project")
 	if err != nil {
 		t.Fatalf("resolve: %v", err)
@@ -68,15 +68,15 @@ func TestSyntheticSandboxDormantPreservesProfileAndPHP(t *testing.T) {
 	restore := runtime.StubSatisfiedCapabilitiesForTest(runtime.CapDocker)
 	defer restore()
 	root := sandboxProject(t)
-	fake := sandboxFake().containerProfile("full").containerPHP("8.4")
-	fake.answers["inspect --format {{.State.Running}}"] = "false\n" // container exists, ContainerRunning reports false
+	fake := sandboxFake().ContainerProfile("full").ContainerPHP("8.4")
+	fake.Answers["inspect --format {{.State.Running}}"] = "false\n" // container exists, ContainerRunning reports false
 	_, liveness, err := deploy.ResolveSyntheticSandboxRemoteForTest(
-		context.Background(), deploy.NewDockerCLIForTest(fake.run), deploy.LocalRunner{},
+		context.Background(), deploy.NewDockerCLIForTest(fake.Run), deploy.LocalRunner{},
 		root, "sample-project")
 	if liveness != deploy.SandboxLivenessDormant {
 		t.Fatalf("liveness = %q, want dormant (err=%v)", liveness, err)
 	}
-	state, statusErr := deploy.SandboxStatus(context.Background(), deploy.NewDockerCLIForTest(fake.run), deploy.SandboxRequest{
+	state, statusErr := deploy.SandboxStatus(context.Background(), deploy.NewDockerCLIForTest(fake.Run), deploy.SandboxRequest{
 		ProjectRoot: root,
 		ProjectName: "sample-project",
 	})
@@ -98,9 +98,9 @@ func TestSyntheticSandboxDormantIgnoresGarbagePHPLabel(t *testing.T) {
 	restore := runtime.StubSatisfiedCapabilitiesForTest(runtime.CapDocker)
 	defer restore()
 	root := sandboxProject(t)
-	fake := sandboxFake().containerProfile("full").containerPHP("not-a-series")
-	fake.answers["inspect --format {{.State.Running}}"] = "false\n" // container exists, ContainerRunning reports false
-	state, err := deploy.SandboxStatus(context.Background(), deploy.NewDockerCLIForTest(fake.run), deploy.SandboxRequest{
+	fake := sandboxFake().ContainerProfile("full").ContainerPHP("not-a-series")
+	fake.Answers["inspect --format {{.State.Running}}"] = "false\n" // container exists, ContainerRunning reports false
+	state, err := deploy.SandboxStatus(context.Background(), deploy.NewDockerCLIForTest(fake.Run), deploy.SandboxRequest{
 		ProjectRoot: root,
 		ProjectName: "sample-project",
 	})
@@ -121,7 +121,7 @@ func TestResolveSyntheticSandboxRemoteRequiresDockerExplicitly(t *testing.T) {
 	}, nil)
 	defer restore()
 	_, _, err := deploy.ResolveSyntheticSandboxRemoteForTest(
-		context.Background(), deploy.NewDockerCLIForTest(absentContainerFake().run), deploy.LocalRunner{},
+		context.Background(), deploy.NewDockerCLIForTest(absentContainerFake().Run), deploy.LocalRunner{},
 		t.TempDir(), "sample-project")
 	var missing *runtime.MissingError
 	if !errors.As(err, &missing) {

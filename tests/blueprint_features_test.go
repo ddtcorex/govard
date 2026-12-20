@@ -1,12 +1,10 @@
 package tests
 
 import (
-	"os"
 	"path/filepath"
 	"strings"
 	"testing"
 
-	"govard/internal/blueprints"
 	"govard/internal/engine"
 )
 
@@ -140,27 +138,4 @@ func TestRenderMinimalLaravel(t *testing.T) {
 			t.Errorf("Unexpected optional service %s found in minimal Laravel output", s)
 		}
 	}
-}
-
-func renderComposeWithConfig(t *testing.T, config engine.Config) string {
-	t.Helper()
-
-	tempDir := t.TempDir()
-	setTestGovardHome(t, tempDir)
-
-	destBlueprintsDir := filepath.Join(tempDir, "blueprints")
-	if err := os.CopyFS(destBlueprintsDir, blueprints.FS); err != nil {
-		t.Fatalf("Failed to copy blueprints: %v", err)
-	}
-
-	if err := engine.RenderBlueprint(tempDir, config); err != nil {
-		t.Fatalf("Failed to render blueprint: %v", err)
-	}
-
-	content, err := os.ReadFile(engine.ComposeFilePathWithProfile(tempDir, config.ProjectName, config.Profile))
-	if err != nil {
-		t.Fatalf("Failed to read generated compose file: %v", err)
-	}
-
-	return string(content)
 }

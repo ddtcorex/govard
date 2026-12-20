@@ -854,15 +854,6 @@ func cloneLintReportForTest(report audit.LintReport) audit.LintReport {
 	return cloned
 }
 
-func containsAdjacent(values, fragment []string) bool {
-	for index := 0; index+len(fragment) <= len(values); index++ {
-		if reflect.DeepEqual(values[index:index+len(fragment)], fragment) {
-			return true
-		}
-	}
-	return false
-}
-
 func commandExitErrorForTest(t *testing.T, code int) error {
 	t.Helper()
 	if code == 0 {

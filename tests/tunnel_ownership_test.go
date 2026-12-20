@@ -46,12 +46,6 @@ func tunnelStartEvent(t *testing.T, provider func(engine.ProviderRef) (tunnel.Pr
 	return found[0], runErr
 }
 
-func fakePlanProvider(plan tunnel.StartPlan) func(engine.ProviderRef) (tunnel.Provider, error) {
-	return func(engine.ProviderRef) (tunnel.Provider, error) {
-		return &fakeTunnelProvider{name: "fake", returnPlan: plan}, nil
-	}
-}
-
 // #518: the messages of real runtime failures contain the word "provider"
 // ("tunnel provider %s failed", "failed to start tunnel provider %s"), so a
 // string match filed a cloudflared crash under validation. The category is now
@@ -90,7 +84,7 @@ func TestTunnelRuntimeFailureIsCategorisedRuntime(t *testing.T) {
 			// A target the provider refuses to plan is operator input as well.
 			name: "a target the provider cannot plan",
 			provider: func(engine.ProviderRef) (tunnel.Provider, error) {
-				return &fakeTunnelProvider{name: "fake", buildErr: errors.New("target URL \"ftp://x\" must use http or https")}, nil
+				return &fakeTunnelProvider{ProviderName: "fake", BuildErr: errors.New("target URL \"ftp://x\" must use http or https")}, nil
 			},
 			args: []string{"https://demo.trycloudflare.com"},
 			want: "validation",

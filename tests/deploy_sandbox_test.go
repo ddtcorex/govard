@@ -1,16 +1,11 @@
 package tests
 
 import (
-	"bytes"
 	"context"
-	"errors"
-	"fmt"
-	"io"
 	"os"
 	"os/exec"
 	"path/filepath"
 	"strings"
-	"sync"
 	"testing"
 	"time"
 
@@ -239,306 +234,9 @@ func TestMagento2RecipeAsksForTheSandboxItNeeds(t *testing.T) {
 	}
 }
 
-// fakeSandboxRuntime records what the sandbox asked the container runtime to do
-// and answers from a script, so the whole command is exercised without Docker.
-//
-// A streamed invocation is a different shape from a buffered one: `run` feeds
-// the command's Stdout from a byte slice in one Write and consumes its
-// StdinReader without holding it. Neither path allocates the payload again,
-// which is what lets the seeding tests speak about memory at all. That is also
-// why the lock covers only the bookkeeping: holding it across the pipe I/O would
-// serialize the two halves of one pipe and deadlock.
-type fakeSandboxRuntime struct {
-	mu      sync.Mutex
-	calls   [][]string
-	envs    [][]string
-	answers map[string]string
-	fail    map[string]string
-	streams []string
-	// labels answers container label queries by label name.
-	labels map[string]string
-	// bodies answer a matching command with bytes the fake writes without
-	// copying them, for a payload too large to be a test literal.
-	bodies map[string][]byte
-	// partial delivers a matching command's body and then fails, which is what a
-	// dump that dies midway looks like to the importer.
-	partial map[string]string
-	// stdin records, per command line, what a streamed command read.
-	stdin map[string]fakeStdin
-	// marker is what a recorded stdin stream is scanned for.
-	marker string
-}
-
-// fakeStdin is what a streamed command read, summarised rather than kept: a test
-// about memory must not have the fake hold the stream either.
-type fakeStdin struct {
-	Bytes int64
-	Found bool
-}
-
-func newFakeSandboxRuntime() *fakeSandboxRuntime {
-	return &fakeSandboxRuntime{
-		answers: map[string]string{},
-		fail:    map[string]string{},
-		bodies:  map[string][]byte{},
-		partial: map[string]string{},
-		stdin:   map[string]fakeStdin{},
-		marker:  "DEFINER",
-	}
-}
-
-// containerProfile makes the fake describe a container built for one profile,
-// which is what the real label says. Labels are answered by name rather than
-// through the substring table: the generic `inspect --format {{index .Config.Labels`
-// entry answers every label query, so a test that needs one label answered
-// precisely cannot express that with a longer marker.
-func (f *fakeSandboxRuntime) containerProfile(profile string) *fakeSandboxRuntime {
-	if f.labels == nil {
-		f.labels = map[string]string{}
-	}
-	f.labels["govard.sandbox.profile"] = profile + "\n"
-	return f
-}
-
-// containerPHP makes the fake answer the container's PHP series label, which
-// is what `up` labels the container it creates with. An empty series means a
-// container built without one, so the synthetic resolution declares none.
-func (f *fakeSandboxRuntime) containerPHP(series string) *fakeSandboxRuntime {
-	if f.labels == nil {
-		f.labels = map[string]string{}
-	}
-	f.labels["govard.sandbox.php"] = series + "\n"
-	return f
-}
-
-// labelQuery is the label name in an `inspect --format {{index .Config.Labels "x"}}`
-// invocation, empty for any other command.
-func labelQuery(key string) string {
-	const marker = "{{index .Config.Labels \""
-	start := strings.Index(key, marker)
-	if start < 0 {
-		return ""
-	}
-	rest := key[start+len(marker):]
-	end := strings.Index(rest, "\"")
-	if end < 0 {
-		return ""
-	}
-	return rest[:end]
-}
-
-func (f *fakeSandboxRuntime) run(ctx context.Context, request deploy.SandboxCommand) (string, error) {
-	key := strings.Join(request.Args, " ")
-
-	f.mu.Lock()
-	f.calls = append(f.calls, request.Args)
-	f.envs = append(f.envs, request.Env)
-
-	var (
-		body       []byte
-		streamed   bool
-		answer     string
-		answered   bool
-		label      string
-		labelled   bool
-		failure    string
-		incomplete string
-	)
-	for marker, candidate := range f.bodies {
-		if strings.Contains(key, marker) {
-			body, streamed = candidate, true
-			break
-		}
-	}
-	for marker, message := range f.partial {
-		if strings.Contains(key, marker) {
-			incomplete = message
-			break
-		}
-	}
-	if incomplete == "" {
-		for marker, message := range f.fail {
-			if strings.Contains(key, marker) {
-				failure = message
-				break
-			}
-		}
-	}
-	if incomplete == "" && failure == "" {
-		if name := labelQuery(key); name != "" {
-			label, labelled = f.labels[name]
-		}
-		if !labelled {
-			for marker, candidate := range f.answers {
-				if strings.Contains(key, marker) {
-					answer, answered = candidate, true
-					break
-				}
-			}
-		}
-	}
-	out := request.Out
-	marker := f.marker
-	f.mu.Unlock()
-
-	if streamed {
-		if request.Stdout == nil {
-			return "", fmt.Errorf("the fake streams %q but the call has no Stdout writer", key)
-		}
-		// One Write of an existing slice: the fake must not allocate the payload
-		// again, or a memory assertion would measure the fake, not the seed.
-		if _, err := request.Stdout.Write(body); err != nil {
-			return "", err
-		}
-		if incomplete != "" {
-			return "", &deploy.CommandError{Command: "docker " + key, ExitCode: 1, Stderr: incomplete}
-		}
-		return "", nil
-	}
-
-	if incomplete != "" {
-		return "", &deploy.CommandError{Command: "docker " + key, ExitCode: 1, Stderr: incomplete}
-	}
-	if failure != "" {
-		return "", &deploy.CommandError{Command: "docker " + key, ExitCode: 1, Stderr: failure}
-	}
-	if request.StdinReader != nil {
-		read, found, err := scanStream(request.StdinReader, marker)
-		f.mu.Lock()
-		f.stdin[key] = fakeStdin{Bytes: read, Found: found}
-		f.mu.Unlock()
-		return "", err
-	}
-	if labelled {
-		if out != nil {
-			fmt.Fprint(out, label)
-		}
-		return label, nil
-	}
-	if answered {
-		if request.Stdout != nil {
-			if _, err := io.WriteString(request.Stdout, answer); err != nil {
-				return "", err
-			}
-		}
-		if out != nil {
-			fmt.Fprint(out, answer)
-		}
-		return answer, nil
-	}
-	if out != nil {
-		fmt.Fprint(out, key+"\n")
-		f.mu.Lock()
-		f.streams = append(f.streams, key)
-		f.mu.Unlock()
-	}
-	_ = ctx
-	return "", nil
-}
-
-// scanStream reads a stream without holding it: it counts the bytes and reports
-// whether marker appeared, carrying a window so a marker split across two reads
-// is still seen. It allocates one buffer for the whole stream.
-func scanStream(source io.Reader, marker string) (int64, bool, error) {
-	needle := []byte(marker)
-	window := len(needle) - 1
-	if window < 0 {
-		window = 0
-	}
-	buffer := make([]byte, 32<<10+window)
-	var total int64
-	found := false
-	carry := 0
-	for {
-		read, err := source.Read(buffer[carry:])
-		if read > 0 {
-			total += int64(read)
-			end := carry + read
-			if !found && bytes.Contains(buffer[:end], needle) {
-				found = true
-			}
-			if window > 0 && end > window {
-				copy(buffer, buffer[end-window:end])
-				carry = window
-			} else {
-				carry = end
-			}
-		}
-		if err != nil {
-			if errors.Is(err, io.EOF) {
-				return total, found, nil
-			}
-			return total, found, err
-		}
-	}
-}
-
-// envOf returns the environment of the first call whose line contains fragment.
-func (f *fakeSandboxRuntime) envOf(fragment string) []string {
-	for index, call := range f.calls {
-		if strings.Contains(strings.Join(call, " "), fragment) {
-			if index < len(f.envs) {
-				return f.envs[index]
-			}
-		}
-	}
-	return nil
-}
-
-// hasEnvValue reports whether any call carried one exact environment entry.
-func (f *fakeSandboxRuntime) hasEnvValue(entry string) bool {
-	for _, env := range f.envs {
-		for _, candidate := range env {
-			if candidate == entry {
-				return true
-			}
-		}
-	}
-	return false
-}
-
-// stdinOf reports what a streamed command read, by substring.
-func (f *fakeSandboxRuntime) stdinOf(fragment string) (fakeStdin, bool) {
-	for key, record := range f.stdin {
-		if strings.Contains(key, fragment) {
-			return record, true
-		}
-	}
-	return fakeStdin{}, false
-}
-
-func (f *fakeSandboxRuntime) has(fragment string) bool {
-	for _, call := range f.calls {
-		if strings.Contains(strings.Join(call, " "), fragment) {
-			return true
-		}
-	}
-	return false
-}
-
-func (f *fakeSandboxRuntime) hasArg(flag, value string) bool {
-	for _, call := range f.calls {
-		for i, arg := range call {
-			if arg == flag && i+1 < len(call) && call[i+1] == value {
-				return true
-			}
-		}
-	}
-	return false
-}
-
-func (f *fakeSandboxRuntime) call(fragment string) []string {
-	for _, call := range f.calls {
-		if strings.Contains(strings.Join(call, " "), fragment) {
-			return call
-		}
-	}
-	return nil
-}
-
 func TestSandboxRunRequestPublishesADockerChosenPort(t *testing.T) {
 	fake := newFakeSandboxRuntime()
-	runtime := deploy.NewDockerCLIForTest(fake.run)
+	runtime := deploy.NewDockerCLIForTest(fake.Run)
 
 	err := runtime.RunContainer(context.Background(), deploy.SandboxRunRequest{
 		Name:        "govard-sample-project-sandbox",
@@ -550,7 +248,7 @@ func TestSandboxRunRequestPublishesADockerChosenPort(t *testing.T) {
 		t.Fatalf("run container: %v", err)
 	}
 
-	call := fake.call("run")
+	call := fake.Call("run")
 	if call == nil {
 		t.Fatal("no docker run was issued")
 	}
@@ -569,7 +267,7 @@ func TestSandboxRunRequestPublishesADockerChosenPort(t *testing.T) {
 
 func TestSandboxRunContainerLabelsThePHPSeries(t *testing.T) {
 	fake := newFakeSandboxRuntime()
-	runtime := deploy.NewDockerCLIForTest(fake.run)
+	runtime := deploy.NewDockerCLIForTest(fake.Run)
 	if err := runtime.RunContainer(context.Background(), deploy.SandboxRunRequest{
 		Name:        "govard-sample-sandbox-abc123",
 		Image:       "govard-sandbox:sample-full-abc123",
@@ -580,15 +278,15 @@ func TestSandboxRunContainerLabelsThePHPSeries(t *testing.T) {
 	}); err != nil {
 		t.Fatalf("run container: %v", err)
 	}
-	if !fake.hasArg("--label", "govard.sandbox.php=8.4") {
+	if !fake.HasArg("--label", "govard.sandbox.php=8.4") {
 		t.Fatal("the container must carry the PHP series as a label, the way profile and project already are")
 	}
 }
 
 func TestSandboxRuntimeReadsBackThePublishedPort(t *testing.T) {
 	fake := newFakeSandboxRuntime()
-	fake.answers["port govard-sample-project-sandbox 22/tcp"] = "127.0.0.1:49153\n"
-	runtime := deploy.NewDockerCLIForTest(fake.run)
+	fake.Answers["port govard-sample-project-sandbox 22/tcp"] = "127.0.0.1:49153\n"
+	runtime := deploy.NewDockerCLIForTest(fake.Run)
 
 	port, err := runtime.PublishedPort(context.Background(), "govard-sample-project-sandbox", deploy.SandboxSSHPort)
 	if err != nil {
@@ -601,8 +299,8 @@ func TestSandboxRuntimeReadsBackThePublishedPort(t *testing.T) {
 
 func TestSandboxRuntimeReportsAnUnpublishedPort(t *testing.T) {
 	fake := newFakeSandboxRuntime()
-	fake.fail["port "] = "Error: No public port '22/tcp' published"
-	runtime := deploy.NewDockerCLIForTest(fake.run)
+	fake.Fail["port "] = "Error: No public port '22/tcp' published"
+	runtime := deploy.NewDockerCLIForTest(fake.Run)
 
 	if _, err := runtime.PublishedPort(context.Background(), "sandbox", deploy.SandboxSSHPort); err == nil {
 		t.Fatal("want an error when the port is not published")
@@ -611,8 +309,8 @@ func TestSandboxRuntimeReportsAnUnpublishedPort(t *testing.T) {
 
 func TestSandboxRuntimeDistinguishesAMissingImage(t *testing.T) {
 	absent := newFakeSandboxRuntime()
-	absent.fail["image inspect"] = "Error response from daemon: No such image: govard-sandbox:absent"
-	exists, err := deploy.NewDockerCLIForTest(absent.run).ImageExists(context.Background(), "govard-sandbox:absent")
+	absent.Fail["image inspect"] = "Error response from daemon: No such image: govard-sandbox:absent"
+	exists, err := deploy.NewDockerCLIForTest(absent.Run).ImageExists(context.Background(), "govard-sandbox:absent")
 	if err != nil {
 		t.Fatalf("image exists: %v", err)
 	}
@@ -621,8 +319,8 @@ func TestSandboxRuntimeDistinguishesAMissingImage(t *testing.T) {
 	}
 
 	present := newFakeSandboxRuntime()
-	present.answers["image inspect"] = "sha256:abc\n"
-	exists, err = deploy.NewDockerCLIForTest(present.run).ImageExists(context.Background(), "govard-sandbox:present")
+	present.Answers["image inspect"] = "sha256:abc\n"
+	exists, err = deploy.NewDockerCLIForTest(present.Run).ImageExists(context.Background(), "govard-sandbox:present")
 	if err != nil {
 		t.Fatalf("image exists: %v", err)
 	}
@@ -633,8 +331,8 @@ func TestSandboxRuntimeDistinguishesAMissingImage(t *testing.T) {
 
 func TestSandboxRuntimeSurfacesStderrFromAFailedCommand(t *testing.T) {
 	fake := newFakeSandboxRuntime()
-	fake.fail["build"] = "the daemon is not running"
-	runtime := deploy.NewDockerCLIForTest(fake.run)
+	fake.Fail["build"] = "the daemon is not running"
+	runtime := deploy.NewDockerCLIForTest(fake.Run)
 
 	err := runtime.BuildImage(context.Background(), deploy.SandboxBuildRequest{
 		Image:      "govard-sandbox:sample-project-basic",
@@ -651,7 +349,7 @@ func TestSandboxRuntimeSurfacesStderrFromAFailedCommand(t *testing.T) {
 
 func TestSandboxRuntimeStreamsTheBuildOutput(t *testing.T) {
 	fake := newFakeSandboxRuntime()
-	runtime := deploy.NewDockerCLIForTest(fake.run)
+	runtime := deploy.NewDockerCLIForTest(fake.Run)
 
 	var out strings.Builder
 	err := runtime.BuildImage(context.Background(), deploy.SandboxBuildRequest{
@@ -670,8 +368,8 @@ func TestSandboxRuntimeStreamsTheBuildOutput(t *testing.T) {
 
 func TestSandboxRuntimeReadsTheRecordedPackageVersions(t *testing.T) {
 	fake := newFakeSandboxRuntime()
-	fake.answers["--entrypoint cat"] = "rsync=3.2.7-1\n"
-	runtime := deploy.NewDockerCLIForTest(fake.run)
+	fake.Answers["--entrypoint cat"] = "rsync=3.2.7-1\n"
+	runtime := deploy.NewDockerCLIForTest(fake.Run)
 
 	versions, err := runtime.ImageFile(context.Background(), "govard-sandbox:sample", deploy.SandboxPackagesTxt)
 	if err != nil {
@@ -752,61 +450,12 @@ func TestSandboxKeyIsReadableByOpenSSH(t *testing.T) {
 	}
 }
 
-// sandboxProject writes a minimal project that a sandbox can be attached to.
-func sandboxProject(t *testing.T) string {
-	t.Helper()
-	root := t.TempDir()
-	writeFile(t, filepath.Join(root, ".govard.yml"), `
-project_name: sample-project
-framework: generic
-domain: sample.test
-`)
-	writeFile(t, filepath.Join(root, "app.txt"), "deployed\n")
-	run := func(args ...string) {
-		t.Helper()
-		command := exec.Command("git", args...)
-		command.Dir = root
-		command.Env = append(os.Environ(),
-			"GIT_AUTHOR_NAME=Test", "GIT_AUTHOR_EMAIL=test@example.com",
-			"GIT_COMMITTER_NAME=Test", "GIT_COMMITTER_EMAIL=test@example.com",
-		)
-		if out, err := command.CombinedOutput(); err != nil {
-			t.Fatalf("git %s: %v\n%s", strings.Join(args, " "), err, out)
-		}
-	}
-	run("init", "-q", "-b", "main")
-	run("add", ".")
-	run("commit", "-q", "-m", "initial")
-	return root
-}
-
-// sandboxFake answers the lifecycle the way a healthy container runtime would.
-func sandboxFake() *fakeSandboxRuntime {
-	fake := newFakeSandboxRuntime()
-	fake.answers["version --format"] = "29.8.0\n"
-	fake.answers["port "] = "127.0.0.1:49153\n"
-	fake.answers["inspect --format {{.State.Running}}"] = "true\n"
-	fake.answers["inspect --format {{.Id}}"] = "abc123\n"
-	fake.answers["inspect --format {{.Config.Image}}"] = "govard-sandbox:sample-project-php-deadbeef\n"
-	fake.answers["inspect --format {{index .Config.Labels"] = "php\n"
-	fake.answers["--entrypoint cat"] = "rsync=3.2.7-1\n"
-	return fake
-}
-
-// absentContainerFake makes `docker inspect` behave as it does for a name that
-// does not exist, which is how the lifecycle learns whether to create or reuse.
-func absentContainerFake() *fakeSandboxRuntime {
-	fake := sandboxFake()
-	fake.fail["inspect"] = "Error: No such container"
-	return fake
-}
-
 func TestSandboxUpCreatesAResolvableContainer(t *testing.T) {
 	root := sandboxProject(t)
 	fake := absentContainerFake()
-	fake.fail["image inspect"] = "Error: No such image"
+	fake.Fail["image inspect"] = "Error: No such image"
 
-	state, err := deploy.SandboxUp(context.Background(), deploy.NewDockerCLIForTest(fake.run), deploy.LocalRunner{}, deploy.SandboxRequest{
+	state, err := deploy.SandboxUp(context.Background(), deploy.NewDockerCLIForTest(fake.Run), deploy.LocalRunner{}, deploy.SandboxRequest{
 		ProjectRoot: root,
 		ProjectName: "sample-project",
 		Profile:     deploy.SandboxProfilePHP,
@@ -815,26 +464,26 @@ func TestSandboxUpCreatesAResolvableContainer(t *testing.T) {
 	if err != nil {
 		t.Fatalf("sandbox up: %v", err)
 	}
-	if !fake.has("build --file") {
+	if !fake.Has("build --file") {
 		t.Fatal("a missing image must be built")
 	}
-	if !fake.has("run --detach") {
+	if !fake.Has("run --detach") {
 		t.Fatal("a missing container must be created")
 	}
 	if state.Port != 49153 {
 		t.Fatalf("port = %d, want the port Docker published", state.Port)
 	}
-	if !fake.has("--interactive") {
+	if !fake.Has("--interactive") {
 		t.Fatal("the public key must be installed with an interactive exec")
 	}
 
 	// The container `up` created answers the probes now: drop the absence the
 	// fake was scripted with so the resolution below observes a running
 	// sandbox rather than the missing one `up` started from.
-	delete(fake.fail, "inspect")
+	delete(fake.Fail, "inspect")
 	restore := runtime.StubSatisfiedCapabilitiesForTest(runtime.CapDocker)
 	defer restore()
-	remote, liveness, err := deploy.ResolveSyntheticSandboxRemoteForTest(context.Background(), deploy.NewDockerCLIForTest(fake.run), deploy.LocalRunner{}, root, "sample-project")
+	remote, liveness, err := deploy.ResolveSyntheticSandboxRemoteForTest(context.Background(), deploy.NewDockerCLIForTest(fake.Run), deploy.LocalRunner{}, root, "sample-project")
 	if err != nil {
 		t.Fatalf("resolve the sandbox remote: %v", err)
 	}
@@ -855,9 +504,9 @@ func TestSandboxUpCreatesAResolvableContainer(t *testing.T) {
 func TestSandboxUpNeverTouchesTheLocalConfigFile(t *testing.T) {
 	root := sandboxProject(t)
 	fake := absentContainerFake()
-	fake.fail["image inspect"] = "Error: No such image"
+	fake.Fail["image inspect"] = "Error: No such image"
 
-	if _, err := deploy.SandboxUp(context.Background(), deploy.NewDockerCLIForTest(fake.run), deploy.LocalRunner{}, deploy.SandboxRequest{
+	if _, err := deploy.SandboxUp(context.Background(), deploy.NewDockerCLIForTest(fake.Run), deploy.LocalRunner{}, deploy.SandboxRequest{
 		ProjectRoot: root,
 		ProjectName: "sample-project",
 		Profile:     deploy.SandboxProfilePHP,
@@ -873,7 +522,7 @@ func TestSandboxUpNeverTouchesTheLocalConfigFile(t *testing.T) {
 func TestSandboxUpReusesAnExistingSandbox(t *testing.T) {
 	root := sandboxProject(t)
 	fake := sandboxFake()
-	fake.answers["image inspect"] = "sha256:abc\n"
+	fake.Answers["image inspect"] = "sha256:abc\n"
 
 	request := deploy.SandboxRequest{
 		ProjectRoot: root,
@@ -881,21 +530,21 @@ func TestSandboxUpReusesAnExistingSandbox(t *testing.T) {
 		Profile:     deploy.SandboxProfilePHP,
 		Probe:       func(context.Context, string, int, time.Duration) error { return nil },
 	}
-	first, err := deploy.SandboxUp(context.Background(), deploy.NewDockerCLIForTest(fake.run), deploy.LocalRunner{}, request)
+	first, err := deploy.SandboxUp(context.Background(), deploy.NewDockerCLIForTest(fake.Run), deploy.LocalRunner{}, request)
 	if err != nil {
 		t.Fatalf("first up: %v", err)
 	}
 
 	secondFake := sandboxFake()
-	secondFake.answers["image inspect"] = "sha256:abc\n"
-	second, err := deploy.SandboxUp(context.Background(), deploy.NewDockerCLIForTest(secondFake.run), deploy.LocalRunner{}, request)
+	secondFake.Answers["image inspect"] = "sha256:abc\n"
+	second, err := deploy.SandboxUp(context.Background(), deploy.NewDockerCLIForTest(secondFake.Run), deploy.LocalRunner{}, request)
 	if err != nil {
 		t.Fatalf("second up: %v", err)
 	}
-	if secondFake.has("build --file") {
+	if secondFake.Has("build --file") {
 		t.Fatal("a second up rebuilt an image that is already local")
 	}
-	if secondFake.has("run --detach") {
+	if secondFake.Has("run --detach") {
 		t.Fatal("a second up created a second container")
 	}
 	if second.Port != first.Port {
@@ -920,7 +569,7 @@ func TestSandboxUpReusesAnExistingSandbox(t *testing.T) {
 func TestSandboxUpDoesNotReshapeAnExistingTarget(t *testing.T) {
 	root := sandboxProject(t)
 	fake := sandboxFake()
-	fake.answers["image inspect"] = "sha256:abc\n"
+	fake.Answers["image inspect"] = "sha256:abc\n"
 
 	request := deploy.SandboxRequest{
 		ProjectRoot: root,
@@ -928,17 +577,17 @@ func TestSandboxUpDoesNotReshapeAnExistingTarget(t *testing.T) {
 		Profile:     deploy.SandboxProfilePHP,
 		Probe:       func(context.Context, string, int, time.Duration) error { return nil },
 	}
-	if _, err := deploy.SandboxUp(context.Background(), deploy.NewDockerCLIForTest(fake.run), deploy.LocalRunner{}, request); err != nil {
+	if _, err := deploy.SandboxUp(context.Background(), deploy.NewDockerCLIForTest(fake.Run), deploy.LocalRunner{}, request); err != nil {
 		t.Fatalf("first up: %v", err)
 	}
 
 	reuse := sandboxFake()
-	reuse.answers["image inspect"] = "sha256:abc\n"
-	if _, err := deploy.SandboxUp(context.Background(), deploy.NewDockerCLIForTest(reuse.run), deploy.LocalRunner{}, request); err != nil {
+	reuse.Answers["image inspect"] = "sha256:abc\n"
+	if _, err := deploy.SandboxUp(context.Background(), deploy.NewDockerCLIForTest(reuse.Run), deploy.LocalRunner{}, request); err != nil {
 		t.Fatalf("second up: %v", err)
 	}
-	if reuse.has("rm -rf " + deploy.SandboxDefaultPaths().Current) {
-		t.Fatalf("a reused sandbox had its current path deleted:\n%v", reuse.calls)
+	if reuse.Has("rm -rf " + deploy.SandboxDefaultPaths().Current) {
+		t.Fatalf("a reused sandbox had its current path deleted:\n%v", reuse.Calls)
 	}
 }
 
@@ -947,8 +596,8 @@ func TestSandboxUpDoesNotReshapeAnExistingTarget(t *testing.T) {
 func TestSandboxUpShapesTheTargetOnCreateOrOnRequest(t *testing.T) {
 	root := sandboxProject(t)
 	created := absentContainerFake()
-	created.fail["image inspect"] = "Error: No such image"
-	if _, err := deploy.SandboxUp(context.Background(), deploy.NewDockerCLIForTest(created.run), deploy.LocalRunner{}, deploy.SandboxRequest{
+	created.Fail["image inspect"] = "Error: No such image"
+	if _, err := deploy.SandboxUp(context.Background(), deploy.NewDockerCLIForTest(created.Run), deploy.LocalRunner{}, deploy.SandboxRequest{
 		ProjectRoot: root,
 		ProjectName: "sample-project",
 		Profile:     deploy.SandboxProfilePHP,
@@ -956,13 +605,13 @@ func TestSandboxUpShapesTheTargetOnCreateOrOnRequest(t *testing.T) {
 	}); err != nil {
 		t.Fatalf("first up: %v", err)
 	}
-	if !created.has("rm -rf " + deploy.SandboxDefaultPaths().Current) {
-		t.Fatalf("a new sandbox must still be shaped:\n%v", created.calls)
+	if !created.Has("rm -rf " + deploy.SandboxDefaultPaths().Current) {
+		t.Fatalf("a new sandbox must still be shaped:\n%v", created.Calls)
 	}
 
 	reshaped := sandboxFake()
-	reshaped.answers["image inspect"] = "sha256:abc\n"
-	if _, err := deploy.SandboxUp(context.Background(), deploy.NewDockerCLIForTest(reshaped.run), deploy.LocalRunner{}, deploy.SandboxRequest{
+	reshaped.Answers["image inspect"] = "sha256:abc\n"
+	if _, err := deploy.SandboxUp(context.Background(), deploy.NewDockerCLIForTest(reshaped.Run), deploy.LocalRunner{}, deploy.SandboxRequest{
 		ProjectRoot:    root,
 		ProjectName:    "sample-project",
 		Profile:        deploy.SandboxProfilePHP,
@@ -972,17 +621,17 @@ func TestSandboxUpShapesTheTargetOnCreateOrOnRequest(t *testing.T) {
 	}); err != nil {
 		t.Fatalf("reshaping up: %v", err)
 	}
-	if !reshaped.has("rm -rf " + deploy.SandboxDefaultPaths().Current) {
-		t.Fatalf("an explicitly requested shape must be applied:\n%v", reshaped.calls)
+	if !reshaped.Has("rm -rf " + deploy.SandboxDefaultPaths().Current) {
+		t.Fatalf("an explicitly requested shape must be applied:\n%v", reshaped.Calls)
 	}
 }
 
 func TestSandboxRecreateRebuilds(t *testing.T) {
 	root := sandboxProject(t)
 	fake := sandboxFake()
-	fake.answers["image inspect"] = "sha256:abc\n"
+	fake.Answers["image inspect"] = "sha256:abc\n"
 
-	if _, err := deploy.SandboxUp(context.Background(), deploy.NewDockerCLIForTest(fake.run), deploy.LocalRunner{}, deploy.SandboxRequest{
+	if _, err := deploy.SandboxUp(context.Background(), deploy.NewDockerCLIForTest(fake.Run), deploy.LocalRunner{}, deploy.SandboxRequest{
 		ProjectRoot: root,
 		ProjectName: "sample-project",
 		Profile:     deploy.SandboxProfilePHP,
@@ -991,10 +640,10 @@ func TestSandboxRecreateRebuilds(t *testing.T) {
 	}); err != nil {
 		t.Fatalf("up --recreate: %v", err)
 	}
-	if !fake.has("rm --force --volumes") {
+	if !fake.Has("rm --force --volumes") {
 		t.Fatal("--recreate must remove the container it replaces")
 	}
-	if !fake.has("build --file") {
+	if !fake.Has("build --file") {
 		t.Fatal("--recreate must rebuild the image")
 	}
 }
@@ -1002,9 +651,9 @@ func TestSandboxRecreateRebuilds(t *testing.T) {
 func TestSandboxDownRemovesTheContainer(t *testing.T) {
 	root := sandboxProject(t)
 	fake := sandboxFake()
-	fake.answers["image inspect"] = "sha256:abc\n"
+	fake.Answers["image inspect"] = "sha256:abc\n"
 
-	if _, err := deploy.SandboxUp(context.Background(), deploy.NewDockerCLIForTest(fake.run), deploy.LocalRunner{}, deploy.SandboxRequest{
+	if _, err := deploy.SandboxUp(context.Background(), deploy.NewDockerCLIForTest(fake.Run), deploy.LocalRunner{}, deploy.SandboxRequest{
 		ProjectRoot: root,
 		ProjectName: "sample-project",
 		Profile:     deploy.SandboxProfilePHP,
@@ -1014,22 +663,22 @@ func TestSandboxDownRemovesTheContainer(t *testing.T) {
 	}
 
 	downFake := sandboxFake()
-	if _, err := deploy.SandboxDown(context.Background(), deploy.NewDockerCLIForTest(downFake.run), deploy.SandboxRequest{
+	if _, err := deploy.SandboxDown(context.Background(), deploy.NewDockerCLIForTest(downFake.Run), deploy.SandboxRequest{
 		ProjectRoot: root,
 		ProjectName: "sample-project",
 	}); err != nil {
 		t.Fatalf("down: %v", err)
 	}
-	if !downFake.has("stop ") || !downFake.has("rm --force --volumes") {
+	if !downFake.Has("stop ") || !downFake.Has("rm --force --volumes") {
 		t.Fatal("down must stop and remove the container")
 	}
 	// `down` removed the container, so resolving it afterwards must report an
 	// absent sandbox: script the removal into the fake, which cannot observe
 	// its own `rm` the way Docker does.
-	downFake.fail["inspect"] = "Error: No such container"
+	downFake.Fail["inspect"] = "Error: No such container"
 	restore := runtime.StubSatisfiedCapabilitiesForTest(runtime.CapDocker)
 	defer restore()
-	_, liveness, err := deploy.ResolveSyntheticSandboxRemoteForTest(context.Background(), deploy.NewDockerCLIForTest(downFake.run), deploy.LocalRunner{}, root, "sample-project")
+	_, liveness, err := deploy.ResolveSyntheticSandboxRemoteForTest(context.Background(), deploy.NewDockerCLIForTest(downFake.Run), deploy.LocalRunner{}, root, "sample-project")
 	if err == nil {
 		t.Fatal("resolving a removed sandbox must fail")
 	}
@@ -1053,9 +702,9 @@ func TestSandboxDownRemovesTheContainer(t *testing.T) {
 func TestSandboxDownPurgeRemovesTheState(t *testing.T) {
 	root := sandboxProject(t)
 	fake := sandboxFake()
-	fake.answers["image inspect"] = "sha256:abc\n"
+	fake.Answers["image inspect"] = "sha256:abc\n"
 
-	if _, err := deploy.SandboxUp(context.Background(), deploy.NewDockerCLIForTest(fake.run), deploy.LocalRunner{}, deploy.SandboxRequest{
+	if _, err := deploy.SandboxUp(context.Background(), deploy.NewDockerCLIForTest(fake.Run), deploy.LocalRunner{}, deploy.SandboxRequest{
 		ProjectRoot: root,
 		ProjectName: "sample-project",
 		Profile:     deploy.SandboxProfilePHP,
@@ -1065,14 +714,14 @@ func TestSandboxDownPurgeRemovesTheState(t *testing.T) {
 	}
 
 	purgeFake := sandboxFake()
-	if _, err := deploy.SandboxDown(context.Background(), deploy.NewDockerCLIForTest(purgeFake.run), deploy.SandboxRequest{
+	if _, err := deploy.SandboxDown(context.Background(), deploy.NewDockerCLIForTest(purgeFake.Run), deploy.SandboxRequest{
 		ProjectRoot: root,
 		ProjectName: "sample-project",
 		Purge:       true,
 	}); err != nil {
 		t.Fatalf("down --purge: %v", err)
 	}
-	if !purgeFake.has("image rm --force") {
+	if !purgeFake.Has("image rm --force") {
 		t.Fatal("--purge must remove the image")
 	}
 	if _, err := os.Stat(deploy.SandboxStateDir(root)); !os.IsNotExist(err) {
@@ -1084,7 +733,7 @@ func TestSandboxResetSeedsADeployerOwnedTarget(t *testing.T) {
 	root := sandboxProject(t)
 	fake := sandboxFake()
 
-	if _, err := deploy.SandboxReset(context.Background(), deploy.NewDockerCLIForTest(fake.run), deploy.SandboxRequest{
+	if _, err := deploy.SandboxReset(context.Background(), deploy.NewDockerCLIForTest(fake.Run), deploy.SandboxRequest{
 		ProjectRoot: root,
 		ProjectName: "sample-project",
 		Layout:      deploy.SandboxDeployerLayout,
@@ -1092,13 +741,13 @@ func TestSandboxResetSeedsADeployerOwnedTarget(t *testing.T) {
 	}); err != nil {
 		t.Fatalf("reset: %v", err)
 	}
-	if !fake.has("deploy.lock") {
+	if !fake.Has("deploy.lock") {
 		t.Fatal("--layout=deployer must seed the other tool's lock")
 	}
-	if !fake.has("releases/1") {
+	if !fake.Has("releases/1") {
 		t.Fatal("--layout=deployer must seed a release directory the other tool owns")
 	}
-	if !fake.has("ln -sfn") {
+	if !fake.Has("ln -sfn") {
 		t.Fatal("the docroot shape was not applied")
 	}
 }
@@ -1106,7 +755,7 @@ func TestSandboxResetSeedsADeployerOwnedTarget(t *testing.T) {
 func TestSandboxResetRefusesWithoutAContainer(t *testing.T) {
 	root := sandboxProject(t)
 	fake := absentContainerFake()
-	_, err := deploy.SandboxReset(context.Background(), deploy.NewDockerCLIForTest(fake.run), deploy.SandboxRequest{
+	_, err := deploy.SandboxReset(context.Background(), deploy.NewDockerCLIForTest(fake.Run), deploy.SandboxRequest{
 		ProjectRoot: root,
 		ProjectName: "sample-project",
 	})
@@ -1117,10 +766,10 @@ func TestSandboxResetRefusesWithoutAContainer(t *testing.T) {
 
 func TestSandboxDocRootRealInitialisesAGitCheckout(t *testing.T) {
 	root := sandboxProject(t)
-	fake := sandboxFake().containerProfile(deploy.SandboxProfileBasic)
-	fake.answers["image inspect"] = "sha256:abc\n"
+	fake := sandboxFake().ContainerProfile(deploy.SandboxProfileBasic)
+	fake.Answers["image inspect"] = "sha256:abc\n"
 
-	if _, err := deploy.SandboxUp(context.Background(), deploy.NewDockerCLIForTest(fake.run), deploy.LocalRunner{}, deploy.SandboxRequest{
+	if _, err := deploy.SandboxUp(context.Background(), deploy.NewDockerCLIForTest(fake.Run), deploy.LocalRunner{}, deploy.SandboxRequest{
 		ProjectRoot: root,
 		ProjectName: "sample-project",
 		Profile:     deploy.SandboxProfileBasic,
@@ -1132,13 +781,13 @@ func TestSandboxDocRootRealInitialisesAGitCheckout(t *testing.T) {
 	}); err != nil {
 		t.Fatalf("up --docroot=real: %v", err)
 	}
-	if !fake.has("git init -q") {
+	if !fake.Has("git init -q") {
 		t.Fatal("an in-place target has to be a git checkout")
 	}
 
-	basic := sandboxFake().containerProfile(deploy.SandboxProfileBasic)
-	basic.answers["image inspect"] = "sha256:abc\n"
-	if _, err := deploy.SandboxUp(context.Background(), deploy.NewDockerCLIForTest(basic.run), deploy.LocalRunner{}, deploy.SandboxRequest{
+	basic := sandboxFake().ContainerProfile(deploy.SandboxProfileBasic)
+	basic.Answers["image inspect"] = "sha256:abc\n"
+	if _, err := deploy.SandboxUp(context.Background(), deploy.NewDockerCLIForTest(basic.Run), deploy.LocalRunner{}, deploy.SandboxRequest{
 		ProjectRoot: root,
 		ProjectName: "sample-project",
 		Profile:     deploy.SandboxProfileBasic,
@@ -1148,14 +797,14 @@ func TestSandboxDocRootRealInitialisesAGitCheckout(t *testing.T) {
 	}); err != nil {
 		t.Fatalf("up --docroot=absent: %v", err)
 	}
-	if !basic.has("rm -rf /home/deployer/public_html") {
+	if !basic.Has("rm -rf /home/deployer/public_html") {
 		t.Fatal("--docroot=absent must leave no current path")
 	}
 
 	// The basic profile has no PHP, so naming one would fail every deploy.
 	restore := runtime.StubSatisfiedCapabilitiesForTest(runtime.CapDocker)
 	defer restore()
-	remote, liveness, err := deploy.ResolveSyntheticSandboxRemoteForTest(context.Background(), deploy.NewDockerCLIForTest(basic.run), deploy.LocalRunner{}, root, "sample-project")
+	remote, liveness, err := deploy.ResolveSyntheticSandboxRemoteForTest(context.Background(), deploy.NewDockerCLIForTest(basic.Run), deploy.LocalRunner{}, root, "sample-project")
 	if err != nil {
 		t.Fatalf("resolve the sandbox remote: %v", err)
 	}
@@ -1173,7 +822,7 @@ func TestSandboxDocRootRealInitialisesAGitCheckout(t *testing.T) {
 func TestSandboxUpRejectsAnUnknownProfileOrDocRoot(t *testing.T) {
 	root := sandboxProject(t)
 	fake := sandboxFake()
-	runtime := deploy.NewDockerCLIForTest(fake.run)
+	runtime := deploy.NewDockerCLIForTest(fake.Run)
 
 	if _, err := deploy.SandboxUp(context.Background(), runtime, deploy.LocalRunner{}, deploy.SandboxRequest{
 		ProjectRoot: root, ProjectName: "sample-project", Profile: "enormous",
@@ -1189,10 +838,10 @@ func TestSandboxUpRejectsAnUnknownProfileOrDocRoot(t *testing.T) {
 
 func TestSandboxStatusReportsAStoppedSandbox(t *testing.T) {
 	root := sandboxProject(t)
-	fake := sandboxFake().containerProfile("full").containerPHP("8.4")
-	fake.answers["inspect --format {{.State.Running}}"] = "false\n"
+	fake := sandboxFake().ContainerProfile("full").ContainerPHP("8.4")
+	fake.Answers["inspect --format {{.State.Running}}"] = "false\n"
 
-	state, err := deploy.SandboxStatus(context.Background(), deploy.NewDockerCLIForTest(fake.run), deploy.SandboxRequest{
+	state, err := deploy.SandboxStatus(context.Background(), deploy.NewDockerCLIForTest(fake.Run), deploy.SandboxRequest{
 		ProjectRoot: root,
 		ProjectName: "sample-project",
 	})
@@ -1329,10 +978,10 @@ func sandboxServicesLine(t *testing.T, dockerfile string) string {
 func TestSandboxUpStartsAStoppedContainerWithoutReshaping(t *testing.T) {
 	root := sandboxProject(t)
 	fake := sandboxFake()
-	fake.answers["inspect --format {{.State.Running}}"] = "false\n"
-	fake.answers["image inspect"] = "sha256:abc\n"
+	fake.Answers["inspect --format {{.State.Running}}"] = "false\n"
+	fake.Answers["image inspect"] = "sha256:abc\n"
 
-	state, err := deploy.SandboxUp(context.Background(), deploy.NewDockerCLIForTest(fake.run), deploy.LocalRunner{}, deploy.SandboxRequest{
+	state, err := deploy.SandboxUp(context.Background(), deploy.NewDockerCLIForTest(fake.Run), deploy.LocalRunner{}, deploy.SandboxRequest{
 		ProjectRoot: root,
 		ProjectName: "sample-project",
 		Profile:     deploy.SandboxProfilePHP,
@@ -1341,11 +990,11 @@ func TestSandboxUpStartsAStoppedContainerWithoutReshaping(t *testing.T) {
 	if err != nil {
 		t.Fatalf("sandbox up: %v", err)
 	}
-	if !fake.has("start ") {
-		t.Fatalf("a stopped sandbox must be started: %v", fake.calls)
+	if !fake.Has("start ") {
+		t.Fatalf("a stopped sandbox must be started: %v", fake.Calls)
 	}
-	if fake.has("rm -rf " + deploy.SandboxDefaultPaths().Current) {
-		t.Fatalf("starting a stopped sandbox must not reshape its target: %v", fake.calls)
+	if fake.Has("rm -rf " + deploy.SandboxDefaultPaths().Current) {
+		t.Fatalf("starting a stopped sandbox must not reshape its target: %v", fake.Calls)
 	}
 	if !state.Running {
 		t.Fatal("the state must report the container as running after up started it")
@@ -1431,10 +1080,10 @@ func (r *sshNotReadyRunner) Run(ctx context.Context, command string, opts deploy
 func TestSandboxUpProvesTheTargetAnswersBeforeItReportsReady(t *testing.T) {
 	root := sandboxProject(t)
 	fake := sandboxFake()
-	fake.answers["image inspect"] = "sha256:abc\n"
+	fake.Answers["image inspect"] = "sha256:abc\n"
 	runner := &sshNotReadyRunner{failures: 1, inner: deploy.LocalRunner{}}
 
-	if _, err := deploy.SandboxUp(context.Background(), deploy.NewDockerCLIForTest(fake.run), runner, deploy.SandboxRequest{
+	if _, err := deploy.SandboxUp(context.Background(), deploy.NewDockerCLIForTest(fake.Run), runner, deploy.SandboxRequest{
 		ProjectRoot: root,
 		ProjectName: "sample-project",
 		Profile:     deploy.SandboxProfilePHP,
@@ -1462,13 +1111,13 @@ func TestSandboxUpProvesTheTargetAnswersBeforeItReportsReady(t *testing.T) {
 // sandbox reported itself as the `php` profile whose image tag did not exist.
 func TestSandboxUpDescribesAReusedContainerAsWhatItIs(t *testing.T) {
 	root := sandboxProject(t)
-	fake := sandboxFake().containerProfile(deploy.SandboxProfileBasic)
-	fake.answers["image inspect"] = "sha256:abc\n"
+	fake := sandboxFake().ContainerProfile(deploy.SandboxProfileBasic)
+	fake.Answers["image inspect"] = "sha256:abc\n"
 	const actualImage = "govard-sandbox:sample-project-basic-deadbeef"
-	fake.answers["inspect --format {{.Config.Image}}"] = actualImage + "\n"
+	fake.Answers["inspect --format {{.Config.Image}}"] = actualImage + "\n"
 	probe := func(context.Context, string, int, time.Duration) error { return nil }
 
-	state, err := deploy.SandboxUp(context.Background(), deploy.NewDockerCLIForTest(fake.run), deploy.LocalRunner{}, deploy.SandboxRequest{
+	state, err := deploy.SandboxUp(context.Background(), deploy.NewDockerCLIForTest(fake.Run), deploy.LocalRunner{}, deploy.SandboxRequest{
 		ProjectRoot: root,
 		ProjectName: "sample-project",
 		Probe:       probe,
@@ -1482,12 +1131,12 @@ func TestSandboxUpDescribesAReusedContainerAsWhatItIs(t *testing.T) {
 	if state.Image != actualImage {
 		t.Fatalf("image = %q, want the container's own image %q", state.Image, actualImage)
 	}
-	if fake.has("build --file") {
-		t.Fatalf("a reused sandbox must not build another profile's image:\n%v", fake.calls)
+	if fake.Has("build --file") {
+		t.Fatalf("a reused sandbox must not build another profile's image:\n%v", fake.Calls)
 	}
 	restore := runtime.StubSatisfiedCapabilitiesForTest(runtime.CapDocker)
 	defer restore()
-	remote, liveness, err := deploy.ResolveSyntheticSandboxRemoteForTest(context.Background(), deploy.NewDockerCLIForTest(fake.run), deploy.LocalRunner{}, root, "sample-project")
+	remote, liveness, err := deploy.ResolveSyntheticSandboxRemoteForTest(context.Background(), deploy.NewDockerCLIForTest(fake.Run), deploy.LocalRunner{}, root, "sample-project")
 	if err != nil {
 		t.Fatalf("resolve the sandbox remote: %v", err)
 	}
@@ -1501,9 +1150,9 @@ func TestSandboxUpDescribesAReusedContainerAsWhatItIs(t *testing.T) {
 	// The default profile is what the CLI passes when the flag is not named, and it
 	// must not conflict with the container: "no preference" and "asked for the
 	// default" are the same value. Only an explicit choice is refused.
-	named := sandboxFake().containerProfile(deploy.SandboxProfileFull)
-	named.answers["image inspect"] = "sha256:abc\n"
-	if _, err := deploy.SandboxUp(context.Background(), deploy.NewDockerCLIForTest(named.run), deploy.LocalRunner{}, deploy.SandboxRequest{
+	named := sandboxFake().ContainerProfile(deploy.SandboxProfileFull)
+	named.Answers["image inspect"] = "sha256:abc\n"
+	if _, err := deploy.SandboxUp(context.Background(), deploy.NewDockerCLIForTest(named.Run), deploy.LocalRunner{}, deploy.SandboxRequest{
 		ProjectRoot: root,
 		ProjectName: "sample-project",
 		Profile:     deploy.DefaultSandboxProfile,
@@ -1512,9 +1161,9 @@ func TestSandboxUpDescribesAReusedContainerAsWhatItIs(t *testing.T) {
 		t.Fatalf("an unnamed profile must adopt the container's: %v", err)
 	}
 
-	explicit := sandboxFake().containerProfile(deploy.SandboxProfileBasic)
-	explicit.answers["image inspect"] = "sha256:abc\n"
-	if _, err := deploy.SandboxUp(context.Background(), deploy.NewDockerCLIForTest(explicit.run), deploy.LocalRunner{}, deploy.SandboxRequest{
+	explicit := sandboxFake().ContainerProfile(deploy.SandboxProfileBasic)
+	explicit.Answers["image inspect"] = "sha256:abc\n"
+	if _, err := deploy.SandboxUp(context.Background(), deploy.NewDockerCLIForTest(explicit.Run), deploy.LocalRunner{}, deploy.SandboxRequest{
 		ProjectRoot:     root,
 		ProjectName:     "sample-project",
 		Profile:         deploy.SandboxProfileFull,
@@ -1544,24 +1193,24 @@ func TestSandboxInstallsThePatcherComposerShellsOutTo(t *testing.T) {
 func TestDockerCLIEnsureNetworkConnectedIsIdempotent(t *testing.T) {
 	fake := newFakeSandboxRuntime()
 	// No scripted answer needed: an unconfigured fake command succeeds by
-	// default (see fakeSandboxRuntime.run) -- setting fake.fail[...] to an
+	// default (see fakeSandboxRuntime.Run) -- setting fake.Fail[...] to an
 	// empty string here would still trigger the fail branch and make this
 	// assert the opposite of what it says.
-	cli := deploy.NewDockerCLIForTest(fake.run)
+	cli := deploy.NewDockerCLIForTest(fake.Run)
 
 	connected, err := cli.EnsureNetworkConnected(context.Background(), "sandbox-ctr", "govard-proxy")
 	if err != nil || !connected {
 		t.Fatalf("first connect: connected=%v err=%v", connected, err)
 	}
-	if !fake.has("network connect govard-proxy sandbox-ctr") {
+	if !fake.Has("network connect govard-proxy sandbox-ctr") {
 		t.Fatal("expected a `docker network connect govard-proxy sandbox-ctr` call")
 	}
 }
 
 func TestDockerCLIEnsureNetworkConnectedTreatsAlreadyConnectedAsSuccess(t *testing.T) {
 	fake := newFakeSandboxRuntime()
-	fake.fail["network connect"] = "Error response from daemon: endpoint with name sandbox-ctr already exists in network govard-proxy"
-	cli := deploy.NewDockerCLIForTest(fake.run)
+	fake.Fail["network connect"] = "Error response from daemon: endpoint with name sandbox-ctr already exists in network govard-proxy"
+	cli := deploy.NewDockerCLIForTest(fake.Run)
 
 	connected, err := cli.EnsureNetworkConnected(context.Background(), "sandbox-ctr", "govard-proxy")
 	if err != nil || !connected {
@@ -1571,8 +1220,8 @@ func TestDockerCLIEnsureNetworkConnectedTreatsAlreadyConnectedAsSuccess(t *testi
 
 func TestDockerCLIEnsureNetworkConnectedTreatsMissingNetworkAsSoftFailure(t *testing.T) {
 	fake := newFakeSandboxRuntime()
-	fake.fail["network connect"] = "Error response from daemon: network govard-proxy not found"
-	cli := deploy.NewDockerCLIForTest(fake.run)
+	fake.Fail["network connect"] = "Error response from daemon: network govard-proxy not found"
+	cli := deploy.NewDockerCLIForTest(fake.Run)
 
 	connected, err := cli.EnsureNetworkConnected(context.Background(), "sandbox-ctr", "govard-proxy")
 	if err != nil {
@@ -1586,7 +1235,7 @@ func TestDockerCLIEnsureNetworkConnectedTreatsMissingNetworkAsSoftFailure(t *tes
 func TestSandboxUpJoinsTheGatewayNetworkAndRegistersTheTarget(t *testing.T) {
 	t.Setenv("GOVARD_HOME_DIR", t.TempDir())
 	fake := absentContainerFake()
-	fake.fail["image inspect"] = "Error: No such image"
+	fake.Fail["image inspect"] = "Error: No such image"
 	request := deploy.SandboxRequest{
 		ProjectRoot: sandboxProject(t),
 		ProjectName: "shop",
@@ -1594,11 +1243,11 @@ func TestSandboxUpJoinsTheGatewayNetworkAndRegistersTheTarget(t *testing.T) {
 		Probe:       func(context.Context, string, int, time.Duration) error { return nil },
 	}
 
-	_, err := deploy.SandboxUp(context.Background(), deploy.NewDockerCLIForTest(fake.run), deploy.LocalRunner{}, request)
+	_, err := deploy.SandboxUp(context.Background(), deploy.NewDockerCLIForTest(fake.Run), deploy.LocalRunner{}, request)
 	if err != nil {
 		t.Fatalf("SandboxUp: %v", err)
 	}
-	if !fake.has("network connect govard-proxy") {
+	if !fake.Has("network connect govard-proxy") {
 		t.Fatal("expected SandboxUp to join the govard-proxy network")
 	}
 
@@ -1613,7 +1262,7 @@ func TestSandboxUpJoinsTheGatewayNetworkAndRegistersTheTarget(t *testing.T) {
 	if target.TargetUser != deploy.SandboxUser {
 		t.Fatalf("target user = %q, want %q", target.TargetUser, deploy.SandboxUser)
 	}
-	if !fake.has("exec govard-proxy-sshd useradd") {
+	if !fake.Has("exec govard-proxy-sshd useradd") {
 		t.Fatal("expected SandboxUp to create the gateway account synchronously")
 	}
 }
@@ -1621,7 +1270,7 @@ func TestSandboxUpJoinsTheGatewayNetworkAndRegistersTheTarget(t *testing.T) {
 func TestSandboxUpMapsUnderscoredProjectToGatewayUsername(t *testing.T) {
 	t.Setenv("GOVARD_HOME_DIR", t.TempDir())
 	fake := absentContainerFake()
-	fake.fail["image inspect"] = "Error: No such image"
+	fake.Fail["image inspect"] = "Error: No such image"
 	request := deploy.SandboxRequest{
 		ProjectRoot: sandboxProject(t),
 		ProjectName: "my_shop",
@@ -1629,7 +1278,7 @@ func TestSandboxUpMapsUnderscoredProjectToGatewayUsername(t *testing.T) {
 		Probe:       func(context.Context, string, int, time.Duration) error { return nil },
 	}
 
-	if _, err := deploy.SandboxUp(context.Background(), deploy.NewDockerCLIForTest(fake.run), deploy.LocalRunner{}, request); err != nil {
+	if _, err := deploy.SandboxUp(context.Background(), deploy.NewDockerCLIForTest(fake.Run), deploy.LocalRunner{}, request); err != nil {
 		t.Fatalf("SandboxUp: %v", err)
 	}
 
@@ -1643,10 +1292,10 @@ func TestSandboxUpMapsUnderscoredProjectToGatewayUsername(t *testing.T) {
 	if _, ok := reg.Targets["my_shop"]; ok {
 		t.Fatal("the raw project name my_shop must not be registered as a gateway target")
 	}
-	if !fake.has("exec govard-proxy-sshd useradd") {
+	if !fake.Has("exec govard-proxy-sshd useradd") {
 		t.Fatal("expected SandboxUp to create the gateway account synchronously")
 	}
-	if !fake.hasArg("--", "my-shop") {
+	if !fake.HasArg("--", "my-shop") {
 		t.Fatal("expected the gateway account to be created for my-shop, not the raw project name")
 	}
 }
@@ -1654,21 +1303,21 @@ func TestSandboxUpMapsUnderscoredProjectToGatewayUsername(t *testing.T) {
 func TestSandboxDownPrunesTheGatewayTarget(t *testing.T) {
 	t.Setenv("GOVARD_HOME_DIR", t.TempDir())
 	fake := absentContainerFake()
-	fake.fail["image inspect"] = "Error: No such image"
+	fake.Fail["image inspect"] = "Error: No such image"
 	request := deploy.SandboxRequest{
 		ProjectRoot: sandboxProject(t),
 		ProjectName: "shop",
 		Profile:     deploy.SandboxProfileBasic,
 		Probe:       func(context.Context, string, int, time.Duration) error { return nil },
 	}
-	if _, err := deploy.SandboxUp(context.Background(), deploy.NewDockerCLIForTest(fake.run), deploy.LocalRunner{}, request); err != nil {
+	if _, err := deploy.SandboxUp(context.Background(), deploy.NewDockerCLIForTest(fake.Run), deploy.LocalRunner{}, request); err != nil {
 		t.Fatalf("SandboxUp: %v", err)
 	}
 
 	// The container `up` created answers the probes now: drop the absence the
 	// fake was scripted with so `down` observes a running sandbox.
-	delete(fake.fail, "inspect")
-	if _, err := deploy.SandboxDown(context.Background(), deploy.NewDockerCLIForTest(fake.run), request); err != nil {
+	delete(fake.Fail, "inspect")
+	if _, err := deploy.SandboxDown(context.Background(), deploy.NewDockerCLIForTest(fake.Run), request); err != nil {
 		t.Fatalf("SandboxDown: %v", err)
 	}
 
@@ -1692,24 +1341,24 @@ framework: generic
 domain: prune-empty-name.test
 `)
 	fake := absentContainerFake()
-	fake.fail["image inspect"] = "Error: No such image"
+	fake.Fail["image inspect"] = "Error: No such image"
 	upReq := deploy.SandboxRequest{
 		ProjectRoot: root,
 		ProjectName: "prune-empty-name",
 		Profile:     deploy.SandboxProfileBasic,
 		Probe:       func(context.Context, string, int, time.Duration) error { return nil },
 	}
-	if _, err := deploy.SandboxUp(context.Background(), deploy.NewDockerCLIForTest(fake.run), deploy.LocalRunner{}, upReq); err != nil {
+	if _, err := deploy.SandboxUp(context.Background(), deploy.NewDockerCLIForTest(fake.Run), deploy.LocalRunner{}, upReq); err != nil {
 		t.Fatalf("SandboxUp: %v", err)
 	}
 
 	// The container `up` created answers the probes now: drop the absence the
 	// fake was scripted with so `down` observes a running sandbox.
-	delete(fake.fail, "inspect")
+	delete(fake.Fail, "inspect")
 	// CLI invoked without explicit name; must still prune via resolved name.
 	downReq := upReq
 	downReq.ProjectName = ""
-	if _, err := deploy.SandboxDown(context.Background(), deploy.NewDockerCLIForTest(fake.run), downReq); err != nil {
+	if _, err := deploy.SandboxDown(context.Background(), deploy.NewDockerCLIForTest(fake.Run), downReq); err != nil {
 		t.Fatalf("SandboxDown: %v", err)
 	}
 
@@ -1725,14 +1374,14 @@ domain: prune-empty-name.test
 func TestSandboxDownPrunesNormalizedGatewayTarget(t *testing.T) {
 	t.Setenv("GOVARD_HOME_DIR", t.TempDir())
 	fake := absentContainerFake()
-	fake.fail["image inspect"] = "Error: No such image"
+	fake.Fail["image inspect"] = "Error: No such image"
 	upReq := deploy.SandboxRequest{
 		ProjectRoot: sandboxProject(t),
 		ProjectName: "My_Project",
 		Profile:     deploy.SandboxProfileBasic,
 		Probe:       func(context.Context, string, int, time.Duration) error { return nil },
 	}
-	if _, err := deploy.SandboxUp(context.Background(), deploy.NewDockerCLIForTest(fake.run), deploy.LocalRunner{}, upReq); err != nil {
+	if _, err := deploy.SandboxUp(context.Background(), deploy.NewDockerCLIForTest(fake.Run), deploy.LocalRunner{}, upReq); err != nil {
 		t.Fatalf("SandboxUp: %v", err)
 	}
 
@@ -1751,10 +1400,10 @@ func TestSandboxDownPrunesNormalizedGatewayTarget(t *testing.T) {
 
 	// The container `up` created answers the probes now: drop the absence the
 	// fake was scripted with so `down` observes a running sandbox.
-	delete(fake.fail, "inspect")
+	delete(fake.Fail, "inspect")
 	downReq := upReq
 	downReq.ProjectName = "my_project"
-	if _, err := deploy.SandboxDown(context.Background(), deploy.NewDockerCLIForTest(fake.run), downReq); err != nil {
+	if _, err := deploy.SandboxDown(context.Background(), deploy.NewDockerCLIForTest(fake.Run), downReq); err != nil {
 		t.Fatalf("SandboxDown: %v", err)
 	}
 
@@ -1776,14 +1425,14 @@ func TestSandboxDownRemovesRawGatewayTargetForUnroutableProjectName(t *testing.T
 		t.Fatal("RouteUsername(my.project) = ok, want false: the dot keeps it off the gateway")
 	}
 	fake := absentContainerFake()
-	fake.fail["image inspect"] = "Error: No such image"
+	fake.Fail["image inspect"] = "Error: No such image"
 	upReq := deploy.SandboxRequest{
 		ProjectRoot: sandboxProject(t),
 		ProjectName: "my.project",
 		Profile:     deploy.SandboxProfileBasic,
 		Probe:       func(context.Context, string, int, time.Duration) error { return nil },
 	}
-	if _, err := deploy.SandboxUp(context.Background(), deploy.NewDockerCLIForTest(fake.run), deploy.LocalRunner{}, upReq); err != nil {
+	if _, err := deploy.SandboxUp(context.Background(), deploy.NewDockerCLIForTest(fake.Run), deploy.LocalRunner{}, upReq); err != nil {
 		t.Fatalf("SandboxUp: %v", err)
 	}
 
@@ -1803,8 +1452,8 @@ func TestSandboxDownRemovesRawGatewayTargetForUnroutableProjectName(t *testing.T
 
 	// The container `up` created answers the probes now: drop the absence the
 	// fake was scripted with so `down` observes a running sandbox.
-	delete(fake.fail, "inspect")
-	if _, err := deploy.SandboxDown(context.Background(), deploy.NewDockerCLIForTest(fake.run), upReq); err != nil {
+	delete(fake.Fail, "inspect")
+	if _, err := deploy.SandboxDown(context.Background(), deploy.NewDockerCLIForTest(fake.Run), upReq); err != nil {
 		t.Fatalf("SandboxDown: %v", err)
 	}
 
@@ -1822,9 +1471,9 @@ func TestSandboxDownRemovesRawGatewayTargetForUnroutableProjectName(t *testing.T
 func TestSandboxRecreateRefusedDatabaseKeepsTheContainer(t *testing.T) {
 	root := sandboxProject(t)
 	fake := sandboxFake()
-	fake.answers["image inspect"] = "sha256:abc\n"
+	fake.Answers["image inspect"] = "sha256:abc\n"
 
-	_, err := deploy.SandboxUp(context.Background(), deploy.NewDockerCLIForTest(fake.run), deploy.LocalRunner{}, deploy.SandboxRequest{
+	_, err := deploy.SandboxUp(context.Background(), deploy.NewDockerCLIForTest(fake.Run), deploy.LocalRunner{}, deploy.SandboxRequest{
 		ProjectRoot: root,
 		ProjectName: "sample-project",
 		Profile:     deploy.SandboxProfileFull,
@@ -1835,8 +1484,8 @@ func TestSandboxRecreateRefusedDatabaseKeepsTheContainer(t *testing.T) {
 	if err == nil {
 		t.Fatal("a refused database must fail the recreate")
 	}
-	if fake.has("rm --force --volumes") {
-		t.Fatalf("the existing container must not be removed when the database is refused:\n%v", fake.calls)
+	if fake.Has("rm --force --volumes") {
+		t.Fatalf("the existing container must not be removed when the database is refused:\n%v", fake.Calls)
 	}
 }
 
@@ -1846,14 +1495,14 @@ func TestSandboxRecreateRefusedDatabaseKeepsTheContainer(t *testing.T) {
 func TestSandboxDownPurgeRemovesTheImagesOfEveryProfile(t *testing.T) {
 	root := sandboxProject(t)
 	fake := sandboxFake()
-	fake.answers["images --format"] = strings.Join([]string{
+	fake.Answers["images --format"] = strings.Join([]string{
 		"govard-sandbox:sample-project-php-0123456789ab",
 		"govard-sandbox:sample-project-full-ba9876543210",
 		"govard-sandbox:sample-project-extra-php-0123456789ab",
 		"govard-sandbox:other-project-php-0123456789ab",
 		"govard-sandbox:sample-project-php-notahash",
 	}, "\n") + "\n"
-	if _, err := deploy.SandboxDown(context.Background(), deploy.NewDockerCLIForTest(fake.run), deploy.SandboxRequest{
+	if _, err := deploy.SandboxDown(context.Background(), deploy.NewDockerCLIForTest(fake.Run), deploy.SandboxRequest{
 		ProjectRoot: root,
 		ProjectName: "sample-project",
 		Purge:       true,
@@ -1864,12 +1513,12 @@ func TestSandboxDownPurgeRemovesTheImagesOfEveryProfile(t *testing.T) {
 		"image rm --force govard-sandbox:sample-project-php-0123456789ab",
 		"image rm --force govard-sandbox:sample-project-full-ba9876543210",
 	} {
-		if !fake.has(want) {
-			t.Errorf("--purge must remove %q: %v", want, fake.calls)
+		if !fake.Has(want) {
+			t.Errorf("--purge must remove %q: %v", want, fake.Calls)
 		}
 	}
 	for _, kept := range []string{"sample-project-extra", "other-project", "notahash"} {
-		if fake.has("image rm --force govard-sandbox:" + kept) {
+		if fake.Has("image rm --force govard-sandbox:" + kept) {
 			t.Errorf("--purge removed an image of another project: %s", kept)
 		}
 	}
@@ -1879,15 +1528,15 @@ func TestSandboxDownPurgeRemovesTheImagesOfEveryProfile(t *testing.T) {
 func TestSandboxDownKeepsTheImagesWithoutPurge(t *testing.T) {
 	root := sandboxProject(t)
 	fake := sandboxFake()
-	fake.answers["images --format"] = "govard-sandbox:sample-project-php-0123456789ab\n"
-	if _, err := deploy.SandboxDown(context.Background(), deploy.NewDockerCLIForTest(fake.run), deploy.SandboxRequest{
+	fake.Answers["images --format"] = "govard-sandbox:sample-project-php-0123456789ab\n"
+	if _, err := deploy.SandboxDown(context.Background(), deploy.NewDockerCLIForTest(fake.Run), deploy.SandboxRequest{
 		ProjectRoot: root,
 		ProjectName: "sample-project",
 	}); err != nil {
 		t.Fatal(err)
 	}
-	if fake.has("image rm") {
-		t.Fatalf("a plain down keeps the images: %v", fake.calls)
+	if fake.Has("image rm") {
+		t.Fatalf("a plain down keeps the images: %v", fake.Calls)
 	}
 }
 

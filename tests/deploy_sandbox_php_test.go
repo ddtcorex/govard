@@ -223,7 +223,7 @@ func TestSandboxUpRefusesAnUnsupportedPHPBeforeTouchingTheRuntime(t *testing.T) 
 	root := sandboxProject(t)
 	fake := sandboxFake()
 
-	_, err := deploy.SandboxUp(context.Background(), deploy.NewDockerCLIForTest(fake.run), deploy.LocalRunner{}, deploy.SandboxRequest{
+	_, err := deploy.SandboxUp(context.Background(), deploy.NewDockerCLIForTest(fake.Run), deploy.LocalRunner{}, deploy.SandboxRequest{
 		ProjectRoot: root,
 		ProjectName: "sample-project",
 		Profile:     deploy.SandboxProfilePHP,
@@ -233,8 +233,8 @@ func TestSandboxUpRefusesAnUnsupportedPHPBeforeTouchingTheRuntime(t *testing.T) 
 	if err == nil {
 		t.Fatal("want an error for a value that is not a PHP series")
 	}
-	if len(fake.calls) != 0 {
-		t.Fatalf("an invalid series reached the container runtime: %v", fake.calls)
+	if len(fake.Calls) != 0 {
+		t.Fatalf("an invalid series reached the container runtime: %v", fake.Calls)
 	}
 }
 
@@ -244,8 +244,8 @@ func TestSandboxUpDeclaresThePHPItShipped(t *testing.T) {
 	// still said nothing (or 8.2) would fail its very first check — the failure
 	// the flag exists to avoid.
 	root := sandboxProject(t)
-	fake := sandboxFake().containerProfile(deploy.SandboxProfileFull).containerPHP("8.4")
-	fake.answers["image inspect"] = "sha256:abc\n"
+	fake := sandboxFake().ContainerProfile(deploy.SandboxProfileFull).ContainerPHP("8.4")
+	fake.Answers["image inspect"] = "sha256:abc\n"
 
 	// `status` resolves the sandbox through live Docker state, so the tests
 	// stub both the capability probe and the resolution itself with the fake
@@ -253,11 +253,11 @@ func TestSandboxUpDeclaresThePHPItShipped(t *testing.T) {
 	restoreCapabilities := runtime.StubSatisfiedCapabilitiesForTest(runtime.CapDocker)
 	defer restoreCapabilities()
 	restoreRemote := deploy.StubResolveSyntheticSandboxRemoteForTest(func(ctx context.Context, projectName string) (engine.RemoteConfig, deploy.SandboxLiveness, error) {
-		return deploy.ResolveSyntheticSandboxRemoteForTest(ctx, deploy.NewDockerCLIForTest(fake.run), deploy.LocalRunner{}, root, projectName)
+		return deploy.ResolveSyntheticSandboxRemoteForTest(ctx, deploy.NewDockerCLIForTest(fake.Run), deploy.LocalRunner{}, root, projectName)
 	})
 	defer restoreRemote()
 
-	if _, err := deploy.SandboxUp(context.Background(), deploy.NewDockerCLIForTest(fake.run), deploy.LocalRunner{}, deploy.SandboxRequest{
+	if _, err := deploy.SandboxUp(context.Background(), deploy.NewDockerCLIForTest(fake.Run), deploy.LocalRunner{}, deploy.SandboxRequest{
 		ProjectRoot: root,
 		ProjectName: "sample-project",
 		Profile:     deploy.SandboxProfileFull,
@@ -267,7 +267,7 @@ func TestSandboxUpDeclaresThePHPItShipped(t *testing.T) {
 		t.Fatalf("sandbox up: %v", err)
 	}
 
-	remote, liveness, err := deploy.ResolveSyntheticSandboxRemoteForTest(context.Background(), deploy.NewDockerCLIForTest(fake.run), deploy.LocalRunner{}, root, "sample-project")
+	remote, liveness, err := deploy.ResolveSyntheticSandboxRemoteForTest(context.Background(), deploy.NewDockerCLIForTest(fake.Run), deploy.LocalRunner{}, root, "sample-project")
 	if err != nil {
 		t.Fatalf("resolve the sandbox remote: %v", err)
 	}
@@ -290,7 +290,7 @@ func TestSandboxUpDeclaresThePHPItShipped(t *testing.T) {
 	if !strings.Contains(string(content), "'php8.4-cli'") {
 		t.Fatalf("the written Dockerfile does not install the requested series:\n%s", content)
 	}
-	state, err := deploy.SandboxStatus(context.Background(), deploy.NewDockerCLIForTest(fake.run), deploy.SandboxRequest{
+	state, err := deploy.SandboxStatus(context.Background(), deploy.NewDockerCLIForTest(fake.Run), deploy.SandboxRequest{
 		ProjectRoot: root,
 		ProjectName: "sample-project",
 	})
@@ -306,13 +306,13 @@ func TestSandboxUpWithoutPHPDeclaresNoSeries(t *testing.T) {
 	// A project that never asked for a series must not be gated on one: the
 	// image keeps the distribution's PHP and the remote keeps quiet about it.
 	root := sandboxProject(t)
-	fake := sandboxFake().containerPHP("")
-	fake.answers["image inspect"] = "sha256:abc\n"
+	fake := sandboxFake().ContainerPHP("")
+	fake.Answers["image inspect"] = "sha256:abc\n"
 
 	restoreCapabilities := runtime.StubSatisfiedCapabilitiesForTest(runtime.CapDocker)
 	defer restoreCapabilities()
 
-	if _, err := deploy.SandboxUp(context.Background(), deploy.NewDockerCLIForTest(fake.run), deploy.LocalRunner{}, deploy.SandboxRequest{
+	if _, err := deploy.SandboxUp(context.Background(), deploy.NewDockerCLIForTest(fake.Run), deploy.LocalRunner{}, deploy.SandboxRequest{
 		ProjectRoot: root,
 		ProjectName: "sample-project",
 		Profile:     deploy.SandboxProfilePHP,
@@ -321,7 +321,7 @@ func TestSandboxUpWithoutPHPDeclaresNoSeries(t *testing.T) {
 		t.Fatalf("sandbox up: %v", err)
 	}
 
-	remote, liveness, err := deploy.ResolveSyntheticSandboxRemoteForTest(context.Background(), deploy.NewDockerCLIForTest(fake.run), deploy.LocalRunner{}, root, "sample-project")
+	remote, liveness, err := deploy.ResolveSyntheticSandboxRemoteForTest(context.Background(), deploy.NewDockerCLIForTest(fake.Run), deploy.LocalRunner{}, root, "sample-project")
 	if err != nil {
 		t.Fatalf("resolve the sandbox remote: %v", err)
 	}
@@ -347,8 +347,8 @@ func TestSandboxUpWithoutPHPDeclaresNoSeries(t *testing.T) {
 // `up --php 8.3` on a php-8.4 container declared 8.3 without touching the image.
 func TestSandboxUpKeepsTheSeriesAReusedContainerShips(t *testing.T) {
 	root := sandboxProject(t)
-	fake := sandboxFake().containerProfile(deploy.SandboxProfileFull).containerPHP("8.4")
-	fake.answers["image inspect"] = "sha256:abc\n"
+	fake := sandboxFake().ContainerProfile(deploy.SandboxProfileFull).ContainerPHP("8.4")
+	fake.Answers["image inspect"] = "sha256:abc\n"
 	probe := func(context.Context, string, int, time.Duration) error { return nil }
 
 	restoreCapabilities := runtime.StubSatisfiedCapabilitiesForTest(runtime.CapDocker)
@@ -356,11 +356,11 @@ func TestSandboxUpKeepsTheSeriesAReusedContainerShips(t *testing.T) {
 	// A reusing `up` reads the series back through the same synthetic
 	// resolution, so the stub describes the container the first `up` created.
 	restoreRemote := deploy.StubResolveSyntheticSandboxRemoteForTest(func(ctx context.Context, projectName string) (engine.RemoteConfig, deploy.SandboxLiveness, error) {
-		return deploy.ResolveSyntheticSandboxRemoteForTest(ctx, deploy.NewDockerCLIForTest(fake.run), deploy.LocalRunner{}, root, projectName)
+		return deploy.ResolveSyntheticSandboxRemoteForTest(ctx, deploy.NewDockerCLIForTest(fake.Run), deploy.LocalRunner{}, root, projectName)
 	})
 	defer restoreRemote()
 
-	if _, err := deploy.SandboxUp(context.Background(), deploy.NewDockerCLIForTest(fake.run), deploy.LocalRunner{}, deploy.SandboxRequest{
+	if _, err := deploy.SandboxUp(context.Background(), deploy.NewDockerCLIForTest(fake.Run), deploy.LocalRunner{}, deploy.SandboxRequest{
 		ProjectRoot: root,
 		ProjectName: "sample-project",
 		Profile:     deploy.SandboxProfileFull,
@@ -370,9 +370,9 @@ func TestSandboxUpKeepsTheSeriesAReusedContainerShips(t *testing.T) {
 		t.Fatalf("sandbox up: %v", err)
 	}
 
-	reuse := sandboxFake().containerProfile(deploy.SandboxProfileFull).containerPHP("8.4")
-	reuse.answers["image inspect"] = "sha256:abc\n"
-	state, err := deploy.SandboxUp(context.Background(), deploy.NewDockerCLIForTest(reuse.run), deploy.LocalRunner{}, deploy.SandboxRequest{
+	reuse := sandboxFake().ContainerProfile(deploy.SandboxProfileFull).ContainerPHP("8.4")
+	reuse.Answers["image inspect"] = "sha256:abc\n"
+	state, err := deploy.SandboxUp(context.Background(), deploy.NewDockerCLIForTest(reuse.Run), deploy.LocalRunner{}, deploy.SandboxRequest{
 		ProjectRoot: root,
 		ProjectName: "sample-project",
 		Profile:     deploy.SandboxProfileFull,
@@ -384,7 +384,7 @@ func TestSandboxUpKeepsTheSeriesAReusedContainerShips(t *testing.T) {
 	if state.PHP != "8.4" {
 		t.Fatalf("reused sandbox reports PHP %q, want the series its image ships", state.PHP)
 	}
-	remote, liveness, err := deploy.ResolveSyntheticSandboxRemoteForTest(context.Background(), deploy.NewDockerCLIForTest(reuse.run), deploy.LocalRunner{}, root, "sample-project")
+	remote, liveness, err := deploy.ResolveSyntheticSandboxRemoteForTest(context.Background(), deploy.NewDockerCLIForTest(reuse.Run), deploy.LocalRunner{}, root, "sample-project")
 	if err != nil {
 		t.Fatalf("resolve the sandbox remote: %v", err)
 	}
@@ -395,9 +395,9 @@ func TestSandboxUpKeepsTheSeriesAReusedContainerShips(t *testing.T) {
 		t.Fatalf("php_version = %v after a reusing up, want 8.4 kept", got)
 	}
 
-	different := sandboxFake().containerProfile(deploy.SandboxProfileFull)
-	different.answers["image inspect"] = "sha256:abc\n"
-	if _, err := deploy.SandboxUp(context.Background(), deploy.NewDockerCLIForTest(different.run), deploy.LocalRunner{}, deploy.SandboxRequest{
+	different := sandboxFake().ContainerProfile(deploy.SandboxProfileFull)
+	different.Answers["image inspect"] = "sha256:abc\n"
+	if _, err := deploy.SandboxUp(context.Background(), deploy.NewDockerCLIForTest(different.Run), deploy.LocalRunner{}, deploy.SandboxRequest{
 		ProjectRoot: root,
 		ProjectName: "sample-project",
 		Profile:     deploy.SandboxProfileFull,
@@ -415,19 +415,19 @@ func TestSandboxUpKeepsTheSeriesAReusedContainerShips(t *testing.T) {
 // the same contract the running path keeps through the remote.
 func TestSandboxUpKeepsTheSeriesOfADormantContainer(t *testing.T) {
 	root := sandboxProject(t)
-	fake := sandboxFake().containerProfile(deploy.SandboxProfileFull).containerPHP("8.4")
-	fake.answers["inspect --format {{.State.Running}}"] = "false\n"
-	fake.answers["image inspect"] = "sha256:abc\n"
+	fake := sandboxFake().ContainerProfile(deploy.SandboxProfileFull).ContainerPHP("8.4")
+	fake.Answers["inspect --format {{.State.Running}}"] = "false\n"
+	fake.Answers["image inspect"] = "sha256:abc\n"
 	probe := func(context.Context, string, int, time.Duration) error { return nil }
 
 	restoreCapabilities := runtime.StubSatisfiedCapabilitiesForTest(runtime.CapDocker)
 	defer restoreCapabilities()
 	restoreRemote := deploy.StubResolveSyntheticSandboxRemoteForTest(func(ctx context.Context, projectName string) (engine.RemoteConfig, deploy.SandboxLiveness, error) {
-		return deploy.ResolveSyntheticSandboxRemoteForTest(ctx, deploy.NewDockerCLIForTest(fake.run), deploy.LocalRunner{}, root, projectName)
+		return deploy.ResolveSyntheticSandboxRemoteForTest(ctx, deploy.NewDockerCLIForTest(fake.Run), deploy.LocalRunner{}, root, projectName)
 	})
 	defer restoreRemote()
 
-	state, err := deploy.SandboxUp(context.Background(), deploy.NewDockerCLIForTest(fake.run), deploy.LocalRunner{}, deploy.SandboxRequest{
+	state, err := deploy.SandboxUp(context.Background(), deploy.NewDockerCLIForTest(fake.Run), deploy.LocalRunner{}, deploy.SandboxRequest{
 		ProjectRoot: root,
 		ProjectName: "sample-project",
 		Profile:     deploy.SandboxProfileFull,
@@ -440,10 +440,10 @@ func TestSandboxUpKeepsTheSeriesOfADormantContainer(t *testing.T) {
 		t.Fatalf("reused dormant sandbox reports PHP %q, want the series its label ships", state.PHP)
 	}
 
-	mismatch := sandboxFake().containerProfile(deploy.SandboxProfileFull).containerPHP("8.4")
-	mismatch.answers["inspect --format {{.State.Running}}"] = "false\n"
-	mismatch.answers["image inspect"] = "sha256:abc\n"
-	if _, err := deploy.SandboxUp(context.Background(), deploy.NewDockerCLIForTest(mismatch.run), deploy.LocalRunner{}, deploy.SandboxRequest{
+	mismatch := sandboxFake().ContainerProfile(deploy.SandboxProfileFull).ContainerPHP("8.4")
+	mismatch.Answers["inspect --format {{.State.Running}}"] = "false\n"
+	mismatch.Answers["image inspect"] = "sha256:abc\n"
+	if _, err := deploy.SandboxUp(context.Background(), deploy.NewDockerCLIForTest(mismatch.Run), deploy.LocalRunner{}, deploy.SandboxRequest{
 		ProjectRoot: root,
 		ProjectName: "sample-project",
 		Profile:     deploy.SandboxProfileFull,
@@ -459,8 +459,8 @@ func TestSandboxUpKeepsTheSeriesOfADormantContainer(t *testing.T) {
 func TestSandboxUpBuildsTheDefaultSeriesForANewContainer(t *testing.T) {
 	root := sandboxProject(t)
 	fake := absentContainerFake()
-	fake.fail["image inspect"] = "Error: No such image"
-	if _, err := deploy.SandboxUp(context.Background(), deploy.NewDockerCLIForTest(fake.run), deploy.LocalRunner{}, deploy.SandboxRequest{
+	fake.Fail["image inspect"] = "Error: No such image"
+	if _, err := deploy.SandboxUp(context.Background(), deploy.NewDockerCLIForTest(fake.Run), deploy.LocalRunner{}, deploy.SandboxRequest{
 		ProjectRoot: root,
 		ProjectName: "sample-project",
 		Profile:     deploy.SandboxProfilePHP,
@@ -473,7 +473,7 @@ func TestSandboxUpBuildsTheDefaultSeriesForANewContainer(t *testing.T) {
 	if !strings.Contains(string(content), "'php8.5-cli'") {
 		t.Fatalf("a new sandbox must install the stack's series:\n%s", content)
 	}
-	if !fake.has("govard.sandbox.php=8.5") {
+	if !fake.Has("govard.sandbox.php=8.5") {
 		t.Fatal("the new container must be labelled with the series it ships")
 	}
 }
@@ -493,20 +493,20 @@ func TestSandboxUpKeepsAReusedContainerAgainstTheDefaultSeries(t *testing.T) {
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			root := sandboxProject(t)
-			fake := sandboxFake().containerProfile(deploy.SandboxProfileFull)
+			fake := sandboxFake().ContainerProfile(deploy.SandboxProfileFull)
 			if tc.label != "" {
-				fake = fake.containerPHP(tc.label)
+				fake = fake.ContainerPHP(tc.label)
 			}
-			fake.answers["inspect --format {{.State.Running}}"] = "false\n"
-			fake.answers["image inspect"] = "sha256:abc\n"
+			fake.Answers["inspect --format {{.State.Running}}"] = "false\n"
+			fake.Answers["image inspect"] = "sha256:abc\n"
 			restoreCapabilities := runtime.StubSatisfiedCapabilitiesForTest(runtime.CapDocker)
 			defer restoreCapabilities()
 			restoreRemote := deploy.StubResolveSyntheticSandboxRemoteForTest(func(ctx context.Context, projectName string) (engine.RemoteConfig, deploy.SandboxLiveness, error) {
-				return deploy.ResolveSyntheticSandboxRemoteForTest(ctx, deploy.NewDockerCLIForTest(fake.run), deploy.LocalRunner{}, root, projectName)
+				return deploy.ResolveSyntheticSandboxRemoteForTest(ctx, deploy.NewDockerCLIForTest(fake.Run), deploy.LocalRunner{}, root, projectName)
 			})
 			defer restoreRemote()
 
-			state, err := deploy.SandboxUp(context.Background(), deploy.NewDockerCLIForTest(fake.run), deploy.LocalRunner{}, deploy.SandboxRequest{
+			state, err := deploy.SandboxUp(context.Background(), deploy.NewDockerCLIForTest(fake.Run), deploy.LocalRunner{}, deploy.SandboxRequest{
 				ProjectRoot: root,
 				ProjectName: "sample-project",
 				Profile:     deploy.SandboxProfileFull,

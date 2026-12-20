@@ -149,9 +149,9 @@ func TestSandboxUpPublishesTheWebPortAndPointsVerifyAtIt(t *testing.T) {
 	// A container that does not exist yet, because publishing the web port is part
 	// of creating it: a reused container keeps the ports it was created with.
 	fake := absentContainerFake()
-	fake.fail["image inspect"] = "Error: No such image"
+	fake.Fail["image inspect"] = "Error: No such image"
 
-	state, err := deploy.SandboxUp(context.Background(), deploy.NewDockerCLIForTest(fake.run), deploy.LocalRunner{}, deploy.SandboxRequest{
+	state, err := deploy.SandboxUp(context.Background(), deploy.NewDockerCLIForTest(fake.Run), deploy.LocalRunner{}, deploy.SandboxRequest{
 		ProjectRoot: root,
 		ProjectName: "sample-project",
 		Profile:     deploy.SandboxProfilePHP,
@@ -162,8 +162,8 @@ func TestSandboxUpPublishesTheWebPortAndPointsVerifyAtIt(t *testing.T) {
 	if err != nil {
 		t.Fatalf("sandbox up: %v", err)
 	}
-	if !fake.has("--publish 127.0.0.1::80") {
-		t.Fatalf("the web port was not published: %v", fake.calls)
+	if !fake.Has("--publish 127.0.0.1::80") {
+		t.Fatalf("the web port was not published: %v", fake.Calls)
 	}
 	if state.WebPort == 0 {
 		t.Fatal("the published web port was not read back")
@@ -172,10 +172,10 @@ func TestSandboxUpPublishesTheWebPortAndPointsVerifyAtIt(t *testing.T) {
 	// The container `up` created answers the probes now: drop the absence the
 	// fake was scripted with so the resolution below observes a running
 	// sandbox rather than the missing one `up` started from.
-	delete(fake.fail, "inspect")
+	delete(fake.Fail, "inspect")
 	restore := runtime.StubSatisfiedCapabilitiesForTest(runtime.CapDocker)
 	defer restore()
-	remote, liveness, err := deploy.ResolveSyntheticSandboxRemoteForTest(context.Background(), deploy.NewDockerCLIForTest(fake.run), deploy.LocalRunner{}, root, "sample-project")
+	remote, liveness, err := deploy.ResolveSyntheticSandboxRemoteForTest(context.Background(), deploy.NewDockerCLIForTest(fake.Run), deploy.LocalRunner{}, root, "sample-project")
 	if err != nil {
 		t.Fatalf("resolve the sandbox remote: %v", err)
 	}
@@ -190,10 +190,10 @@ func TestSandboxUpPublishesTheWebPortAndPointsVerifyAtIt(t *testing.T) {
 
 func TestSandboxUpWithoutWebPublishesNoHTTPPort(t *testing.T) {
 	root := sandboxProject(t)
-	fake := sandboxFake().containerProfile(deploy.SandboxProfileBasic)
-	fake.answers["image inspect"] = "sha256:abc\n"
+	fake := sandboxFake().ContainerProfile(deploy.SandboxProfileBasic)
+	fake.Answers["image inspect"] = "sha256:abc\n"
 
-	state, err := deploy.SandboxUp(context.Background(), deploy.NewDockerCLIForTest(fake.run), deploy.LocalRunner{}, deploy.SandboxRequest{
+	state, err := deploy.SandboxUp(context.Background(), deploy.NewDockerCLIForTest(fake.Run), deploy.LocalRunner{}, deploy.SandboxRequest{
 		ProjectRoot: root,
 		ProjectName: "sample-project",
 		Profile:     deploy.SandboxProfileBasic,
@@ -202,15 +202,15 @@ func TestSandboxUpWithoutWebPublishesNoHTTPPort(t *testing.T) {
 	if err != nil {
 		t.Fatalf("sandbox up: %v", err)
 	}
-	if fake.has("127.0.0.1::80") {
-		t.Fatalf("a profile with no web tier must not publish an HTTP port: %v", fake.calls)
+	if fake.Has("127.0.0.1::80") {
+		t.Fatalf("a profile with no web tier must not publish an HTTP port: %v", fake.Calls)
 	}
 	if state.WebPort != 0 {
 		t.Fatalf("web port = %d, want 0", state.WebPort)
 	}
 	restore := runtime.StubSatisfiedCapabilitiesForTest(runtime.CapDocker)
 	defer restore()
-	remote, _, err := deploy.ResolveSyntheticSandboxRemoteForTest(context.Background(), deploy.NewDockerCLIForTest(fake.run), deploy.LocalRunner{}, root, "sample-project")
+	remote, _, err := deploy.ResolveSyntheticSandboxRemoteForTest(context.Background(), deploy.NewDockerCLIForTest(fake.Run), deploy.LocalRunner{}, root, "sample-project")
 	if err != nil {
 		t.Fatalf("read the sandbox remote: %v", err)
 	}
@@ -219,26 +219,14 @@ func TestSandboxUpWithoutWebPublishesNoHTTPPort(t *testing.T) {
 	}
 }
 
-func itoa(value int) string {
-	if value == 0 {
-		return "0"
-	}
-	digits := ""
-	for value > 0 {
-		digits = string(rune('0'+value%10)) + digits
-		value /= 10
-	}
-	return digits
-}
-
 func TestSandboxStatusReportsTheServedURL(t *testing.T) {
 	// `up` prints the URL once; `status` has to answer the same question later,
 	// on a terminal that has since scrolled away.
 	root := sandboxProject(t)
 	fake := sandboxFake()
-	fake.answers["image inspect"] = "sha256:abc\n"
+	fake.Answers["image inspect"] = "sha256:abc\n"
 
-	if _, err := deploy.SandboxUp(context.Background(), deploy.NewDockerCLIForTest(fake.run), deploy.LocalRunner{}, deploy.SandboxRequest{
+	if _, err := deploy.SandboxUp(context.Background(), deploy.NewDockerCLIForTest(fake.Run), deploy.LocalRunner{}, deploy.SandboxRequest{
 		ProjectRoot: root,
 		ProjectName: "sample-project",
 		Profile:     deploy.SandboxProfilePHP,
@@ -247,7 +235,7 @@ func TestSandboxStatusReportsTheServedURL(t *testing.T) {
 		t.Fatalf("sandbox up: %v", err)
 	}
 
-	state, err := deploy.SandboxStatus(context.Background(), deploy.NewDockerCLIForTest(fake.run), deploy.SandboxRequest{
+	state, err := deploy.SandboxStatus(context.Background(), deploy.NewDockerCLIForTest(fake.Run), deploy.SandboxRequest{
 		ProjectRoot: root,
 		ProjectName: "sample-project",
 	})
@@ -260,9 +248,9 @@ func TestSandboxStatusReportsTheServedURL(t *testing.T) {
 	// A stopped container keeps its labels but answers nothing, and reporting a
 	// URL nobody can reach would be worse than reporting none.
 	stopped := sandboxFake()
-	stopped.answers["image inspect"] = "sha256:abc\n"
-	stopped.answers["inspect --format {{.State.Running}}"] = "false\n"
-	state, err = deploy.SandboxStatus(context.Background(), deploy.NewDockerCLIForTest(stopped.run), deploy.SandboxRequest{
+	stopped.Answers["image inspect"] = "sha256:abc\n"
+	stopped.Answers["inspect --format {{.State.Running}}"] = "false\n"
+	state, err = deploy.SandboxStatus(context.Background(), deploy.NewDockerCLIForTest(stopped.Run), deploy.SandboxRequest{
 		ProjectRoot: root,
 		ProjectName: "sample-project",
 	})

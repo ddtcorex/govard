@@ -12,8 +12,8 @@ import (
 // existingVolume makes the fake report that the project's database volume
 // survived an earlier `down`, stamped with one series.
 func existingVolume(fake *fakeSandboxRuntime, request deploy.SandboxRequest, series string) {
-	fake.answers["volume ls --quiet --filter name="] = volumeFor(request) + "\n"
-	fake.answers["volume inspect"] = series + "\n"
+	fake.Answers["volume ls --quiet --filter name="] = volumeFor(request) + "\n"
+	fake.Answers["volume inspect"] = series + "\n"
 }
 
 // volumeFor is the volume a request's sandbox keeps its database in.
@@ -41,13 +41,13 @@ func TestFullProfileMountsTheDBVolumeAndCreatesItLabelled(t *testing.T) {
 	request := seedSandboxUpRequest(t, t.TempDir(), origin)
 	request.DBEngine, request.DBVersion = "mariadb", "10.6"
 	fake := freshSandboxFake()
-	if _, err := deploy.SandboxUp(context.Background(), deploy.NewDockerCLIForTest(fake.run), deploy.LocalRunner{}, request); err != nil {
+	if _, err := deploy.SandboxUp(context.Background(), deploy.NewDockerCLIForTest(fake.Run), deploy.LocalRunner{}, request); err != nil {
 		t.Fatal(err)
 	}
 	name := volumeFor(request)
-	create := fake.call("volume create")
+	create := fake.Call("volume create")
 	if create == nil {
-		t.Fatalf("the volume must be created before the container: %v", fake.calls)
+		t.Fatalf("the volume must be created before the container: %v", fake.Calls)
 	}
 	joined := strings.Join(create, " ")
 	for _, want := range []string{
@@ -59,8 +59,8 @@ func TestFullProfileMountsTheDBVolumeAndCreatesItLabelled(t *testing.T) {
 			t.Errorf("volume create %q is missing %q", joined, want)
 		}
 	}
-	if !fake.has("--mount type=volume,source=" + name + ",target=/var/lib/mysql") {
-		t.Fatalf("the container must mount the volume over the data directory: %v", fake.calls)
+	if !fake.Has("--mount type=volume,source=" + name + ",target=/var/lib/mysql") {
+		t.Fatalf("the container must mount the volume over the data directory: %v", fake.Calls)
 	}
 }
 
@@ -70,11 +70,11 @@ func TestProfilesWithoutADatabaseMountNoVolume(t *testing.T) {
 		request := seedSandboxUpRequest(t, t.TempDir(), origin)
 		request.Profile = profile
 		fake := freshSandboxFake()
-		if _, err := deploy.SandboxUp(context.Background(), deploy.NewDockerCLIForTest(fake.run), deploy.LocalRunner{}, request); err != nil {
+		if _, err := deploy.SandboxUp(context.Background(), deploy.NewDockerCLIForTest(fake.Run), deploy.LocalRunner{}, request); err != nil {
 			t.Fatalf("%s: %v", profile, err)
 		}
-		if fake.has("volume create") || fake.has("type=volume") {
-			t.Errorf("%s has no database, so it must not create or mount a volume: %v", profile, fake.calls)
+		if fake.Has("volume create") || fake.Has("type=volume") {
+			t.Errorf("%s has no database, so it must not create or mount a volume: %v", profile, fake.Calls)
 		}
 	}
 }
@@ -84,25 +84,25 @@ func TestDownKeepsTheVolumeAndPurgeRemovesIt(t *testing.T) {
 	request := deploy.SandboxRequest{ProjectRoot: root, ProjectName: "volume-shop"}
 
 	keep := sandboxFake()
-	if _, err := deploy.SandboxDown(context.Background(), deploy.NewDockerCLIForTest(keep.run), request); err != nil {
+	if _, err := deploy.SandboxDown(context.Background(), deploy.NewDockerCLIForTest(keep.Run), request); err != nil {
 		t.Fatal(err)
 	}
-	if keep.has("volume ls --quiet --filter label=" + deploy.SandboxDBVolumeLabel) {
+	if keep.Has("volume ls --quiet --filter label=" + deploy.SandboxDBVolumeLabel) {
 		t.Fatal("a plain down must keep the database volume")
 	}
 
 	purge := sandboxFake()
 	volume := deploy.SandboxDBVolumeName(deploy.SandboxContainerName("volume-shop", root))
-	purge.answers["volume ls --quiet --filter label="+deploy.SandboxDBVolumeLabel] = volume + "\n"
+	purge.Answers["volume ls --quiet --filter label="+deploy.SandboxDBVolumeLabel] = volume + "\n"
 	request.Purge = true
-	if _, err := deploy.SandboxDown(context.Background(), deploy.NewDockerCLIForTest(purge.run), request); err != nil {
+	if _, err := deploy.SandboxDown(context.Background(), deploy.NewDockerCLIForTest(purge.Run), request); err != nil {
 		t.Fatal(err)
 	}
-	if !purge.has("volume ls --quiet --filter label=" + deploy.SandboxDBVolumeLabel + "=" + deploy.SandboxContainerName("volume-shop", root)) {
-		t.Fatalf("--purge must look the database volume up by its label: %v", purge.calls)
+	if !purge.Has("volume ls --quiet --filter label=" + deploy.SandboxDBVolumeLabel + "=" + deploy.SandboxContainerName("volume-shop", root)) {
+		t.Fatalf("--purge must look the database volume up by its label: %v", purge.Calls)
 	}
-	if !purge.has("volume rm " + volume) {
-		t.Fatalf("--purge must remove the volume it found, %s: %v", volume, purge.calls)
+	if !purge.Has("volume rm " + volume) {
+		t.Fatalf("--purge must remove the volume it found, %s: %v", volume, purge.Calls)
 	}
 }
 
@@ -113,7 +113,7 @@ func TestChangedSeriesOnAnExistingVolumeIsRefused(t *testing.T) {
 	fake := freshSandboxFake()
 	// The volume survived an earlier `down`, stamped with another series.
 	existingVolume(fake, request, "mariadb:10.6")
-	_, err := deploy.SandboxUp(context.Background(), deploy.NewDockerCLIForTest(fake.run), deploy.LocalRunner{}, request)
+	_, err := deploy.SandboxUp(context.Background(), deploy.NewDockerCLIForTest(fake.Run), deploy.LocalRunner{}, request)
 	if err == nil {
 		t.Fatal("a data directory written by 10.6 must not be opened by 10.11")
 	}
@@ -122,10 +122,10 @@ func TestChangedSeriesOnAnExistingVolumeIsRefused(t *testing.T) {
 			t.Errorf("error %q must name %q", err, want)
 		}
 	}
-	if fake.has("run --detach") {
+	if fake.Has("run --detach") {
 		t.Fatal("the container must not start on a refused volume")
 	}
-	if fake.has("build") {
+	if fake.Has("build") {
 		t.Fatal("a refused volume must be reported before the image is built, not after minutes of building")
 	}
 }
@@ -136,11 +136,11 @@ func TestSameSeriesOnAnExistingVolumeIsReused(t *testing.T) {
 	request.DBEngine, request.DBVersion = "mariadb", "10.6"
 	fake := freshSandboxFake()
 	existingVolume(fake, request, "mariadb:10.6")
-	if _, err := deploy.SandboxUp(context.Background(), deploy.NewDockerCLIForTest(fake.run), deploy.LocalRunner{}, request); err != nil {
+	if _, err := deploy.SandboxUp(context.Background(), deploy.NewDockerCLIForTest(fake.Run), deploy.LocalRunner{}, request); err != nil {
 		t.Fatal(err)
 	}
-	if !fake.has("type=volume,source=" + volumeFor(request)) {
-		t.Fatalf("the existing volume must be mounted: %v", fake.calls)
+	if !fake.Has("type=volume,source=" + volumeFor(request)) {
+		t.Fatalf("the existing volume must be mounted: %v", fake.Calls)
 	}
 }
 
@@ -165,13 +165,13 @@ func TestCheckSandboxDBVolumeSeries(t *testing.T) {
 // reusedFullSandbox makes the fake describe a running full-profile container
 // that already exists, which is what a second `sandbox up` meets.
 func reusedFullSandbox() *fakeSandboxRuntime {
-	fake := sandboxFake().containerProfile(deploy.SandboxProfileFull).containerPHP("")
-	fake.labels["govard.sandbox.db"] = "\n"
-	fake.answers["image inspect"] = "sha256:abc\n"
-	fake.answers["22/tcp"] = "127.0.0.1:2222\n"
-	fake.answers["mysqladmin ping"] = "mysqld is alive\n"
-	fake.answers["command -v mariadb-dump"] = "/usr/bin/mariadb-dump\n"
-	fake.answers["command -v mysql"] = "/usr/bin/mysql\n"
+	fake := sandboxFake().ContainerProfile(deploy.SandboxProfileFull).ContainerPHP("")
+	fake.Labels["govard.sandbox.db"] = "\n"
+	fake.Answers["image inspect"] = "sha256:abc\n"
+	fake.Answers["22/tcp"] = "127.0.0.1:2222\n"
+	fake.Answers["mysqladmin ping"] = "mysqld is alive\n"
+	fake.Answers["command -v mariadb-dump"] = "/usr/bin/mariadb-dump\n"
+	fake.Answers["command -v mysql"] = "/usr/bin/mysql\n"
 	return fake
 }
 
@@ -190,16 +190,16 @@ func TestNewContainerOnAPopulatedVolumeSkipsTheDatabaseSeedButSeedsFiles(t *test
 	var out bytes.Buffer
 	request.Out = &out
 	fake := freshSandboxFake()
-	fake.answers["information_schema.tables"] = "371\n"
+	fake.Answers["information_schema.tables"] = "371\n"
 	existingVolume(fake, request, "")
-	if _, err := deploy.SandboxUp(context.Background(), deploy.NewDockerCLIForTest(fake.run), deploy.LocalRunner{}, request); err != nil {
+	if _, err := deploy.SandboxUp(context.Background(), deploy.NewDockerCLIForTest(fake.Run), deploy.LocalRunner{}, request); err != nil {
 		t.Fatal(err)
 	}
-	if fake.has("command -v mariadb-dump") {
-		t.Fatalf("a populated volume must not be re-seeded: %v", fake.calls)
+	if fake.Has("command -v mariadb-dump") {
+		t.Fatalf("a populated volume must not be re-seeded: %v", fake.Calls)
 	}
-	if !fake.has("tar -C /home/deployer/media-seed -xf -") {
-		t.Fatalf("a new container still gets the files seed: %v", fake.calls)
+	if !fake.Has("tar -C /home/deployer/media-seed -xf -") {
+		t.Fatalf("a new container still gets the files seed: %v", fake.Calls)
 	}
 	if note := out.String(); !strings.Contains(note, "database seed skipped") || !strings.Contains(note, "--reseed") {
 		t.Fatalf("want one note naming --reseed, got %q", note)
@@ -209,12 +209,12 @@ func TestNewContainerOnAPopulatedVolumeSkipsTheDatabaseSeedButSeedsFiles(t *test
 func TestEmptyVolumeSeedsTheDatabase(t *testing.T) {
 	request := seededMediaRequest(t)
 	fake := freshSandboxFake()
-	fake.answers["information_schema.tables"] = "0\n"
-	if _, err := deploy.SandboxUp(context.Background(), deploy.NewDockerCLIForTest(fake.run), deploy.LocalRunner{}, request); err != nil {
+	fake.Answers["information_schema.tables"] = "0\n"
+	if _, err := deploy.SandboxUp(context.Background(), deploy.NewDockerCLIForTest(fake.Run), deploy.LocalRunner{}, request); err != nil {
 		t.Fatal(err)
 	}
-	if !fake.has("command -v mariadb-dump") {
-		t.Fatalf("an empty database must be seeded: %v", fake.calls)
+	if !fake.Has("command -v mariadb-dump") {
+		t.Fatalf("an empty database must be seeded: %v", fake.Calls)
 	}
 }
 
@@ -223,15 +223,15 @@ func TestDatabaseProbeAsksAboutTheApplicationSchemaOnly(t *testing.T) {
 	fake := freshSandboxFake()
 	// Other schemas hold tables, the application database holds none: the probe
 	// asks about the application schema only, and its answer is zero.
-	fake.answers["information_schema.tables"] = "0\n"
-	if _, err := deploy.SandboxUp(context.Background(), deploy.NewDockerCLIForTest(fake.run), deploy.LocalRunner{}, request); err != nil {
+	fake.Answers["information_schema.tables"] = "0\n"
+	if _, err := deploy.SandboxUp(context.Background(), deploy.NewDockerCLIForTest(fake.Run), deploy.LocalRunner{}, request); err != nil {
 		t.Fatal(err)
 	}
-	if !fake.has("table_schema='" + request.SeedDBName + "'") {
-		t.Fatalf("the probe must name the application database %q: %v", request.SeedDBName, fake.calls)
+	if !fake.Has("table_schema='" + request.SeedDBName + "'") {
+		t.Fatalf("the probe must name the application database %q: %v", request.SeedDBName, fake.Calls)
 	}
-	if !fake.has("command -v mariadb-dump") {
-		t.Fatalf("a missing application database must be seeded: %v", fake.calls)
+	if !fake.Has("command -v mariadb-dump") {
+		t.Fatalf("a missing application database must be seeded: %v", fake.Calls)
 	}
 }
 
@@ -239,23 +239,23 @@ func TestReseedForcesBothSeedsOnAReusedContainer(t *testing.T) {
 	request := seededMediaRequest(t)
 	request.Reseed = true
 	fake := reusedFullSandbox()
-	fake.answers["information_schema.tables"] = "371\n"
-	if _, err := deploy.SandboxUp(context.Background(), deploy.NewDockerCLIForTest(fake.run), deploy.LocalRunner{}, request); err != nil {
+	fake.Answers["information_schema.tables"] = "371\n"
+	if _, err := deploy.SandboxUp(context.Background(), deploy.NewDockerCLIForTest(fake.Run), deploy.LocalRunner{}, request); err != nil {
 		t.Fatal(err)
 	}
-	if !fake.has("command -v mariadb-dump") || !fake.has("tar -C /home/deployer/media-seed -xf -") {
-		t.Fatalf("--reseed must refresh the database and the files: %v", fake.calls)
+	if !fake.Has("command -v mariadb-dump") || !fake.Has("tar -C /home/deployer/media-seed -xf -") {
+		t.Fatalf("--reseed must refresh the database and the files: %v", fake.Calls)
 	}
 }
 
 func TestReusedContainerWithoutReseedSeedsNothing(t *testing.T) {
 	request := seededMediaRequest(t)
 	fake := reusedFullSandbox()
-	if _, err := deploy.SandboxUp(context.Background(), deploy.NewDockerCLIForTest(fake.run), deploy.LocalRunner{}, request); err != nil {
+	if _, err := deploy.SandboxUp(context.Background(), deploy.NewDockerCLIForTest(fake.Run), deploy.LocalRunner{}, request); err != nil {
 		t.Fatal(err)
 	}
-	if fake.has("command -v mariadb-dump") || fake.has("tar -C /home/deployer/media-seed") {
-		t.Fatalf("a reused container keeps what it has: %v", fake.calls)
+	if fake.Has("command -v mariadb-dump") || fake.Has("tar -C /home/deployer/media-seed") {
+		t.Fatalf("a reused container keeps what it has: %v", fake.Calls)
 	}
 }
 
@@ -263,13 +263,13 @@ func TestReseedNeedsASeedToRun(t *testing.T) {
 	origin, _ := seedGitRepo(t)
 	request := seedSandboxUpRequest(t, t.TempDir(), origin)
 	request.Reseed, request.NoSeed = true, true
-	_, err := deploy.SandboxUp(context.Background(), deploy.NewDockerCLIForTest(freshSandboxFake().run), deploy.LocalRunner{}, request)
+	_, err := deploy.SandboxUp(context.Background(), deploy.NewDockerCLIForTest(freshSandboxFake().Run), deploy.LocalRunner{}, request)
 	if err == nil || !strings.Contains(err.Error(), "--reseed") || !strings.Contains(err.Error(), "--no-seed") {
 		t.Fatalf("err = %v, want a usage error naming both flags", err)
 	}
 	request = seedSandboxUpRequest(t, t.TempDir(), origin)
 	request.Reseed, request.SeedOrigin = true, ""
-	_, err = deploy.SandboxUp(context.Background(), deploy.NewDockerCLIForTest(freshSandboxFake().run), deploy.LocalRunner{}, request)
+	_, err = deploy.SandboxUp(context.Background(), deploy.NewDockerCLIForTest(freshSandboxFake().Run), deploy.LocalRunner{}, request)
 	if err == nil || !strings.Contains(err.Error(), "origin") {
 		t.Fatalf("err = %v, want a refusal that names the missing origin", err)
 	}
@@ -282,11 +282,11 @@ func TestSeedCreatesTheDeployTreeBeforeHandingItOver(t *testing.T) {
 	origin, _ := seedGitRepo(t)
 	request := seedSandboxUpRequest(t, t.TempDir(), origin)
 	fake := freshSandboxFake()
-	if _, err := deploy.SandboxUp(context.Background(), deploy.NewDockerCLIForTest(fake.run), deploy.LocalRunner{}, request); err != nil {
+	if _, err := deploy.SandboxUp(context.Background(), deploy.NewDockerCLIForTest(fake.Run), deploy.LocalRunner{}, request); err != nil {
 		t.Fatal(err)
 	}
 	mkdirAt, chownAt := -1, -1
-	for i, call := range fake.calls {
+	for i, call := range fake.Calls {
 		line := strings.Join(call, " ")
 		if strings.Contains(line, "mkdir -p /home/deployer/.deployer") && mkdirAt < 0 {
 			mkdirAt = i
@@ -296,7 +296,7 @@ func TestSeedCreatesTheDeployTreeBeforeHandingItOver(t *testing.T) {
 		}
 	}
 	if chownAt < 0 || mkdirAt < 0 || mkdirAt > chownAt {
-		t.Fatalf("the deploy tree must be created before the chown (mkdir at %d, chown at %d): %v", mkdirAt, chownAt, fake.calls)
+		t.Fatalf("the deploy tree must be created before the chown (mkdir at %d, chown at %d): %v", mkdirAt, chownAt, fake.Calls)
 	}
 }
 
@@ -306,19 +306,19 @@ func TestHalfFailedSeedIsRetriedByThePlainUpThatFollows(t *testing.T) {
 	request := seededMediaRequest(t)
 
 	failing := freshSandboxFake()
-	failing.fail["chown -R 1000:1000"] = "chown: cannot access"
-	if _, err := deploy.SandboxUp(context.Background(), deploy.NewDockerCLIForTest(failing.run), deploy.LocalRunner{}, request); err == nil {
+	failing.Fail["chown -R 1000:1000"] = "chown: cannot access"
+	if _, err := deploy.SandboxUp(context.Background(), deploy.NewDockerCLIForTest(failing.Run), deploy.LocalRunner{}, request); err == nil {
 		t.Fatal("the seed failure must fail the first up")
 	}
 
 	reused := reusedFullSandbox()
-	reused.answers["information_schema.tables"] = "371\n"
-	state, err := deploy.SandboxUp(context.Background(), deploy.NewDockerCLIForTest(reused.run), deploy.LocalRunner{}, request)
+	reused.Answers["information_schema.tables"] = "371\n"
+	state, err := deploy.SandboxUp(context.Background(), deploy.NewDockerCLIForTest(reused.Run), deploy.LocalRunner{}, request)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !reused.has("tar -C /home/deployer/media-seed -xf -") {
-		t.Fatalf("the plain up after a failed seed must finish the seed: %v", reused.calls)
+	if !reused.Has("tar -C /home/deployer/media-seed -xf -") {
+		t.Fatalf("the plain up after a failed seed must finish the seed: %v", reused.Calls)
 	}
 	if state.DerivedFrom == nil {
 		t.Fatal("the completed seed must be recorded")
@@ -326,10 +326,10 @@ func TestHalfFailedSeedIsRetriedByThePlainUpThatFollows(t *testing.T) {
 
 	// Once the seed completed, the following plain up is a plain reuse again.
 	again := reusedFullSandbox()
-	if _, err := deploy.SandboxUp(context.Background(), deploy.NewDockerCLIForTest(again.run), deploy.LocalRunner{}, request); err != nil {
+	if _, err := deploy.SandboxUp(context.Background(), deploy.NewDockerCLIForTest(again.Run), deploy.LocalRunner{}, request); err != nil {
 		t.Fatal(err)
 	}
-	if again.has("tar -C /home/deployer/media-seed") {
-		t.Fatalf("a completed seed must not repeat: %v", again.calls)
+	if again.Has("tar -C /home/deployer/media-seed") {
+		t.Fatalf("a completed seed must not repeat: %v", again.Calls)
 	}
 }

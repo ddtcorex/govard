@@ -1268,17 +1268,6 @@ func testBlueprintRender(t *testing.T, framework string, expectedStrings []strin
 	}
 }
 
-func setTestGovardHome(t *testing.T, root string) string {
-	t.Helper()
-
-	homeDir := filepath.Join(root, ".govard-home")
-	if err := os.MkdirAll(homeDir, 0o755); err != nil {
-		t.Fatalf("create test govard home: %v", err)
-	}
-	t.Setenv("GOVARD_HOME_DIR", homeDir)
-	return homeDir
-}
-
 // The varnish 8.x child does not release its references after serving traffic
 // ("shutdown waiting for 1 reference on boot") and never finishes shutting
 // down, so every teardown paid Docker's default 10s grace period and then a

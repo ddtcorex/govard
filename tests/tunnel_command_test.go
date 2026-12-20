@@ -11,34 +11,11 @@ import (
 	"testing"
 	"time"
 
-	"github.com/pterm/pterm"
 	"govard/internal/cmd"
 	"govard/internal/engine"
 	"govard/internal/engine/tunnel"
 	"govard/internal/runtime"
 )
-
-type fakeTunnelProvider struct {
-	name       string
-	buildErr   error
-	captured   []tunnel.StartOptions
-	returnPlan tunnel.StartPlan
-}
-
-func (provider *fakeTunnelProvider) Name() string {
-	if strings.TrimSpace(provider.name) == "" {
-		return "fake"
-	}
-	return provider.name
-}
-
-func (provider *fakeTunnelProvider) BuildStartPlan(options tunnel.StartOptions) (tunnel.StartPlan, error) {
-	provider.captured = append(provider.captured, options)
-	if provider.buildErr != nil {
-		return tunnel.StartPlan{}, provider.buildErr
-	}
-	return provider.returnPlan, nil
-}
 
 func TestTunnelCommandExists(t *testing.T) {
 	root := cmd.RootCommandForTest()
@@ -117,8 +94,8 @@ framework: laravel
 	}
 
 	fakeProvider := &fakeTunnelProvider{
-		name: "fake-tunnel",
-		returnPlan: tunnel.StartPlan{
+		ProviderName: "fake-tunnel",
+		ReturnPlan: tunnel.StartPlan{
 			Binary: "fake-tunnel",
 			Args:   []string{"start", "--target", "https://demo.test"},
 		},
@@ -157,10 +134,10 @@ framework: laravel
 	if err := root.Execute(); err != nil {
 		t.Fatalf("execute tunnel start --plan: %v", err)
 	}
-	if len(fakeProvider.captured) != 1 {
-		t.Fatalf("expected one BuildStartPlan call, got %d", len(fakeProvider.captured))
+	if len(fakeProvider.Captured) != 1 {
+		t.Fatalf("expected one BuildStartPlan call, got %d", len(fakeProvider.Captured))
 	}
-	options := fakeProvider.captured[0]
+	options := fakeProvider.Captured[0]
 	if options.TargetURL != "https://demo.test" {
 		t.Fatalf("expected default target URL from config domain, got %s", options.TargetURL)
 	}
@@ -193,8 +170,8 @@ framework: laravel
 		NewProvider: func(ref engine.ProviderRef) (tunnel.Provider, error) {
 			_ = ref
 			return &fakeTunnelProvider{
-				name: "fake",
-				returnPlan: tunnel.StartPlan{
+				ProviderName: "fake",
+				ReturnPlan: tunnel.StartPlan{
 					Binary: "fake",
 				},
 			}, nil
@@ -251,46 +228,6 @@ func writeTunnelRecord(t *testing.T, project string, pid int, argv string) {
 	if err := cmd.RecordTunnelPIDForTest(project, pid, argv); err != nil {
 		t.Fatalf("record pid: %v", err)
 	}
-}
-
-// The record is keyed by the config's project_name, and tunnel stop/status load
-// the project config, so every stop/status case runs from a temp project.
-func tunnelProjectForTest(t *testing.T) {
-	t.Helper()
-	dir := t.TempDir()
-	if err := os.WriteFile(filepath.Join(dir, ".govard.yml"),
-		[]byte("project_name: demo\ndomain: demo.test\nframework: laravel\n"), 0o644); err != nil {
-		t.Fatalf("write project: %v", err)
-	}
-	chdirForTest(t, dir)
-}
-
-// newTunnelRunner executes the real command. tunnel's messages go through pterm,
-// whose writer is initialised to os.Stdout, so capturing needs both writers; the
-// runner is built before any goroutine so the restore is registered in time.
-func newTunnelRunner(t *testing.T) func(args ...string) (string, error) {
-	t.Helper()
-	out := &strings.Builder{}
-	pterm.SetDefaultOutput(out)
-	t.Cleanup(func() { pterm.SetDefaultOutput(os.Stdout) })
-	root := cmd.RootCommandForTest()
-	// The tree is process-wide and cobra parses onto the live command, so a
-	// --plan or --url left set by this test would change what the next one
-	// executes. Restored before any goroutine so the cleanup is registered in
-	// time.
-	t.Cleanup(snapshotCommandTreeFlags(t, root))
-	root.SetOut(out)
-	root.SetErr(io.Discard)
-	return func(args ...string) (string, error) {
-		root.SetArgs(args)
-		err := root.Execute()
-		return out.String(), err
-	}
-}
-
-func runTunnel(t *testing.T, args ...string) (string, error) {
-	t.Helper()
-	return newTunnelRunner(t)(args...)
 }
 
 // assertStillAlive proves a process was left running, without signalling it.
@@ -576,7 +513,7 @@ func TestTunnelStartRecordsAndClearsThePIDItStarted(t *testing.T) {
 	restore := cmd.SetTunnelDependenciesForTest(cmd.TunnelDependenciesForTest{
 		NewProvider: func(ref engine.ProviderRef) (tunnel.Provider, error) {
 			_ = ref
-			return &fakeTunnelProvider{name: "fake", returnPlan: tunnel.StartPlan{
+			return &fakeTunnelProvider{ProviderName: "fake", ReturnPlan: tunnel.StartPlan{
 				Binary: "/bin/sleep", Args: []string{"30"},
 			}}, nil
 		},
@@ -636,7 +573,7 @@ func TestTunnelStartRefusesWhileItsOwnTunnelIsRunning(t *testing.T) {
 	restore := cmd.SetTunnelDependenciesForTest(cmd.TunnelDependenciesForTest{
 		NewProvider: func(ref engine.ProviderRef) (tunnel.Provider, error) {
 			_ = ref
-			return &fakeTunnelProvider{name: "fake", returnPlan: tunnel.StartPlan{
+			return &fakeTunnelProvider{ProviderName: "fake", ReturnPlan: tunnel.StartPlan{
 				Binary: "/bin/sleep", Args: []string{"30"},
 			}}, nil
 		},

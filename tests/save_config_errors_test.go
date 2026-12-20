@@ -54,7 +54,7 @@ func readConfigBytes(t *testing.T, path string) []byte {
 
 func TestRemoteAddInvalidNameExits4AndLeavesConfigUntouched(t *testing.T) {
 	env := newRemoteAddEnv(t, remoteAddFreshYAML)
-	before := readConfigBytes(t, env.config)
+	before := readConfigBytes(t, env.Config)
 
 	output, err := runSaveConfigCommand(t, []string{"remote", "add"}, "bad name", "--host", "h", "--user", "u", "--path", "/p")
 	if err == nil {
@@ -66,7 +66,7 @@ func TestRemoteAddInvalidNameExits4AndLeavesConfigUntouched(t *testing.T) {
 	if strings.Contains(output, "saved") {
 		t.Fatalf("a failed remote add must not report success:\n%s", output)
 	}
-	if after := readConfigBytes(t, env.config); !bytes.Equal(before, after) {
+	if after := readConfigBytes(t, env.Config); !bytes.Equal(before, after) {
 		t.Fatalf(".govard.yml changed:\nbefore:\n%s\nafter:\n%s", before, after)
 	}
 }
@@ -75,7 +75,7 @@ func TestRemoteAddOutOfRangePortExits4(t *testing.T) {
 	for _, port := range []string{"0", "70000", "-1"} {
 		t.Run(port, func(t *testing.T) {
 			env := newRemoteAddEnv(t, remoteAddFreshYAML)
-			before := readConfigBytes(t, env.config)
+			before := readConfigBytes(t, env.Config)
 
 			output, err := runSaveConfigCommand(t, []string{"remote", "add"}, "staging", "--host", "h", "--user", "u", "--path", "/p", "--port", port)
 			if err == nil {
@@ -87,7 +87,7 @@ func TestRemoteAddOutOfRangePortExits4(t *testing.T) {
 			if !strings.Contains(err.Error(), "port") {
 				t.Fatalf("error should name the port: %v", err)
 			}
-			if after := readConfigBytes(t, env.config); !bytes.Equal(before, after) {
+			if after := readConfigBytes(t, env.Config); !bytes.Equal(before, after) {
 				t.Fatalf(".govard.yml changed:\n%s", after)
 			}
 		})
@@ -108,7 +108,7 @@ func TestRemoteAddRefusedRemoteLeavesNoAuthStoreEntry(t *testing.T) {
 			authStore := os.Getenv("GOVARD_AUTH_STORE_PATH")
 
 			args := append(extra, "--host", "h", "--user", "u", "--path", "/p",
-				"--auth-method", "keychain", "--key-path", filepath.Join(filepath.Dir(env.config), "id_test"), "--force")
+				"--auth-method", "keychain", "--key-path", filepath.Join(filepath.Dir(env.Config), "id_test"), "--force")
 			output, err := runSaveConfigCommand(t, []string{"remote", "add"}, args...)
 			if err == nil || cli.Code(err) != cli.CodeConfig {
 				t.Fatalf("expected a configuration error, got %v\n%s", err, output)
@@ -126,10 +126,10 @@ func TestRemoteAddFailsWhenTheConfigCannotBeWritten(t *testing.T) {
 		t.Skip("a read-only file is still writable for root")
 	}
 	env := newRemoteAddEnv(t, remoteAddFreshYAML)
-	if err := os.Chmod(env.config, 0o444); err != nil {
+	if err := os.Chmod(env.Config, 0o444); err != nil {
 		t.Fatal(err)
 	}
-	t.Cleanup(func() { _ = os.Chmod(env.config, 0o644) })
+	t.Cleanup(func() { _ = os.Chmod(env.Config, 0o644) })
 
 	output, err := runSaveConfigCommand(t, []string{"remote", "add"}, "staging", "--host", "h", "--user", "u", "--path", "/p")
 	if err == nil {
@@ -145,7 +145,7 @@ func TestRemoteAddFailsWhenTheConfigCannotBeWritten(t *testing.T) {
 
 func TestConfigSetInvalidValueExits4AndLeavesConfigUntouched(t *testing.T) {
 	env := newRemoteAddEnv(t, remoteAddFreshYAML)
-	before := readConfigBytes(t, env.config)
+	before := readConfigBytes(t, env.Config)
 
 	output, err := runSaveConfigCommand(t, []string{"config", "set"}, "table_prefix", "bad prefix!")
 	if err == nil {
@@ -154,7 +154,7 @@ func TestConfigSetInvalidValueExits4AndLeavesConfigUntouched(t *testing.T) {
 	if code := cli.Code(err); code != cli.CodeConfig {
 		t.Fatalf("exit code = %d, want %d (configuration): %v", code, cli.CodeConfig, err)
 	}
-	if after := readConfigBytes(t, env.config); !bytes.Equal(before, after) {
+	if after := readConfigBytes(t, env.Config); !bytes.Equal(before, after) {
 		t.Fatalf(".govard.yml changed:\n%s", after)
 	}
 }
@@ -164,10 +164,10 @@ func TestDomainAddFailsWhenTheConfigCannotBeWritten(t *testing.T) {
 		t.Skip("a read-only file is still writable for root")
 	}
 	env := newRemoteAddEnv(t, remoteAddFreshYAML)
-	if err := os.Chmod(env.config, 0o444); err != nil {
+	if err := os.Chmod(env.Config, 0o444); err != nil {
 		t.Fatal(err)
 	}
-	t.Cleanup(func() { _ = os.Chmod(env.config, 0o644) })
+	t.Cleanup(func() { _ = os.Chmod(env.Config, 0o644) })
 
 	output, err := runSaveConfigCommand(t, []string{"domain", "add"}, "extra.test")
 	if err == nil {

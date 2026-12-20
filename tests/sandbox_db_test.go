@@ -103,14 +103,14 @@ func TestSandboxUpRefusesAMySQLStackOnTheFullProfile(t *testing.T) {
 	origin, _ := seedGitRepo(t)
 	request := seedSandboxUpRequest(t, t.TempDir(), origin)
 	request.DBEngine, request.DBVersion = "mysql", "8.0"
-	runtime := deploy.NewDockerCLIForTest(freshSandboxFake().run)
+	runtime := deploy.NewDockerCLIForTest(freshSandboxFake().Run)
 	_, err := deploy.SandboxUp(context.Background(), runtime, deploy.LocalRunner{}, request)
 	if err == nil || !strings.Contains(err.Error(), "mysql 8.0") {
 		t.Fatalf("err = %v, want a refusal naming mysql 8.0", err)
 	}
 	// An explicit --db is the escape hatch, and the php profile never asks.
 	request.DB = "mariadb:10.6"
-	if _, err := deploy.SandboxUp(context.Background(), deploy.NewDockerCLIForTest(freshSandboxFake().run), deploy.LocalRunner{}, request); err != nil {
+	if _, err := deploy.SandboxUp(context.Background(), deploy.NewDockerCLIForTest(freshSandboxFake().Run), deploy.LocalRunner{}, request); err != nil {
 		t.Fatalf("--db override: %v", err)
 	}
 }
@@ -120,16 +120,16 @@ func TestSandboxUpReportsTheInstalledDatabase(t *testing.T) {
 	request := seedSandboxUpRequest(t, t.TempDir(), origin)
 	request.DBEngine, request.DBVersion = "mariadb", "10.6"
 	fake := freshSandboxFake()
-	fake.answers["mariadbd --version"] = "mariadbd  Ver 10.6.25-MariaDB for debian-linux-gnu\n"
-	state, err := deploy.SandboxUp(context.Background(), deploy.NewDockerCLIForTest(fake.run), deploy.LocalRunner{}, request)
+	fake.Answers["mariadbd --version"] = "mariadbd  Ver 10.6.25-MariaDB for debian-linux-gnu\n"
+	state, err := deploy.SandboxUp(context.Background(), deploy.NewDockerCLIForTest(fake.Run), deploy.LocalRunner{}, request)
 	if err != nil {
 		t.Fatal(err)
 	}
 	if state.DB != "mariadb:10.6" || !strings.Contains(state.DBServer, "Ver 10.6.25") {
 		t.Fatalf("state db = %q server = %q", state.DB, state.DBServer)
 	}
-	if !fake.has("govard.sandbox.db=mariadb:10.6") {
-		t.Fatalf("the container must record its database series: %v", fake.calls)
+	if !fake.Has("govard.sandbox.db=mariadb:10.6") {
+		t.Fatalf("the container must record its database series: %v", fake.Calls)
 	}
 }
 
@@ -141,11 +141,11 @@ func TestSandboxUpSkipsTheSeedWhenTheProfileHasNoDatabase(t *testing.T) {
 		var out bytes.Buffer
 		request.Out = &out
 		fake := freshSandboxFake()
-		state, err := deploy.SandboxUp(context.Background(), deploy.NewDockerCLIForTest(fake.run), deploy.LocalRunner{}, request)
+		state, err := deploy.SandboxUp(context.Background(), deploy.NewDockerCLIForTest(fake.Run), deploy.LocalRunner{}, request)
 		if err != nil {
 			t.Fatalf("%s: a profile with no database must not fail the seed: %v", profile, err)
 		}
-		if fake.has("mysqladmin") || fake.has("mariadb-dump") || state.DerivedFrom != nil {
+		if fake.Has("mysqladmin") || fake.Has("mariadb-dump") || state.DerivedFrom != nil {
 			t.Errorf("%s: seeding must not be attempted", profile)
 		}
 		note := out.String()

@@ -229,15 +229,6 @@ func TestDesktopPkgBuildRemoteSyncPlanArgsWithOptionsForTest_MediaKeepsNoiseTogg
 	}
 }
 
-func containsString(items []string, expected string) bool {
-	for _, item := range items {
-		if item == expected {
-			return true
-		}
-	}
-	return false
-}
-
 func TestBuildPresetSyncOptionDefs_DB(t *testing.T) {
 	opts := desktop.BuildPresetSyncOptionDefsForTest("", "db")
 	if opts.Command != "sync" {

@@ -6,7 +6,6 @@ import (
 	"os/exec"
 	"path/filepath"
 	"strings"
-	"syscall"
 	"testing"
 
 	"govard/internal/cmd"
@@ -61,25 +60,6 @@ func TestDumpFileIsCreated0600(t *testing.T) {
 			t.Fatalf("the existing file was not truncated and rewritten: %q", data)
 		}
 	})
-}
-
-// setPermissiveUmask makes the process (and the sh it spawns) create files 0644
-// unless the code under test asks for something tighter.
-func setPermissiveUmask(t *testing.T) {
-	t.Helper()
-	previous := syscall.Umask(0o022)
-	t.Cleanup(func() { syscall.Umask(previous) })
-}
-
-func assertMode0600(t *testing.T, path string) {
-	t.Helper()
-	info, err := os.Stat(path)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if got := info.Mode().Perm(); got != 0o600 {
-		t.Fatalf("%s mode = %o, want 600", path, got)
-	}
 }
 
 // The remote dump command must make the file owner-only and keep a path with a

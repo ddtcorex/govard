@@ -96,14 +96,14 @@ func TestPopulatedVolumeStillPointsTheDatabaseAtTheNewWebPort(t *testing.T) {
 		return []string{"UPDATE core_config_data SET value='x'"}
 	}
 	fake := freshSandboxFake()
-	fake.answers["80/tcp"] = "127.0.0.1:32771\n"
-	fake.answers["cat app/etc/env.php"] = "<?php return [];\n"
-	fake.answers["information_schema.tables"] = "371\n"
+	fake.Answers["80/tcp"] = "127.0.0.1:32771\n"
+	fake.Answers["cat app/etc/env.php"] = "<?php return [];\n"
+	fake.Answers["information_schema.tables"] = "371\n"
 	existingVolume(fake, request, "")
-	if _, err := deploy.SandboxUp(context.Background(), deploy.NewDockerCLIForTest(fake.run), deploy.LocalRunner{}, request); err != nil {
+	if _, err := deploy.SandboxUp(context.Background(), deploy.NewDockerCLIForTest(fake.Run), deploy.LocalRunner{}, request); err != nil {
 		t.Fatal(err)
 	}
-	if fake.has("command -v mariadb-dump") {
+	if fake.Has("command -v mariadb-dump") {
 		t.Fatal("the populated database must not be re-imported")
 	}
 	if gotBaseURL != "http://127.0.0.1:32771/" {
@@ -121,10 +121,10 @@ func TestPopulatedVolumeWithAStoppedOriginSaysTheBaseURLMayBeStale(t *testing.T)
 	var out bytes.Buffer
 	request.Out = &out
 	fake := freshSandboxFake()
-	fake.answers["80/tcp"] = "127.0.0.1:32771\n"
-	fake.answers["information_schema.tables"] = "371\n"
+	fake.Answers["80/tcp"] = "127.0.0.1:32771\n"
+	fake.Answers["information_schema.tables"] = "371\n"
 	existingVolume(fake, request, "")
-	if _, err := deploy.SandboxUp(context.Background(), deploy.NewDockerCLIForTest(fake.run), deploy.LocalRunner{}, request); err != nil {
+	if _, err := deploy.SandboxUp(context.Background(), deploy.NewDockerCLIForTest(fake.Run), deploy.LocalRunner{}, request); err != nil {
 		t.Fatalf("a stopped origin must not fail a sandbox that has its data: %v", err)
 	}
 	if !strings.Contains(out.String(), "base URL") || !strings.Contains(out.String(), "--reseed") {
@@ -139,12 +139,12 @@ func TestRefusedSeriesOnRecreateKeepsTheWorkingContainer(t *testing.T) {
 	request.DB = "mariadb:10.11"
 	fake := reusedFullSandbox()
 	existingVolume(fake, request, "mariadb:10.6")
-	_, err := deploy.SandboxUp(context.Background(), deploy.NewDockerCLIForTest(fake.run), deploy.LocalRunner{}, request)
+	_, err := deploy.SandboxUp(context.Background(), deploy.NewDockerCLIForTest(fake.Run), deploy.LocalRunner{}, request)
 	if err == nil {
 		t.Fatal("a 10.6 volume must refuse 10.11")
 	}
-	if fake.has("rm --force") || fake.has("container rm") || fake.has(" rm ") {
-		t.Fatalf("the working container must survive a refused --recreate: %v", fake.calls)
+	if fake.Has("rm --force") || fake.Has("container rm") || fake.Has(" rm ") {
+		t.Fatalf("the working container must survive a refused --recreate: %v", fake.Calls)
 	}
 }
 
@@ -194,14 +194,14 @@ func TestKeptDatabaseWithAStoppedOriginAndFilesToCopyIsAnActionableError(t *test
 	request := seededMediaRequest(t)
 	request.SeedOriginRunning = false
 	fake := freshSandboxFake()
-	fake.answers["information_schema.tables"] = "371\n"
+	fake.Answers["information_schema.tables"] = "371\n"
 	existingVolume(fake, request, "")
-	_, err := deploy.SandboxUp(context.Background(), deploy.NewDockerCLIForTest(fake.run), deploy.LocalRunner{}, request)
+	_, err := deploy.SandboxUp(context.Background(), deploy.NewDockerCLIForTest(fake.Run), deploy.LocalRunner{}, request)
 	if err == nil || !strings.Contains(err.Error(), "origin project is not running") {
 		t.Fatalf("want the actionable origin-not-running error, got %v", err)
 	}
-	if fake.has("docker exec") || fake.has("tar -C") {
-		t.Fatalf("nothing may be copied from a stopped origin: %v", fake.calls)
+	if fake.Has("docker exec") || fake.Has("tar -C") {
+		t.Fatalf("nothing may be copied from a stopped origin: %v", fake.Calls)
 	}
 }
 
@@ -210,9 +210,9 @@ func TestKeptDatabaseWithAStoppedOriginAndNothingToCopyStillComesUp(t *testing.T
 	request.SeedOriginRunning = false
 	request.SeedMediaSource, request.SeedMediaTarget, request.SeedEnvSource = "", "", ""
 	fake := freshSandboxFake()
-	fake.answers["information_schema.tables"] = "371\n"
+	fake.Answers["information_schema.tables"] = "371\n"
 	existingVolume(fake, request, "")
-	if _, err := deploy.SandboxUp(context.Background(), deploy.NewDockerCLIForTest(fake.run), deploy.LocalRunner{}, request); err != nil {
+	if _, err := deploy.SandboxUp(context.Background(), deploy.NewDockerCLIForTest(fake.Run), deploy.LocalRunner{}, request); err != nil {
 		t.Fatalf("a kept database with no files to copy must not need the origin: %v", err)
 	}
 }

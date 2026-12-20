@@ -49,8 +49,8 @@ func stagedUnderSandbox(t *testing.T, root string) []string {
 func TestSandboxStateIsNeverStagedByGitAddAll(t *testing.T) {
 	root := sandboxProject(t)
 	fake := sandboxFake()
-	fake.answers["image inspect"] = "sha256:abc\n"
-	if _, err := deploy.SandboxUp(context.Background(), deploy.NewDockerCLIForTest(fake.run), deploy.LocalRunner{}, deploy.SandboxRequest{
+	fake.Answers["image inspect"] = "sha256:abc\n"
+	if _, err := deploy.SandboxUp(context.Background(), deploy.NewDockerCLIForTest(fake.Run), deploy.LocalRunner{}, deploy.SandboxRequest{
 		ProjectRoot: root,
 		ProjectName: "sample-project",
 		Profile:     deploy.SandboxProfilePHP,

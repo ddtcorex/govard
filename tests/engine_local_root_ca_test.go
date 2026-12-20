@@ -35,7 +35,7 @@ func assertPoolTrusts(t *testing.T, pool *x509.CertPool, ca testCA) {
 	if pool == nil {
 		t.Fatal("pool is nil")
 	}
-	if _, err := ca.cert.Verify(x509.VerifyOptions{Roots: pool}); err != nil {
+	if _, err := ca.Cert.Verify(x509.VerifyOptions{Roots: pool}); err != nil {
 		t.Fatalf("pool does not trust the Govard CA: %v", err)
 	}
 }
@@ -57,7 +57,7 @@ func TestLocalRootCAPoolLoadsTheExportedCertificate(t *testing.T) {
 	}
 	assertPoolTrusts(t, pool, ca)
 
-	if _, err := newTestCA(t).cert.Verify(x509.VerifyOptions{Roots: pool}); err == nil {
+	if _, err := newTestCA(t).Cert.Verify(x509.VerifyOptions{Roots: pool}); err == nil {
 		t.Fatal("pool trusts an unrelated CA, want only the Govard CA")
 	}
 }

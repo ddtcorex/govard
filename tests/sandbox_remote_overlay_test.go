@@ -7,19 +7,6 @@ import (
 	"govard/internal/engine"
 )
 
-// overlayBase mirrors what deploy.SandboxRemoteConfig produces for a running
-// PHP sandbox: the container-derived identity, plus the four settings that
-// describe the container itself.
-func overlayBase() engine.RemoteConfig {
-	return engine.RemoteConfig{
-		Host: "127.0.0.1", Port: 32998, User: deploy.SandboxUser, Path: "/home/deployer/public_html",
-		Sandbox: true, Protected: engine.BoolPtr(false),
-		Auth: engine.RemoteAuth{Method: "keyfile", KeyPath: ".govard/sandbox/id_ed25519"},
-		Deploy: &engine.DeployConfig{Repository: deploy.SandboxRepoPath, DeployPath: "/home/deployer/.deployer",
-			Settings: map[string]any{"owner": "1000:1000", "writable_mode": "chmod_chown", "php_bin": "php", "php_version": "8.4"}},
-	}
-}
-
 // TestSandboxRemoteOverlayKeepsContainerIdentity is the regression guard for the
 // failure this whole package exists to prevent: a `remotes.sandbox` block that
 // names another machine must still resolve to the container govard started. The

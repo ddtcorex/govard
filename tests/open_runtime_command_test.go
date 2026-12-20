@@ -1,7 +1,6 @@
 package tests
 
 import (
-	"bytes"
 	"fmt"
 	"io"
 	"os"
@@ -211,23 +210,6 @@ exit 0
 	if err := os.WriteFile(path, []byte(script), 0o755); err != nil {
 		t.Fatalf("write docker shim: %v", err)
 	}
-}
-
-func writeRuntimeConfig(t *testing.T, dir string, content string) {
-	t.Helper()
-	path := filepath.Join(dir, ".govard.yml")
-	if err := os.WriteFile(path, []byte(content), 0o644); err != nil {
-		t.Fatalf("write config %s: %v", path, err)
-	}
-}
-
-func readRuntimeLog(t *testing.T, path string) string {
-	t.Helper()
-	data, err := os.ReadFile(path)
-	if err != nil {
-		return ""
-	}
-	return string(bytes.TrimSpace(data))
 }
 
 func TestOpenCommandRuntimeSupportsExplicitEnvironmentAliasLookup(t *testing.T) {

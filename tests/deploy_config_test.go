@@ -18,18 +18,6 @@ import (
 	"govard/internal/engine"
 )
 
-// writeFile writes a fixture file, creating parent directories as needed.
-// Shared by the deploy test files in this package.
-func writeFile(t *testing.T, path, content string) {
-	t.Helper()
-	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
-		t.Fatalf("mkdir %s: %v", filepath.Dir(path), err)
-	}
-	if err := os.WriteFile(path, []byte(content), 0o644); err != nil {
-		t.Fatalf("write %s: %v", path, err)
-	}
-}
-
 func TestDeployConfigDecodesAndDefaults(t *testing.T) {
 	root := t.TempDir()
 	writeFile(t, filepath.Join(root, ".govard.yml"), `

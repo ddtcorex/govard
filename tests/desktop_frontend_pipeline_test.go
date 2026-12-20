@@ -1,20 +1,9 @@
 package tests
 
 import (
-	"os"
-	"path/filepath"
 	"strings"
 	"testing"
 )
-
-func readRepoFile(t *testing.T, rel string) string {
-	t.Helper()
-	data, err := os.ReadFile(filepath.Join("..", rel))
-	if err != nil {
-		t.Fatalf("read %s: %v", rel, err)
-	}
-	return string(data)
-}
 
 // Every path that builds govard-desktop must build the Vite frontend first,
 // or the binary embeds an empty dist/ and shows a blank window.

@@ -55,19 +55,6 @@ func TestBootstrapDispatcherSymfony(t *testing.T) {
 	}
 }
 
-func containsSubstring(s, substr string) bool {
-	return len(s) >= len(substr) && (s == substr || len(substr) == 0 || containsHelper(s, substr))
-}
-
-func containsHelper(s, substr string) bool {
-	for i := 0; i <= len(s)-len(substr); i++ {
-		if s[i:i+len(substr)] == substr {
-			return true
-		}
-	}
-	return false
-}
-
 func TestSymfonyDoctrineDetection(t *testing.T) {
 	tempDir, err := os.MkdirTemp("", "symfony-test-")
 	if err != nil {

@@ -1,37 +1,19 @@
 package tests
 
 import (
-	"os"
 	"strconv"
 	"strings"
 	"testing"
-)
 
-// hermeticGitEnv layers the per-test core.excludesFile pin on top of the
-// suite-wide gitHousekeepingBase guards. os/exec takes the LAST
-// GIT_CONFIG_COUNT in the environment, so base and pin travel as one entry
-// whose count derives from the base length — never a second literal.
-func hermeticGitEnv() []string {
-	pairs := append(append([][2]string{}, gitHousekeepingBase...), [2]string{"core.excludesFile", "/dev/null"})
-	env := append(os.Environ(),
-		"GIT_CONFIG_GLOBAL=/dev/null", "GIT_CONFIG_SYSTEM=/dev/null", "GIT_CONFIG_NOSYSTEM=1",
-		"GIT_CONFIG_COUNT="+strconv.Itoa(len(pairs)),
-	)
-	for i, pair := range pairs {
-		env = append(env,
-			"GIT_CONFIG_KEY_"+strconv.Itoa(i)+"="+pair[0],
-			"GIT_CONFIG_VALUE_"+strconv.Itoa(i)+"="+pair[1],
-		)
-	}
-	return env
-}
+	"govard/internal/testutil"
+)
 
 // The hermetic git helpers must layer core.excludesFile on top of the
 // suite-wide housekeeping guards (gc.auto=0, maintenance.auto=false): exec
 // takes the LAST GIT_CONFIG_COUNT in the environment, so a COUNT=1 override
 // silently drops the TestMain guards.
 func TestHermeticGitEnvKeepsHousekeepingGuards(t *testing.T) {
-	base := gitHousekeepingBase
+	base := testutil.GitHousekeepingBase()
 	env := hermeticGitEnv()
 	count := ""
 	keys := map[string]string{}

@@ -170,7 +170,7 @@ func TestMutatingSandboxCallsWithoutTokenAreRefused(t *testing.T) {
 	root := sandboxProject(t)
 	fake := absentContainerFake()
 	restoreRuntime := desktop.SetDeploySandboxRuntimeForTest(func() deploy.SandboxRuntime {
-		return deploy.NewDockerCLIForTest(fake.run)
+		return deploy.NewDockerCLIForTest(fake.Run)
 	})
 	t.Cleanup(restoreRuntime)
 
@@ -185,7 +185,7 @@ func TestMutatingSandboxCallsWithoutTokenAreRefused(t *testing.T) {
 	} else if !strings.Contains(strings.ToLower(err.Error()), "preview") {
 		t.Fatalf("the refusal must name the missing preview, got: %v", err)
 	}
-	if fake.has("run --detach") {
+	if fake.Has("run --detach") {
 		t.Fatal("a refused sandbox up must create no container")
 	}
 }
@@ -220,7 +220,7 @@ func TestMutatingForeignTokenIsRefused(t *testing.T) {
 	root := sandboxProject(t)
 	fake := absentContainerFake()
 	restoreRuntime := desktop.SetDeploySandboxRuntimeForTest(func() deploy.SandboxRuntime {
-		return deploy.NewDockerCLIForTest(fake.run)
+		return deploy.NewDockerCLIForTest(fake.Run)
 	})
 	t.Cleanup(restoreRuntime)
 	restoreProbe := desktop.SetDeploySandboxProbeForTest(func(context.Context, string, int, time.Duration) error {
@@ -420,9 +420,9 @@ func TestMutatingCancelMidRollbackCleansUp(t *testing.T) {
 func TestMutatingSandboxConflictingProfileRefusesWithRecreateHint(t *testing.T) {
 	desktop.ResetStateForTest()
 	root := sandboxProject(t)
-	fake := sandboxFake().containerProfile(deploy.SandboxProfileFull)
+	fake := sandboxFake().ContainerProfile(deploy.SandboxProfileFull)
 	restoreRuntime := desktop.SetDeploySandboxRuntimeForTest(func() deploy.SandboxRuntime {
-		return deploy.NewDockerCLIForTest(fake.run)
+		return deploy.NewDockerCLIForTest(fake.Run)
 	})
 	t.Cleanup(restoreRuntime)
 
@@ -434,7 +434,7 @@ func TestMutatingSandboxConflictingProfileRefusesWithRecreateHint(t *testing.T) 
 	if !strings.Contains(err.Error(), "--recreate") {
 		t.Fatalf("the refusal must name --recreate, got: %v", err)
 	}
-	if fake.has("run --detach") || fake.has("build --file") {
+	if fake.Has("run --detach") || fake.Has("build --file") {
 		t.Fatal("a refused preview must build and create nothing")
 	}
 }
@@ -448,7 +448,7 @@ func TestMutatingSandboxUpRefusesWhenProfileChangedSincePreview(t *testing.T) {
 	root := sandboxProject(t)
 	fake := absentContainerFake()
 	restoreRuntime := desktop.SetDeploySandboxRuntimeForTest(func() deploy.SandboxRuntime {
-		return deploy.NewDockerCLIForTest(fake.run)
+		return deploy.NewDockerCLIForTest(fake.Run)
 	})
 	t.Cleanup(restoreRuntime)
 	restoreProbe := desktop.SetDeploySandboxProbeForTest(func(context.Context, string, int, time.Duration) error {
@@ -462,15 +462,15 @@ func TestMutatingSandboxUpRefusesWhenProfileChangedSincePreview(t *testing.T) {
 		t.Fatalf("PreviewSandboxUp: %v", err)
 	}
 	// Another profile lands between the preview and the apply.
-	delete(fake.fail, "inspect")
-	fake.containerProfile(deploy.SandboxProfileFull)
+	delete(fake.Fail, "inspect")
+	fake.ContainerProfile(deploy.SandboxProfileFull)
 
 	if _, err := svc.SandboxUp(root, preview.Token, true); err == nil {
 		t.Fatal("applying against a container built for another profile must be refused")
 	} else if !strings.Contains(strings.ToLower(err.Error()), "preview again") {
 		t.Fatalf("the apply-time re-check must refuse with a fresh-preview hint (not the engine backstop), got: %v", err)
 	}
-	if fake.has("run --detach") || fake.has("build --file") {
+	if fake.Has("run --detach") || fake.Has("build --file") {
 		t.Fatal("a refused creation must build and create nothing")
 	}
 }
@@ -482,7 +482,7 @@ func TestMutatingSandboxUpPreviewThenApply(t *testing.T) {
 	root := sandboxProject(t)
 	fake := absentContainerFake()
 	restoreRuntime := desktop.SetDeploySandboxRuntimeForTest(func() deploy.SandboxRuntime {
-		return deploy.NewDockerCLIForTest(fake.run)
+		return deploy.NewDockerCLIForTest(fake.Run)
 	})
 	t.Cleanup(restoreRuntime)
 	restoreProbe := desktop.SetDeploySandboxProbeForTest(func(context.Context, string, int, time.Duration) error {
@@ -498,7 +498,7 @@ func TestMutatingSandboxUpPreviewThenApply(t *testing.T) {
 	if strings.TrimSpace(preview.Token) == "" {
 		t.Fatal("an up preview must mint a token")
 	}
-	if fake.has("run --detach") {
+	if fake.Has("run --detach") {
 		t.Fatal("a preview must create no container")
 	}
 
@@ -512,7 +512,7 @@ func TestMutatingSandboxUpPreviewThenApply(t *testing.T) {
 	if result.Port != 49153 {
 		t.Fatalf("port = %d, want the published port 49153", result.Port)
 	}
-	if !fake.has("run --detach") {
+	if !fake.Has("run --detach") {
 		t.Fatal("an applied up must create the container")
 	}
 	if _, err := svc.SandboxUp(root, preview.Token, true); err == nil {
@@ -525,9 +525,9 @@ func TestMutatingSandboxUpPreviewThenApply(t *testing.T) {
 func TestMutatingSandboxDownPreviewThenApply(t *testing.T) {
 	desktop.ResetStateForTest()
 	root := sandboxProject(t)
-	fake := sandboxFake().containerProfile(deploy.SandboxProfilePHP)
+	fake := sandboxFake().ContainerProfile(deploy.SandboxProfilePHP)
 	restoreRuntime := desktop.SetDeploySandboxRuntimeForTest(func() deploy.SandboxRuntime {
-		return deploy.NewDockerCLIForTest(fake.run)
+		return deploy.NewDockerCLIForTest(fake.Run)
 	})
 	t.Cleanup(restoreRuntime)
 
@@ -550,8 +550,8 @@ func TestMutatingSandboxDownPreviewThenApply(t *testing.T) {
 	if result.Exists {
 		t.Fatalf("the sandbox must be gone after down, got %#v", result)
 	}
-	if !fake.has("rm --force") && !fake.has("rm ") {
-		t.Fatalf("a down must remove the container, saw %v", fake.calls)
+	if !fake.Has("rm --force") && !fake.Has("rm ") {
+		t.Fatalf("a down must remove the container, saw %v", fake.Calls)
 	}
 }
 
@@ -561,10 +561,10 @@ func TestMutatingSandboxDownPreviewThenApply(t *testing.T) {
 func TestMutatingSandboxSSHInfoOpensViaTerminalPath(t *testing.T) {
 	desktop.ResetStateForTest()
 	root := sandboxProject(t)
-	fake := sandboxFake().containerProfile(deploy.SandboxProfilePHP)
-	fake.answers["port "] = "127.0.0.1:49153\n"
+	fake := sandboxFake().ContainerProfile(deploy.SandboxProfilePHP)
+	fake.Answers["port "] = "127.0.0.1:49153\n"
 	restoreRuntime := desktop.SetDeploySandboxRuntimeForTest(func() deploy.SandboxRuntime {
-		return deploy.NewDockerCLIForTest(fake.run)
+		return deploy.NewDockerCLIForTest(fake.Run)
 	})
 	t.Cleanup(restoreRuntime)
 
@@ -972,7 +972,7 @@ func TestMutatingCancelMidSandboxUpReportsContainerState(t *testing.T) {
 		root := sandboxProject(t)
 		fake := absentContainerFake()
 		restoreRuntime := desktop.SetDeploySandboxRuntimeForTest(func() deploy.SandboxRuntime {
-			return deploy.NewDockerCLIForTest(fake.run)
+			return deploy.NewDockerCLIForTest(fake.Run)
 		})
 		t.Cleanup(restoreRuntime)
 
@@ -984,7 +984,7 @@ func TestMutatingCancelMidSandboxUpReportsContainerState(t *testing.T) {
 		// The blocker goes in after the preview: the preview's own status
 		// read must not consume the one stall.
 		blocker := &blockingSandboxRuntime{
-			SandboxRuntime: deploy.NewDockerCLIForTest(fake.run),
+			SandboxRuntime: deploy.NewDockerCLIForTest(fake.Run),
 			entered:        make(chan struct{}),
 			block:          "RunContainer",
 		}
@@ -1035,9 +1035,9 @@ func TestMutatingCancelMidSandboxUpReportsContainerState(t *testing.T) {
 		})
 		t.Cleanup(restoreProbe)
 		root := sandboxProject(t)
-		fake := sandboxFake().containerProfile(deploy.SandboxProfilePHP)
+		fake := sandboxFake().ContainerProfile(deploy.SandboxProfilePHP)
 		restoreRuntime := desktop.SetDeploySandboxRuntimeForTest(func() deploy.SandboxRuntime {
-			return deploy.NewDockerCLIForTest(fake.run)
+			return deploy.NewDockerCLIForTest(fake.Run)
 		})
 		t.Cleanup(restoreRuntime)
 
@@ -1047,7 +1047,7 @@ func TestMutatingCancelMidSandboxUpReportsContainerState(t *testing.T) {
 			t.Fatalf("PreviewSandboxUp: %v", err)
 		}
 		blocker := &blockingSandboxRuntime{
-			SandboxRuntime: deploy.NewDockerCLIForTest(fake.run),
+			SandboxRuntime: deploy.NewDockerCLIForTest(fake.Run),
 			entered:        make(chan struct{}),
 			block:          "PublishedPort",
 		}
@@ -1101,9 +1101,9 @@ func TestMutatingCancelMidSandboxUpReportsContainerState(t *testing.T) {
 func TestMutatingSandboxDownRefusesWhenContainerChanged(t *testing.T) {
 	desktop.ResetStateForTest()
 	root := sandboxProject(t)
-	fake := sandboxFake().containerProfile(deploy.SandboxProfilePHP)
+	fake := sandboxFake().ContainerProfile(deploy.SandboxProfilePHP)
 	restoreRuntime := desktop.SetDeploySandboxRuntimeForTest(func() deploy.SandboxRuntime {
-		return deploy.NewDockerCLIForTest(fake.run)
+		return deploy.NewDockerCLIForTest(fake.Run)
 	})
 	t.Cleanup(restoreRuntime)
 
@@ -1126,7 +1126,7 @@ func TestMutatingSandboxDownRefusesWhenContainerChanged(t *testing.T) {
 	} else if !strings.Contains(strings.ToLower(err.Error()), "preview") {
 		t.Fatalf("the refusal must ask for a fresh preview, got: %v", err)
 	}
-	if fake.has("stop ") || fake.has("rm --force") {
+	if fake.Has("stop ") || fake.Has("rm --force") {
 		t.Fatal("a refused removal must stop and remove nothing")
 	}
 }

@@ -63,8 +63,8 @@ func TestDumpArgsAreSingleTransactionWithoutLocks(t *testing.T) {
 
 func TestResolveDumpBinaryPrefersMariaDBDump(t *testing.T) {
 	fake := newFakeSandboxRuntime()
-	fake.answers["command -v"] = "/usr/bin/mariadb-dump\n"
-	runtime := deploy.NewDockerCLIForTest(fake.run)
+	fake.Answers["command -v"] = "/usr/bin/mariadb-dump\n"
+	runtime := deploy.NewDockerCLIForTest(fake.Run)
 	got, err := deploy.ResolveDumpBinaryForTest(context.Background(), runtime, "shop-db-1")
 	if err != nil {
 		t.Fatalf("resolve: %v", err)
@@ -76,8 +76,8 @@ func TestResolveDumpBinaryPrefersMariaDBDump(t *testing.T) {
 
 func TestResolveDumpBinaryFallsBackToMysqldump(t *testing.T) {
 	fake := newFakeSandboxRuntime()
-	fake.answers["command -v"] = "/usr/bin/mysqldump\n"
-	runtime := deploy.NewDockerCLIForTest(fake.run)
+	fake.Answers["command -v"] = "/usr/bin/mysqldump\n"
+	runtime := deploy.NewDockerCLIForTest(fake.Run)
 	got, err := deploy.ResolveDumpBinaryForTest(context.Background(), runtime, "shop-db-1")
 	if err != nil {
 		t.Fatalf("resolve: %v", err)
@@ -109,18 +109,18 @@ func seedSandboxUpRequest(t *testing.T, root, origin string) deploy.SandboxReque
 
 func freshSandboxFake() *fakeSandboxRuntime {
 	fake := newFakeSandboxRuntime()
-	fake.fail["image inspect"] = "No such image"
-	fake.fail["{{.Id}}"] = "No such container"
-	fake.answers["22/tcp"] = "127.0.0.1:2222\n"
+	fake.Fail["image inspect"] = "No such image"
+	fake.Fail["{{.Id}}"] = "No such container"
+	fake.Answers["22/tcp"] = "127.0.0.1:2222\n"
 	// A real mysqladmin ping prints "mysqld is alive"; the wait accepts
 	// nothing less, so the fake answers the real contract.
-	fake.answers["mysqladmin ping"] = "mysqld is alive\n"
+	fake.Answers["mysqladmin ping"] = "mysqld is alive\n"
 	// The dump-binary probe asks per candidate; answer the first one the way
 	// a MariaDB container would.
-	fake.answers["command -v mariadb-dump"] = "/usr/bin/mariadb-dump\n"
+	fake.Answers["command -v mariadb-dump"] = "/usr/bin/mariadb-dump\n"
 	// The sandbox client probe asks mariadb first and then mysql; this
 	// fixture's image only ships mysql.
-	fake.answers["command -v mysql"] = "/usr/bin/mysql\n"
+	fake.Answers["command -v mysql"] = "/usr/bin/mysql\n"
 	return fake
 }
 
@@ -128,7 +128,7 @@ func TestSandboxUpWritesDerivedFromState(t *testing.T) {
 	origin, _ := seedGitRepo(t)
 	root := t.TempDir()
 	fake := freshSandboxFake()
-	runtime := deploy.NewDockerCLIForTest(fake.run)
+	runtime := deploy.NewDockerCLIForTest(fake.Run)
 
 	state, err := deploy.SandboxUp(context.Background(), runtime, deploy.LocalRunner{}, seedSandboxUpRequest(t, root, origin))
 	if err != nil {
@@ -140,8 +140,8 @@ func TestSandboxUpWritesDerivedFromState(t *testing.T) {
 	if state.DerivedFrom.Origin != "seed-shop" {
 		t.Errorf("derived from = %q, want the origin project", state.DerivedFrom.Origin)
 	}
-	if !fake.has("mariadb-dump -u magento") && !fake.has("mysqldump -u magento") {
-		t.Errorf("the seed must dump the origin database, got: %v", fake.calls)
+	if !fake.Has("mariadb-dump -u magento") && !fake.Has("mysqldump -u magento") {
+		t.Errorf("the seed must dump the origin database, got: %v", fake.Calls)
 	}
 }
 
@@ -149,7 +149,7 @@ func TestSandboxUpNoSeedSkipsSnapshot(t *testing.T) {
 	origin, _ := seedGitRepo(t)
 	root := t.TempDir()
 	fake := freshSandboxFake()
-	runtime := deploy.NewDockerCLIForTest(fake.run)
+	runtime := deploy.NewDockerCLIForTest(fake.Run)
 
 	request := seedSandboxUpRequest(t, root, origin)
 	request.NoSeed = true
@@ -157,8 +157,8 @@ func TestSandboxUpNoSeedSkipsSnapshot(t *testing.T) {
 	if err != nil {
 		t.Fatalf("sandbox up: %v", err)
 	}
-	if fake.has("mysqldump") {
-		t.Errorf("--no-seed must not touch the origin database, got: %v", fake.calls)
+	if fake.Has("mysqldump") {
+		t.Errorf("--no-seed must not touch the origin database, got: %v", fake.Calls)
 	}
 	if state.DerivedFrom != nil {
 		t.Errorf("an unseeded sandbox must not claim a derivation: %+v", state.DerivedFrom)
@@ -191,8 +191,8 @@ func TestSandboxSeedStreamsTheDumpWithoutBufferingIt(t *testing.T) {
 	// INSERT the stripper must pass through untouched.
 	line := "INSERT INTO `catalog_product_entity` VALUES (" + strings.Repeat("1,", 2000) + "1);\n"
 	const total = 64 << 20
-	fake.bodies["mariadb-dump -u magento"] = []byte(strings.Repeat(line, total/len(line)))
-	containers := deploy.NewDockerCLIForTest(fake.run)
+	fake.Bodies["mariadb-dump -u magento"] = []byte(strings.Repeat(line, total/len(line)))
+	containers := deploy.NewDockerCLIForTest(fake.Run)
 
 	request := seedSandboxUpRequest(t, root, origin)
 	request.SeedDBPassword = "s3cret-pw"
@@ -221,8 +221,8 @@ func TestSandboxUpCopiesMediaThroughTar(t *testing.T) {
 	fake := freshSandboxFake()
 	// The archive the origin tar produces; the sandbox tar must read exactly it.
 	archive := []byte("fake-tar-archive-bytes")
-	fake.bodies["tar -C /var/www/html/pub/media -cf - ."] = archive
-	containers := deploy.NewDockerCLIForTest(fake.run)
+	fake.Bodies["tar -C /var/www/html/pub/media -cf - ."] = archive
+	containers := deploy.NewDockerCLIForTest(fake.Run)
 
 	request := seedSandboxUpRequest(t, root, origin)
 	request.SeedAppContainer = "seed-shop-php-1"
@@ -234,20 +234,20 @@ func TestSandboxUpCopiesMediaThroughTar(t *testing.T) {
 	if err != nil {
 		t.Fatalf("sandbox up: %v", err)
 	}
-	if !fake.has("tar -C /var/www/html/pub/media") {
-		t.Errorf("the seed must stream media out of the origin app container, got: %v", fake.calls)
+	if !fake.Has("tar -C /var/www/html/pub/media") {
+		t.Errorf("the seed must stream media out of the origin app container, got: %v", fake.Calls)
 	}
-	if !fake.has("tar -C /home/deployer/media-seed") {
-		t.Errorf("the seed must stream media into the sandbox %s, got: %v", state.Container, fake.calls)
+	if !fake.Has("tar -C /home/deployer/media-seed") {
+		t.Errorf("the seed must stream media into the sandbox %s, got: %v", state.Container, fake.Calls)
 	}
 	// `mkdir` used to be handed the archive as stdin: it ignored it, and the
 	// only way to provide it was to hold the whole archive in memory.
-	if record, ok := fake.stdinOf("mkdir -p /home/deployer/media-seed"); ok {
+	if record, ok := fake.StdinOf("mkdir -p /home/deployer/media-seed"); ok {
 		t.Errorf("mkdir must not be fed the media archive, got %d bytes", record.Bytes)
 	}
-	reader, ok := fake.stdinOf("tar -C /home/deployer/media-seed -xf -")
+	reader, ok := fake.StdinOf("tar -C /home/deployer/media-seed -xf -")
 	if !ok {
-		t.Fatalf("the sandbox tar must read the archive from its stdin, got: %v", fake.calls)
+		t.Fatalf("the sandbox tar must read the archive from its stdin, got: %v", fake.Calls)
 	}
 	if reader.Bytes != int64(len(archive)) {
 		t.Errorf("the sandbox tar read %d bytes, want the %d the origin wrote", reader.Bytes, len(archive))
@@ -262,7 +262,7 @@ func TestSandboxSeedNeverPutsThePasswordInArgv(t *testing.T) {
 	origin, _ := seedGitRepo(t)
 	root := t.TempDir()
 	fake := freshSandboxFake()
-	containers := deploy.NewDockerCLIForTest(fake.run)
+	containers := deploy.NewDockerCLIForTest(fake.Run)
 
 	request := seedSandboxUpRequest(t, root, origin)
 	request.SeedDBPassword = "s3cret-pw"
@@ -270,7 +270,7 @@ func TestSandboxSeedNeverPutsThePasswordInArgv(t *testing.T) {
 		t.Fatalf("sandbox up: %v", err)
 	}
 
-	for _, call := range fake.calls {
+	for _, call := range fake.Calls {
 		for _, argument := range call {
 			if strings.Contains(argument, "s3cret-pw") {
 				t.Fatalf("the password travelled in argv: %v", call)
@@ -280,22 +280,22 @@ func TestSandboxSeedNeverPutsThePasswordInArgv(t *testing.T) {
 			}
 		}
 	}
-	if !fake.hasArg("-e", "MYSQL_PWD") {
-		t.Errorf("the runtime was never asked to pass MYSQL_PWD through by name: %v", fake.calls)
+	if !fake.HasArg("-e", "MYSQL_PWD") {
+		t.Errorf("the runtime was never asked to pass MYSQL_PWD through by name: %v", fake.Calls)
 	}
-	if !fake.hasEnvValue("MYSQL_PWD=s3cret-pw") {
-		t.Errorf("the password must travel in the runtime's environment, got: %v", fake.envs)
+	if !fake.HasEnvValue("MYSQL_PWD=s3cret-pw") {
+		t.Errorf("the password must travel in the runtime's environment, got: %v", fake.Envs)
 	}
 	// Both clients need it: the dump (no stdin) and the import (stdin).
 	for _, client := range []string{"mariadb-dump -u magento", "mysql -u magento magento"} {
 		carried := false
-		for _, entry := range fake.envOf(client) {
+		for _, entry := range fake.EnvOf(client) {
 			if entry == "MYSQL_PWD=s3cret-pw" {
 				carried = true
 			}
 		}
 		if !carried {
-			t.Errorf("the %s invocation did not carry the password in its environment: %v", client, fake.envOf(client))
+			t.Errorf("the %s invocation did not carry the password in its environment: %v", client, fake.EnvOf(client))
 		}
 	}
 }
@@ -312,10 +312,10 @@ func TestSandboxSeedReportsBothSidesWhenThePipesBreak(t *testing.T) {
 	origin, _ := seedGitRepo(t)
 	root := t.TempDir()
 	fake := freshSandboxFake()
-	fake.bodies["mariadb-dump -u magento"] = []byte("INSERT INTO `x` VALUES (1);\nINSERT INTO `x` VALUES (2);\n")
-	fake.partial["mariadb-dump -u magento"] = "mysqldump: Got error: 2013: Lost connection to MySQL server during query"
-	fake.partial["mysql -u magento magento"] = "ERROR 1273 (HY000) at line 1: Unknown collation: 'utf8mb4_0900_ai_ci'"
-	containers := deploy.NewDockerCLIForTest(fake.run)
+	fake.Bodies["mariadb-dump -u magento"] = []byte("INSERT INTO `x` VALUES (1);\nINSERT INTO `x` VALUES (2);\n")
+	fake.Partial["mariadb-dump -u magento"] = "mysqldump: Got error: 2013: Lost connection to MySQL server during query"
+	fake.Partial["mysql -u magento magento"] = "ERROR 1273 (HY000) at line 1: Unknown collation: 'utf8mb4_0900_ai_ci'"
+	containers := deploy.NewDockerCLIForTest(fake.Run)
 
 	_, err := deploy.SandboxUp(context.Background(), containers, deploy.LocalRunner{}, seedSandboxUpRequest(t, root, origin))
 	if err == nil {
@@ -335,8 +335,8 @@ func TestSandboxSeedReportsBothSidesWhenThePipesBreak(t *testing.T) {
 // that runs, not only through the stripper helper.
 func TestSandboxSeedReportsAnOverlongLineThroughTheRealPath(t *testing.T) {
 	fake := freshSandboxFake()
-	fake.bodies["mariadb-dump -u magento"] = []byte(strings.Repeat("x", 4096) + "\nINSERT INTO `x` VALUES (1);\n")
-	containers := deploy.NewDockerCLIForTest(fake.run)
+	fake.Bodies["mariadb-dump -u magento"] = []byte(strings.Repeat("x", 4096) + "\nINSERT INTO `x` VALUES (1);\n")
+	containers := deploy.NewDockerCLIForTest(fake.Run)
 
 	err := deploy.StreamDatabaseDumpForTest(context.Background(), containers, "origin", "sandbox", nil,
 		[]string{"mariadb-dump", "-u", "magento"}, []string{"mysql", "-u", "magento", "magento"}, 1024)
@@ -358,9 +358,9 @@ func TestSandboxSeedFailsLoudlyOnAPartialDump(t *testing.T) {
 	origin, _ := seedGitRepo(t)
 	root := t.TempDir()
 	fake := freshSandboxFake()
-	fake.bodies["mariadb-dump -u magento"] = []byte("INSERT INTO `x` VALUES (1);\n")
-	fake.partial["mariadb-dump -u magento"] = "mysqldump: Got error: 2013: Lost connection to MySQL server during query"
-	containers := deploy.NewDockerCLIForTest(fake.run)
+	fake.Bodies["mariadb-dump -u magento"] = []byte("INSERT INTO `x` VALUES (1);\n")
+	fake.Partial["mariadb-dump -u magento"] = "mysqldump: Got error: 2013: Lost connection to MySQL server during query"
+	containers := deploy.NewDockerCLIForTest(fake.Run)
 
 	_, err := deploy.SandboxUp(context.Background(), containers, deploy.LocalRunner{}, seedSandboxUpRequest(t, root, origin))
 	if err == nil {
@@ -433,18 +433,18 @@ func TestSandboxDownVolumesRemovesDerivedVolumes(t *testing.T) {
 	origin, _ := seedGitRepo(t)
 	root := t.TempDir()
 	fake := freshSandboxFake()
-	runtime := deploy.NewDockerCLIForTest(fake.run)
+	runtime := deploy.NewDockerCLIForTest(fake.Run)
 
 	if _, err := deploy.SandboxUp(context.Background(), runtime, deploy.LocalRunner{}, seedSandboxUpRequest(t, root, origin)); err != nil {
 		t.Fatalf("sandbox up: %v", err)
 	}
-	before := len(fake.calls)
+	before := len(fake.Calls)
 	downRequest := seedSandboxUpRequest(t, root, origin)
 	downRequest.Volumes = true
 	if _, err := deploy.SandboxDown(context.Background(), runtime, downRequest); err != nil {
 		t.Fatalf("sandbox down: %v", err)
 	}
-	after := fake.calls[before:]
+	after := fake.Calls[before:]
 	joined := ""
 	for _, call := range after {
 		joined += strings.Join(call, " ") + "\n"
@@ -458,16 +458,16 @@ func TestSandboxDownKeepsVolumesByDefault(t *testing.T) {
 	origin, _ := seedGitRepo(t)
 	root := t.TempDir()
 	fake := freshSandboxFake()
-	runtime := deploy.NewDockerCLIForTest(fake.run)
+	runtime := deploy.NewDockerCLIForTest(fake.Run)
 
 	if _, err := deploy.SandboxUp(context.Background(), runtime, deploy.LocalRunner{}, seedSandboxUpRequest(t, root, origin)); err != nil {
 		t.Fatalf("sandbox up: %v", err)
 	}
-	before := len(fake.calls)
+	before := len(fake.Calls)
 	if _, err := deploy.SandboxDown(context.Background(), runtime, seedSandboxUpRequest(t, root, origin)); err != nil {
 		t.Fatalf("sandbox down: %v", err)
 	}
-	for _, call := range fake.calls[before:] {
+	for _, call := range fake.Calls[before:] {
 		if strings.Contains(strings.Join(call, " "), "volume rm") {
 			t.Errorf("plain down must keep volumes, but removed: %v", call)
 		}
@@ -561,7 +561,7 @@ func TestSandboxSeedHandsOwnershipToDeployer(t *testing.T) {
 	origin, _ := seedGitRepo(t)
 	root := t.TempDir()
 	fake := freshSandboxFake()
-	runtime := deploy.NewDockerCLIForTest(fake.run)
+	runtime := deploy.NewDockerCLIForTest(fake.Run)
 
 	if _, err := deploy.SandboxUp(context.Background(), runtime, deploy.LocalRunner{}, seedSandboxUpRequest(t, root, origin)); err != nil {
 		t.Fatalf("sandbox up: %v", err)
@@ -571,8 +571,8 @@ func TestSandboxSeedHandsOwnershipToDeployer(t *testing.T) {
 	// the tree, or deploy:check fails on a non-writable deploy path (found
 	// live: exit 1 on mkdir/test -w).
 	want := fmt.Sprintf("chown -R %d:%d", deploy.SandboxUserUID, deploy.SandboxUserGID)
-	if !fake.has(want) {
-		t.Errorf("the seed must hand the tree to the deploy user (%q), got: %v", want, fake.calls)
+	if !fake.Has(want) {
+		t.Errorf("the seed must hand the tree to the deploy user (%q), got: %v", want, fake.Calls)
 	}
 }
 
@@ -585,9 +585,9 @@ func TestSandboxSeedRunsTheDBRewrite(t *testing.T) {
 	origin, _ := seedGitRepo(t)
 	root := t.TempDir()
 	fake := freshSandboxFake()
-	fake.answers["80/tcp"] = "127.0.0.1:32768\n"
-	fake.answers["cat app/etc/env.php"] = "<?php return array('db' => array('table_prefix' => 'mg_'));\n"
-	containers := deploy.NewDockerCLIForTest(fake.run)
+	fake.Answers["80/tcp"] = "127.0.0.1:32768\n"
+	fake.Answers["cat app/etc/env.php"] = "<?php return array('db' => array('table_prefix' => 'mg_'));\n"
+	containers := deploy.NewDockerCLIForTest(fake.Run)
 
 	var gotContent []byte
 	var gotBaseURL string
@@ -619,7 +619,7 @@ func TestSandboxSeedRunsTheDBRewrite(t *testing.T) {
 	}
 	// The import plus the one statement travel the same mysql shape.
 	imports := 0
-	for _, call := range fake.calls {
+	for _, call := range fake.Calls {
 		if strings.Contains(strings.Join(call, " "), "mysql -u magento magento") {
 			imports++
 		}
@@ -627,7 +627,7 @@ func TestSandboxSeedRunsTheDBRewrite(t *testing.T) {
 	if imports != 2 {
 		t.Errorf("mysql ran %d times, want the import plus the one statement", imports)
 	}
-	for _, call := range fake.calls {
+	for _, call := range fake.Calls {
 		for _, argument := range call {
 			if strings.Contains(argument, "s3cret-pw") {
 				t.Fatalf("the password travelled in argv: %v", call)
@@ -642,7 +642,7 @@ func TestSandboxSeedSkipsTheDBRewriteWithoutAWebPort(t *testing.T) {
 	origin, _ := seedGitRepo(t)
 	root := t.TempDir()
 	fake := freshSandboxFake()
-	containers := deploy.NewDockerCLIForTest(fake.run)
+	containers := deploy.NewDockerCLIForTest(fake.Run)
 
 	calls := 0
 	request := seedSandboxUpRequest(t, root, origin)
@@ -666,8 +666,8 @@ func TestSandboxSeedNamesAnEmptyDBRewrite(t *testing.T) {
 	origin, _ := seedGitRepo(t)
 	root := t.TempDir()
 	fake := freshSandboxFake()
-	fake.answers["80/tcp"] = "127.0.0.1:32768\n"
-	containers := deploy.NewDockerCLIForTest(fake.run)
+	fake.Answers["80/tcp"] = "127.0.0.1:32768\n"
+	containers := deploy.NewDockerCLIForTest(fake.Run)
 
 	var out bytes.Buffer
 	request := seedSandboxUpRequest(t, root, origin)
@@ -688,16 +688,16 @@ func TestSandboxSeedWaitsWithMariadbAdminWhenMysqladminIsAbsent(t *testing.T) {
 	origin, _ := seedGitRepo(t)
 	root := t.TempDir()
 	fake := freshSandboxFake()
-	delete(fake.answers, "mysqladmin ping")
-	fake.fail["mysqladmin ping"] = "exec: \"mysqladmin\": executable file not found in $PATH"
-	fake.answers["mariadb-admin ping"] = "mysqld is alive\n"
-	runtime := deploy.NewDockerCLIForTest(fake.run)
+	delete(fake.Answers, "mysqladmin ping")
+	fake.Fail["mysqladmin ping"] = "exec: \"mysqladmin\": executable file not found in $PATH"
+	fake.Answers["mariadb-admin ping"] = "mysqld is alive\n"
+	runtime := deploy.NewDockerCLIForTest(fake.Run)
 
 	if _, err := deploy.SandboxUp(context.Background(), runtime, deploy.LocalRunner{}, seedSandboxUpRequest(t, root, origin)); err != nil {
 		t.Fatalf("sandbox up must accept a database that only has mariadb-admin: %v", err)
 	}
-	if !fake.has("mariadb-admin ping") {
-		t.Errorf("the readiness probe must try mariadb-admin, got: %v", fake.calls)
+	if !fake.Has("mariadb-admin ping") {
+		t.Errorf("the readiness probe must try mariadb-admin, got: %v", fake.Calls)
 	}
 }
 
@@ -717,24 +717,24 @@ func clientOnlyRuntime(fake *fakeSandboxRuntime, installed ...string) deploy.San
 			if !has[name] {
 				return "", fmt.Errorf("%s: not found", name)
 			}
-			fake.mu.Lock()
-			fake.calls = append(fake.calls, args)
-			fake.envs = append(fake.envs, request.Env)
-			fake.mu.Unlock()
+			fake.Mu.Lock()
+			fake.Calls = append(fake.Calls, args)
+			fake.Envs = append(fake.Envs, request.Env)
+			fake.Mu.Unlock()
 			return "/usr/bin/" + name + "\n", nil
 		}
 		for _, arg := range args {
 			for _, tool := range known {
 				if arg == tool && !has[tool] {
-					fake.mu.Lock()
-					fake.calls = append(fake.calls, args)
-					fake.envs = append(fake.envs, request.Env)
-					fake.mu.Unlock()
+					fake.Mu.Lock()
+					fake.Calls = append(fake.Calls, args)
+					fake.Envs = append(fake.Envs, request.Env)
+					fake.Mu.Unlock()
 					return "", fmt.Errorf("exec: %q: executable file not found in $PATH", tool)
 				}
 			}
 		}
-		return fake.run(ctx, request)
+		return fake.Run(ctx, request)
 	})
 }
 
@@ -742,16 +742,16 @@ func TestSandboxSeedCompletesWithOnlyMariadbClients(t *testing.T) {
 	origin, _ := seedGitRepo(t)
 	root := t.TempDir()
 	fake := freshSandboxFake()
-	delete(fake.answers, "mysqladmin ping")
-	fake.answers["mariadb-admin ping"] = "mysqld is alive\n"
-	fake.answers["mariadb -N -e"] = "0\n"
+	delete(fake.Answers, "mysqladmin ping")
+	fake.Answers["mariadb-admin ping"] = "mysqld is alive\n"
+	fake.Answers["mariadb -N -e"] = "0\n"
 	runtime := clientOnlyRuntime(fake, "mariadb", "mariadb-dump", "mariadb-admin")
 
 	if _, err := deploy.SandboxUp(context.Background(), runtime, deploy.LocalRunner{}, seedSandboxUpRequest(t, root, origin)); err != nil {
 		t.Fatalf("sandbox up must seed with only mariadb clients: %v", err)
 	}
-	if !fake.has("mariadb -u magento magento") {
-		t.Errorf("the import must run through the mariadb client, got: %v", fake.calls)
+	if !fake.Has("mariadb -u magento magento") {
+		t.Errorf("the import must run through the mariadb client, got: %v", fake.Calls)
 	}
 }
 
@@ -759,14 +759,14 @@ func TestSandboxSeedStillWorksWithOnlyMysqlClients(t *testing.T) {
 	origin, _ := seedGitRepo(t)
 	root := t.TempDir()
 	fake := freshSandboxFake()
-	delete(fake.answers, "command -v mariadb-dump")
-	fake.bodies["mysqldump -u magento"] = []byte("SELECT 1;\n")
+	delete(fake.Answers, "command -v mariadb-dump")
+	fake.Bodies["mysqldump -u magento"] = []byte("SELECT 1;\n")
 	runtime := clientOnlyRuntime(fake, "mysql", "mysqldump", "mysqladmin")
 
 	if _, err := deploy.SandboxUp(context.Background(), runtime, deploy.LocalRunner{}, seedSandboxUpRequest(t, root, origin)); err != nil {
 		t.Fatalf("sandbox up must still seed with only mysql clients: %v", err)
 	}
-	if !fake.has("mysql -u magento magento") {
-		t.Errorf("the import must run through the mysql client, got: %v", fake.calls)
+	if !fake.Has("mysql -u magento magento") {
+		t.Errorf("the import must run through the mysql client, got: %v", fake.Calls)
 	}
 }
