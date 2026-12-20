@@ -150,7 +150,7 @@ test-integration-ci: build-test-binary build-test-budget
 
 test-frontend: font-check
 	@echo "Running frontend unit tests..."
-	node --test tests/frontend/*.test.mjs tests/frontend/preview/*.test.mjs
+	node --test desktop/frontend/tests/*.test.mjs desktop/frontend/tests/preview/*.test.mjs
 	pnpm --dir desktop/frontend install --frozen-lockfile
 	pnpm --dir desktop/frontend typecheck
 # Behaviour scenarios drive the real UI over raw CDP, so they need a Chrome
@@ -159,7 +159,7 @@ CHROME_BIN ?= $(shell command -v google-chrome || command -v chromium || command
 
 test-frontend-behaviour:
 	@test -x "$(CHROME_BIN)" || (echo "behaviour tests need Chrome; set CHROME_BIN (tried $$(command -v google-chrome), chromium, /opt/google/chrome/chrome)" && exit 1)
-	CHROME_BIN="$(CHROME_BIN)" node --test --test-concurrency=1 tests/frontend/behaviour/*.behaviour.test.mjs
+	CHROME_BIN="$(CHROME_BIN)" node --test --test-concurrency=1 desktop/frontend/tests/behaviour/*.behaviour.test.mjs
 
 lint-install: ## Install golangci-lint if missing
 	@if ! command -v $(GOLANGCI_LINT_BIN) >/dev/null 2>&1 || ! $(GOLANGCI_LINT_BIN) version | grep -q $(GOLANGCI_LINT_VERSION); then \

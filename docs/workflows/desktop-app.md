@@ -720,7 +720,7 @@ make test-frontend-behaviour                                     # finds google-
 make test-frontend-behaviour CHROME_BIN=/opt/google/chrome/chrome
 ```
 
-The scenarios live in `tests/frontend/behaviour/*.behaviour.test.mjs` and CI
+The scenarios live in `desktop/frontend/tests/behaviour/*.behaviour.test.mjs` and CI
 runs them after `make test-frontend`.
 
 React islands mount through `mountIsland(containerId, element)` from

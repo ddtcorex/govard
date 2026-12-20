@@ -38,7 +38,7 @@ func TestDesktopFrontendUsesBridgeOnly(t *testing.T) {
 		rel = filepath.ToSlash(rel)
 		if d.IsDir() {
 			switch rel {
-			case "node_modules", "dist", "wailsjs", "bindings":
+			case "node_modules", "dist", "wailsjs", "bindings", "tests":
 				return filepath.SkipDir
 			}
 			return nil

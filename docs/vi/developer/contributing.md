@@ -79,7 +79,7 @@ internal/updater/            Logic thông báo và kiểm tra cập nhật phiê
 internal/ui/                 Các helper kết xuất terminal
 tests/                       Các unit/contract tests
 tests/integration/           Các bộ tích hợp kiểm thử framework (nặng hơn)
-tests/frontend/              Bộ kiểm thử Node cho frontend desktop
+desktop/frontend/tests/      Bộ kiểm thử Node cho frontend desktop
 install.sh                   Script cài đặt hợp nhất
 scripts/                     Script hỗ trợ build (macOS pkg, v.v.)
 .goreleaser.yml              Cấu hình phát hành release artifact
@@ -172,7 +172,7 @@ http://localhost:34115
 | `tests/` | Package `tests` — chứa hầu hết các kiểm thử đơn vị (unit tests) |
 | `tests/fixtures/` | Các file fixture dùng chung cho kiểm thử |
 | `tests/integration/` | Các dự án kiểm thử tích hợp thực tế theo từng framework |
-| `tests/frontend/` | Bộ kiểm thử Node test runner |
+| `desktop/frontend/tests/` | Bộ kiểm thử Node test runner |
 
 ### Các quy tắc vệ sinh mã kiểm thử (Test Hygiene Rules)
 

@@ -54,8 +54,8 @@ func TestDesktopDocsNoLongerMentionYarn(t *testing.T) {
 // recurse: without the second glob they never run in CI and rot silently.
 func TestMakeTestFrontendRunsPreviewTests(t *testing.T) {
 	target := testutil.ReadRepoFile(t, "Makefile")
-	if !strings.Contains(target, "node --test tests/frontend/*.test.mjs tests/frontend/preview/*.test.mjs") {
-		t.Error("make test-frontend must glob tests/frontend/preview/*.test.mjs too")
+	if !strings.Contains(target, "node --test desktop/frontend/tests/*.test.mjs desktop/frontend/tests/preview/*.test.mjs") {
+		t.Error("make test-frontend must glob desktop/frontend/tests/preview/*.test.mjs too")
 	}
 }
 

@@ -718,7 +718,7 @@ make test-frontend-behaviour                                     # tự tìm goo
 make test-frontend-behaviour CHROME_BIN=/opt/google/chrome/chrome
 ```
 
-Các kịch bản nằm trong `tests/frontend/behaviour/*.behaviour.test.mjs` và CI
+Các kịch bản nằm trong `desktop/frontend/tests/behaviour/*.behaviour.test.mjs` và CI
 chạy chúng sau `make test-frontend`.
 
 Các React island được mount qua `mountIsland(containerId, element)` trong

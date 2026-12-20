@@ -80,7 +80,7 @@ internal/updater/            Update-check notification logic
 internal/ui/                 Terminal rendering helpers
 tests/                       Unit/contract tests
 tests/integration/           Integration tests (tagged and heavier)
-tests/frontend/              Node test runner suite for frontend
+desktop/frontend/tests/      Node test runner suite for frontend
 install.sh                   Unified installer
 scripts/                     Build helpers (macOS pkg, etc.)
 .goreleaser.yml              Release artifact config
@@ -173,7 +173,7 @@ This loads the real backend bridge with live project data.
 | `tests/` | Package `tests` — most unit tests |
 | `tests/fixtures/` | Shared fixture files |
 | `tests/integration/` | Integration test projects per framework |
-| `tests/frontend/` | Node test runner suite |
+| `desktop/frontend/tests/` | Node test runner suite |
 
 ### Test Hygiene Rules
 
