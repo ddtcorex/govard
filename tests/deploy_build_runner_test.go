@@ -222,6 +222,7 @@ func TestDeployBuildStaysRequirementFreeWithTheHostAsTheDefault(t *testing.T) {
 // checkout from the working directory.
 func containerBuildProject(t *testing.T, frontendDirs string) (string, string) {
 	t.Helper()
+	hermeticPHP(t)
 	root := filepath.Join(t.TempDir(), "project")
 	settings := ""
 	if frontendDirs != "" {

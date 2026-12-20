@@ -16,6 +16,10 @@ import (
 // a bare mirror, so the tests need one.
 func seedBuildRepo(t *testing.T) (string, string) {
 	t.Helper()
+	// BuildArtifactDir probes the local PHP for a Composer project. The host
+	// php can be a container shim, so an unstubbed probe pays a container
+	// start and can blow the unit test budget under load.
+	hermeticPHP(t)
 	work := filepath.Join(t.TempDir(), "work")
 	if err := os.MkdirAll(work, 0o755); err != nil {
 		t.Fatalf("mkdir work: %v", err)
