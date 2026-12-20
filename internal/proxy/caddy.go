@@ -1186,12 +1186,3 @@ func SetInitCaddyCommandRunnerForTest(fn func(container string, initJSON string)
 		initCaddyCommandRunner = previous
 	}
 }
-
-// SetCaddyExecRunnerForTest replaces the Caddy Admin API command seam.
-func SetCaddyExecRunnerForTest(fn func(container string, args ...string) ([]byte, error)) func() {
-	previous := caddyExecRunner
-	if fn != nil {
-		caddyExecRunner = fn
-	}
-	return func() { caddyExecRunner = previous }
-}

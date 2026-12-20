@@ -129,7 +129,7 @@ test-unit: build-test-budget
 
 test-coverage:
 	@echo "Running unit tests with coverage..."
-	go test ./tests -coverprofile=coverage.out -covermode=atomic -coverpkg=$(COVER_PACKAGES)
+	go test $(UNIT_PACKAGES) -coverprofile=coverage.out -covermode=atomic -coverpkg=$(COVER_PACKAGES)
 	go tool cover -func=coverage.out
 	@echo "Coverage profile written to coverage.out"
 
