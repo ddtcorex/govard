@@ -142,7 +142,7 @@ make test-integration-ci # Chạy các tích hợp kiểm thử song song (hành
 
 ```bash
 go test $(go list ./... | grep -v '^govard/tests/integration') -v
-go test -tags integration ./tests/integration/... -v -timeout 30m
+go test -p 1 -tags integration ./tests/integration/... -v -timeout 30m
 ```
 
 ---

@@ -43,23 +43,23 @@ make test-integration
 go test $(go list ./... | grep -v '^govard/tests/integration') -v -short
 
 # Integration-only (explicit tag required)
-go test -tags integration ./tests/integration/... -v -timeout 30m
+go test -p 1 -tags integration ./tests/integration/... -v -timeout 30m
 ```
 
 ### Run specific test categories
 
 ```bash
 # Framework detection tests
-go test -tags integration ./tests/integration/... -v -run TestFramework
+go test -p 1 -tags integration ./tests/integration/... -v -run TestFramework
 
 # CLI tests
-go test -tags integration ./tests/integration/... -v -run TestCLI
+go test -p 1 -tags integration ./tests/integration/... -v -run TestCLI
 
 # Blueprint tests
-go test -tags integration ./tests/integration/... -v -run TestRender
+go test -p 1 -tags integration ./tests/integration/... -v -run TestRender
 
 # Docker tests
-go test -tags integration ./tests/integration/... -v -run TestDocker
+go test -p 1 -tags integration ./tests/integration/... -v -run TestDocker
 ```
 
 ## Test Environment
