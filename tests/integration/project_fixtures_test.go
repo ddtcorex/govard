@@ -7,10 +7,12 @@ import (
 	"os"
 	"path/filepath"
 	"testing"
+
+	"govard/tests/integration/harness"
 )
 
 func TestProjectFixtureExists(t *testing.T) {
-	env := NewTestEnvironment(t)
+	env := harness.NewTestEnvironment(t)
 
 	required := []string{
 		"tests/integration/projects/magento2/options-local/.govard.yml",

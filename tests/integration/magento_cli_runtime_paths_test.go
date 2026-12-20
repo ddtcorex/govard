@@ -10,10 +10,12 @@ import (
 	"testing"
 
 	"govard/internal/engine"
+
+	"govard/tests/integration/harness"
 )
 
 func TestInitPreservesRemotesAndHooks(t *testing.T) {
-	env := NewTestEnvironment(t)
+	env := harness.NewTestEnvironment(t)
 	projectDir := env.CreateProjectFromFixture(t, "magento2/options-local", "init-merge-m2")
 
 	configPath := filepath.Join(projectDir, ".govard.yml")
@@ -63,7 +65,7 @@ hooks:
 }
 
 func TestStatusFailsFastWhenDockerDaemonUnreachable(t *testing.T) {
-	env := NewTestEnvironment(t)
+	env := harness.NewTestEnvironment(t)
 	projectDir := env.CreateProjectFromFixture(t, "magento2/options-local", "status-m2")
 
 	result := env.RunGovardWithEnv(
@@ -84,7 +86,7 @@ func TestStatusFailsFastWhenDockerDaemonUnreachable(t *testing.T) {
 }
 
 func TestShellFallsBackToShWhenBashFails(t *testing.T) {
-	env := NewTestEnvironment(t)
+	env := harness.NewTestEnvironment(t)
 	projectDir := env.CreateProjectFromFixture(t, "magento2/options-local", "shell-fallback-m2")
 	shim := env.SetupRuntimeShims(t, map[string]int{"docker": 127, "ssh": 0, "rsync": 0})
 
@@ -102,7 +104,7 @@ func TestShellFallsBackToShWhenBashFails(t *testing.T) {
 }
 
 func TestLogsCommandPaths(t *testing.T) {
-	env := NewTestEnvironment(t)
+	env := harness.NewTestEnvironment(t)
 
 	t.Run("DefaultLogsUsesDockerCompose", func(t *testing.T) {
 		projectDir := env.CreateProjectFromFixture(t, "magento2/options-local", "logs-default-m2")
@@ -131,7 +133,7 @@ func TestLogsCommandPaths(t *testing.T) {
 }
 
 func TestFrameworkCommandRuntimeForMagentoProject(t *testing.T) {
-	env := NewTestEnvironment(t)
+	env := harness.NewTestEnvironment(t)
 
 	t.Run("MagentoCommandUsesPhpContainer", func(t *testing.T) {
 		projectDir := env.CreateProjectFromFixture(t, "magento2/options-local", "framework-magento-m2")
@@ -174,7 +176,7 @@ func TestFrameworkCommandRuntimeForMagentoProject(t *testing.T) {
 	})
 }
 
-func installShellShim(t *testing.T, shims *RuntimeShims) {
+func installShellShim(t *testing.T, shims *harness.RuntimeShims) {
 	t.Helper()
 	script := `#!/bin/sh
 set -eu

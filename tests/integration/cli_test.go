@@ -8,10 +8,12 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+
+	"govard/tests/integration/harness"
 )
 
 func TestCLIBinaryExists(t *testing.T) {
-	env := NewTestEnvironment(t)
+	env := harness.NewTestEnvironment(t)
 
 	if _, err := os.Stat(env.BinaryPath); os.IsNotExist(err) {
 		t.Fatal("Govard binary not found")
@@ -19,10 +21,10 @@ func TestCLIBinaryExists(t *testing.T) {
 }
 
 func TestCLIInitCommand(t *testing.T) {
-	env := NewTestEnvironment(t)
+	env := harness.NewTestEnvironment(t)
 
 	files := map[string]string{
-		"composer.json": MustMarshalJSON(t, map[string]interface{}{
+		"composer.json": harness.MustMarshalJSON(t, map[string]interface{}{
 			"require": map[string]string{
 				"magento/product-community-edition": "2.4.7",
 			},
@@ -41,15 +43,15 @@ func TestCLIInitCommand(t *testing.T) {
 }
 
 func TestCLIStatusCommand(t *testing.T) {
-	env := NewTestEnvironment(t)
+	env := harness.NewTestEnvironment(t)
 
 	files := map[string]string{
-		"composer.json": MustMarshalJSON(t, map[string]interface{}{
+		"composer.json": harness.MustMarshalJSON(t, map[string]interface{}{
 			"require": map[string]string{
 				"magento/product-community-edition": "2.4.7",
 			},
 		}),
-		".govard.yml": MustMarshalYAML(t, map[string]interface{}{
+		".govard.yml": harness.MustMarshalYAML(t, map[string]interface{}{
 			"project_name": "status-test",
 			"framework":    "magento2",
 			"domain":       "status-test.test",
@@ -73,7 +75,7 @@ func TestCLIStatusCommand(t *testing.T) {
 }
 
 func TestCLIDoctorCommand(t *testing.T) {
-	env := NewTestEnvironment(t)
+	env := harness.NewTestEnvironment(t)
 
 	projectDir := env.CreateTestProject(t, "doctor-cmd-test", map[string]string{})
 
@@ -85,7 +87,7 @@ func TestCLIDoctorCommand(t *testing.T) {
 }
 
 func TestCLISvcCommand(t *testing.T) {
-	env := NewTestEnvironment(t)
+	env := harness.NewTestEnvironment(t)
 
 	projectDir := env.CreateTestProject(t, "svc-cmd-test", map[string]string{})
 
@@ -96,15 +98,15 @@ func TestCLISvcCommand(t *testing.T) {
 }
 
 func TestCLIDebugCommand(t *testing.T) {
-	env := NewTestEnvironment(t)
+	env := harness.NewTestEnvironment(t)
 
 	files := map[string]string{
-		"composer.json": MustMarshalJSON(t, map[string]interface{}{
+		"composer.json": harness.MustMarshalJSON(t, map[string]interface{}{
 			"require": map[string]string{
 				"magento/product-community-edition": "2.4.7",
 			},
 		}),
-		".govard.yml": MustMarshalYAML(t, map[string]interface{}{
+		".govard.yml": harness.MustMarshalYAML(t, map[string]interface{}{
 			"project_name": "debug-cmd-test",
 			"framework":    "magento2",
 			"domain":       "debug-cmd-test.test",
@@ -128,15 +130,15 @@ func TestCLIDebugCommand(t *testing.T) {
 }
 
 func TestCLILogsCommand(t *testing.T) {
-	env := NewTestEnvironment(t)
+	env := harness.NewTestEnvironment(t)
 
 	files := map[string]string{
-		"composer.json": MustMarshalJSON(t, map[string]interface{}{
+		"composer.json": harness.MustMarshalJSON(t, map[string]interface{}{
 			"require": map[string]string{
 				"magento/product-community-edition": "2.4.7",
 			},
 		}),
-		".govard.yml": MustMarshalYAML(t, map[string]interface{}{
+		".govard.yml": harness.MustMarshalYAML(t, map[string]interface{}{
 			"project_name": "logs-cmd-test",
 			"framework":    "magento2",
 			"domain":       "logs-cmd-test.test",
@@ -160,15 +162,15 @@ func TestCLILogsCommand(t *testing.T) {
 }
 
 func TestCLIShellCommand(t *testing.T) {
-	env := NewTestEnvironment(t)
+	env := harness.NewTestEnvironment(t)
 
 	files := map[string]string{
-		"composer.json": MustMarshalJSON(t, map[string]interface{}{
+		"composer.json": harness.MustMarshalJSON(t, map[string]interface{}{
 			"require": map[string]string{
 				"magento/product-community-edition": "2.4.7",
 			},
 		}),
-		".govard.yml": MustMarshalYAML(t, map[string]interface{}{
+		".govard.yml": harness.MustMarshalYAML(t, map[string]interface{}{
 			"project_name": "shell-cmd-test",
 			"framework":    "magento2",
 			"domain":       "shell-cmd-test.test",
@@ -192,15 +194,15 @@ func TestCLIShellCommand(t *testing.T) {
 }
 
 func TestCLIDbCommand(t *testing.T) {
-	env := NewTestEnvironment(t)
+	env := harness.NewTestEnvironment(t)
 
 	files := map[string]string{
-		"composer.json": MustMarshalJSON(t, map[string]interface{}{
+		"composer.json": harness.MustMarshalJSON(t, map[string]interface{}{
 			"require": map[string]string{
 				"magento/product-community-edition": "2.4.7",
 			},
 		}),
-		".govard.yml": MustMarshalYAML(t, map[string]interface{}{
+		".govard.yml": harness.MustMarshalYAML(t, map[string]interface{}{
 			"project_name": "db-cmd-test",
 			"framework":    "magento2",
 			"domain":       "db-cmd-test.test",
@@ -224,15 +226,15 @@ func TestCLIDbCommand(t *testing.T) {
 }
 
 func TestCLIRedisCommand(t *testing.T) {
-	env := NewTestEnvironment(t)
+	env := harness.NewTestEnvironment(t)
 
 	files := map[string]string{
-		"composer.json": MustMarshalJSON(t, map[string]interface{}{
+		"composer.json": harness.MustMarshalJSON(t, map[string]interface{}{
 			"require": map[string]string{
 				"magento/product-community-edition": "2.4.7",
 			},
 		}),
-		".govard.yml": MustMarshalYAML(t, map[string]interface{}{
+		".govard.yml": harness.MustMarshalYAML(t, map[string]interface{}{
 			"project_name": "redis-cmd-test",
 			"framework":    "magento2",
 			"domain":       "redis-cmd-test.test",
@@ -256,7 +258,7 @@ func TestCLIRedisCommand(t *testing.T) {
 }
 
 func TestCLITrustCommand(t *testing.T) {
-	env := NewTestEnvironment(t)
+	env := harness.NewTestEnvironment(t)
 
 	projectDir := env.CreateTestProject(t, "trust-cmd-test", map[string]string{})
 
@@ -265,15 +267,15 @@ func TestCLITrustCommand(t *testing.T) {
 }
 
 func TestCLIConfigureCommand(t *testing.T) {
-	env := NewTestEnvironment(t)
+	env := harness.NewTestEnvironment(t)
 
 	files := map[string]string{
-		"composer.json": MustMarshalJSON(t, map[string]interface{}{
+		"composer.json": harness.MustMarshalJSON(t, map[string]interface{}{
 			"require": map[string]string{
 				"magento/product-community-edition": "2.4.7",
 			},
 		}),
-		".govard.yml": MustMarshalYAML(t, map[string]interface{}{
+		".govard.yml": harness.MustMarshalYAML(t, map[string]interface{}{
 			"project_name": "configure-cmd-test",
 			"framework":    "magento2",
 			"domain":       "configure-cmd-test.test",
@@ -297,15 +299,15 @@ func TestCLIConfigureCommand(t *testing.T) {
 }
 
 func TestCLIStopCommand(t *testing.T) {
-	env := NewTestEnvironment(t)
+	env := harness.NewTestEnvironment(t)
 
 	files := map[string]string{
-		"composer.json": MustMarshalJSON(t, map[string]interface{}{
+		"composer.json": harness.MustMarshalJSON(t, map[string]interface{}{
 			"require": map[string]string{
 				"magento/product-community-edition": "2.4.7",
 			},
 		}),
-		".govard.yml": MustMarshalYAML(t, map[string]interface{}{
+		".govard.yml": harness.MustMarshalYAML(t, map[string]interface{}{
 			"project_name": "stop-cmd-test",
 			"framework":    "magento2",
 			"domain":       "stop-cmd-test.test",
@@ -329,7 +331,7 @@ func TestCLIStopCommand(t *testing.T) {
 }
 
 func TestCLISelfUpdateCommand(t *testing.T) {
-	env := NewTestEnvironment(t)
+	env := harness.NewTestEnvironment(t)
 
 	projectDir := env.CreateTestProject(t, "self-update-cmd-test", map[string]string{})
 
@@ -338,7 +340,7 @@ func TestCLISelfUpdateCommand(t *testing.T) {
 }
 
 func TestCLIVersionFlag(t *testing.T) {
-	env := NewTestEnvironment(t)
+	env := harness.NewTestEnvironment(t)
 
 	projectDir := env.CreateTestProject(t, "version-flag-test", map[string]string{})
 
@@ -363,7 +365,7 @@ func TestCLIVersionFlag(t *testing.T) {
 }
 
 func TestCLIHelpFlag(t *testing.T) {
-	env := NewTestEnvironment(t)
+	env := harness.NewTestEnvironment(t)
 
 	projectDir := env.CreateTestProject(t, "help-flag-test", map[string]string{})
 
@@ -387,15 +389,15 @@ func TestCLIHelpFlag(t *testing.T) {
 }
 
 func TestCLIShortcutsHelp(t *testing.T) {
-	env := NewTestEnvironment(t)
+	env := harness.NewTestEnvironment(t)
 
 	files := map[string]string{
-		"composer.json": MustMarshalJSON(t, map[string]interface{}{
+		"composer.json": harness.MustMarshalJSON(t, map[string]interface{}{
 			"require": map[string]string{
 				"magento/product-community-edition": "2.4.7",
 			},
 		}),
-		".govard.yml": MustMarshalYAML(t, map[string]interface{}{
+		".govard.yml": harness.MustMarshalYAML(t, map[string]interface{}{
 			"project_name": "shortcuts-test",
 			"framework":    "magento2",
 			"domain":       "shortcuts-test.test",
@@ -422,16 +424,16 @@ func TestCLIShortcutsHelp(t *testing.T) {
 }
 
 func TestCLIWebRootCorrection(t *testing.T) {
-	env := NewTestEnvironment(t)
+	env := harness.NewTestEnvironment(t)
 
 	files := map[string]string{
-		"composer.json": MustMarshalJSON(t, map[string]interface{}{
+		"composer.json": harness.MustMarshalJSON(t, map[string]interface{}{
 			"require": map[string]string{
 				"symfony/framework-bundle": "7.0.0",
 			},
 		}),
 		"public/index.php": "<?php echo 'hello';",
-		".govard.yml": MustMarshalYAML(t, map[string]interface{}{
+		".govard.yml": harness.MustMarshalYAML(t, map[string]interface{}{
 			"project_name": "webroot-test",
 			"framework":    "symfony",
 			"domain":       "webroot-test.test",

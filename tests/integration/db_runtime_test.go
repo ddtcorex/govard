@@ -7,10 +7,12 @@ import (
 	"os"
 	"path/filepath"
 	"testing"
+
+	"govard/tests/integration/harness"
 )
 
 func TestDBCommandValidationAndRuntime(t *testing.T) {
-	env := NewTestEnvironment(t)
+	env := harness.NewTestEnvironment(t)
 
 	t.Run("ConnectRejectsStreamDB", func(t *testing.T) {
 		projectDir := env.CreateProjectFromFixture(t, "magento2/options-local", "db-validate-connect")

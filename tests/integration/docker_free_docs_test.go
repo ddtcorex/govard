@@ -11,6 +11,8 @@ import (
 	"sort"
 	"strings"
 	"testing"
+
+	"govard/tests/integration/harness"
 )
 
 // dockerFreeDocsPage is the reference page listing every command that runs
@@ -33,7 +35,7 @@ var dockerFreeDocsRow = regexp.MustCompile("^\\| `(govard [^`]+)` \\| `([^`]+)` 
 // `help` and the `completion` shells lazily, only once the root command runs —
 // exactly the commands a hand-maintained list is most likely to drop.
 func TestDockerFreeDocsListMatchesCapabilities(t *testing.T) {
-	env := NewTestEnvironment(t)
+	env := harness.NewTestEnvironment(t)
 
 	result := env.RunGovard(t, env.ProjectRoot, "capabilities", "--json")
 	if result.ExitCode != 0 {
@@ -140,7 +142,7 @@ func parseDockerFreeDocsPage(t *testing.T, projectRoot, page string) map[string]
 // docs page goes missing in this site: no sidebar entry, and no link from the
 // pages a reader starts at.
 func TestDockerFreeDocsPageIsNavigable(t *testing.T) {
-	env := NewTestEnvironment(t)
+	env := harness.NewTestEnvironment(t)
 
 	sidebar, err := os.ReadFile(filepath.Join(env.ProjectRoot, "docs", ".vitepress", "config.ts"))
 	if err != nil {

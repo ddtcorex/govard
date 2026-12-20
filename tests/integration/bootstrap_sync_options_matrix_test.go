@@ -10,10 +10,12 @@ import (
 	"testing"
 
 	"govard/internal/engine"
+
+	"govard/tests/integration/harness"
 )
 
 func TestBootstrapOptionsMatrixWithSimulatedEnvironments(t *testing.T) {
-	env := NewTestEnvironment(t)
+	env := harness.NewTestEnvironment(t)
 
 	t.Run("CloneCodeOnlyOption", func(t *testing.T) {
 		projectDir := env.CreateProjectFromFixture(t, "magento2/options-local", "bootstrap-options-code-only")
@@ -201,7 +203,7 @@ func TestBootstrapOptionsMatrixWithSimulatedEnvironments(t *testing.T) {
 }
 
 func TestSyncOptionsMatrixWithSimulatedEnvironments(t *testing.T) {
-	env := NewTestEnvironment(t)
+	env := harness.NewTestEnvironment(t)
 
 	t.Run("PlanDefaultsToStagingLocalAndFileScope", func(t *testing.T) {
 		projectDir := env.CreateProjectFromFixture(t, "magento2/options-local", "sync-options-default-plan")

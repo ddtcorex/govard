@@ -7,10 +7,12 @@ import (
 	"strings"
 	"testing"
 	"time"
+
+	"govard/tests/integration/harness"
 )
 
 func TestOpenCommandGuidanceTargets(t *testing.T) {
-	env := NewTestEnvironment(t)
+	env := harness.NewTestEnvironment(t)
 	projectDir := env.CreateProjectFromFixture(t, "magento2/options-local", "open-m2")
 	shim := env.SetupRuntimeShims(t, map[string]int{"docker": 0, "ssh": 0, "rsync": 0})
 
@@ -28,11 +30,11 @@ func TestOpenCommandGuidanceTargets(t *testing.T) {
 }
 
 func TestOpenAndShortcutBrowserCommands(t *testing.T) {
-	env := NewTestEnvironment(t)
+	env := harness.NewTestEnvironment(t)
 	projectDir := env.CreateProjectFromFixture(t, "magento2/options-local", "open-shortcuts-m2")
 	shim := env.SetupRuntimeShims(t, map[string]int{"docker": 0, "ssh": 0, "rsync": 0})
-	browserCommand := browserOpenCommandNameForTest(t)
-	installRuntimeCommandShim(t, shim, browserCommand, 0)
+	browserCommand := harness.BrowserOpenCommandName(t)
+	harness.InstallRuntimeCommandShim(t, shim, browserCommand, 0)
 
 	commands := [][]string{
 		{"open", "admin"},
@@ -48,7 +50,7 @@ func TestOpenAndShortcutBrowserCommands(t *testing.T) {
 		result.AssertSuccess(t)
 	}
 
-	ok := WaitForCondition(t, 2*time.Second, 20*time.Millisecond, func() bool {
+	ok := harness.WaitForCondition(t, 2*time.Second, 20*time.Millisecond, func() bool {
 		logs := shim.ReadLog(t)
 		return strings.Count(logs, browserCommand+"|") >= len(commands)
 	})
@@ -70,11 +72,11 @@ func TestOpenAndShortcutBrowserCommands(t *testing.T) {
 }
 
 func TestOpenDBEnvironmentSelection(t *testing.T) {
-	env := NewTestEnvironment(t)
+	env := harness.NewTestEnvironment(t)
 	projectDir := env.CreateProjectFromFixture(t, "magento2/options-local", "open-db-env-selection-m2")
 	shim := env.SetupRuntimeShims(t, map[string]int{"docker": 0, "ssh": 0, "rsync": 0})
-	browserCommand := browserOpenCommandNameForTest(t)
-	installRuntimeCommandShim(t, shim, browserCommand, 0)
+	browserCommand := harness.BrowserOpenCommandName(t)
+	harness.InstallRuntimeCommandShim(t, shim, browserCommand, 0)
 
 	localResult := env.RunGovardWithEnv(t, projectDir, shim.Env(), "open", "db", "-e", "local")
 	localResult.AssertSuccess(t)
@@ -109,11 +111,11 @@ func TestOpenDBEnvironmentSelection(t *testing.T) {
 }
 
 func TestOpenTargetsRemoteEnvironment(t *testing.T) {
-	env := NewTestEnvironment(t)
+	env := harness.NewTestEnvironment(t)
 	projectDir := env.CreateProjectFromFixture(t, "magento2/options-local", "open-remote-targets-m2")
 	shim := env.SetupRuntimeShims(t, map[string]int{"docker": 0, "ssh": 0, "rsync": 0})
-	browserCommand := browserOpenCommandNameForTest(t)
-	installRuntimeCommandShim(t, shim, browserCommand, 0)
+	browserCommand := harness.BrowserOpenCommandName(t)
+	harness.InstallRuntimeCommandShim(t, shim, browserCommand, 0)
 
 	adminResult := env.RunGovardWithEnv(t, projectDir, shim.Env(), "open", "admin", "-e", "dev")
 	adminResult.AssertSuccess(t)

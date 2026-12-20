@@ -22,6 +22,8 @@ import (
 	"govard/internal/audit"
 	"govard/internal/frameworks"
 	"govard/internal/frameworks/types"
+
+	"govard/tests/integration/harness"
 )
 
 // auditGlintGateEnv gates every test in this file. The Govard-owned Magento
@@ -53,7 +55,7 @@ func requireAuditGlintLive(t *testing.T) {
 // home so no run touches the real ~/.govard caches or persisted sessions, and a
 // private copy of the fixture so no run can mutate the checked-in tree.
 type auditGlintEnvironment struct {
-	env        *TestEnvironment
+	env        *harness.TestEnvironment
 	home       string
 	fixture    string
 	project    string
@@ -68,7 +70,7 @@ func newAuditGlintEnvironment(t *testing.T) *auditGlintEnvironment {
 	home := t.TempDir()
 	t.Setenv("GOVARD_HOME_DIR", home)
 
-	env := NewTestEnvironment(t)
+	env := harness.NewTestEnvironment(t)
 	fixture := env.CreateProjectFromFixture(t, auditGlintFixture, "audit-module")
 	return &auditGlintEnvironment{
 		env:        env,
@@ -99,7 +101,7 @@ func (scenario *auditGlintEnvironment) pinProjectPHP(t *testing.T, version strin
 // published, so assertions read the same bytes a later `govard audit result`
 // would rather than a summary rebuilt by the test.
 type auditGlintOutcome struct {
-	command *CommandResult
+	command *harness.CommandResult
 	result  audit.RunResult
 	report  audit.LintReport
 }
@@ -197,8 +199,8 @@ func TestAuditGlintProjectPHP74(t *testing.T) {
 	if !outcome.report.MatrixComplete {
 		t.Error("a project target analyzing its active PHP version must report a complete matrix")
 	}
-	if outcome.report.TargetPath != canonicalPathForTest(t, scenario.project) {
-		t.Errorf("lint report target path is %q, want the canonical project root %q", outcome.report.TargetPath, canonicalPathForTest(t, scenario.project))
+	if outcome.report.TargetPath != harness.CanonicalPath(t, scenario.project) {
+		t.Errorf("lint report target path is %q, want the canonical project root %q", outcome.report.TargetPath, harness.CanonicalPath(t, scenario.project))
 	}
 }
 
@@ -212,8 +214,8 @@ func TestAuditGlintModuleInProjectPHP85(t *testing.T) {
 	outcome := scenario.runAuditGlint(t, scenario.module)
 
 	assertLintMatrix(t, outcome.report, types.AuditTargetModule, []string{"8.5"}, "cold")
-	if outcome.report.TargetPath != canonicalPathForTest(t, scenario.module) {
-		t.Errorf("lint report target path is %q, want the module root %q", outcome.report.TargetPath, canonicalPathForTest(t, scenario.module))
+	if outcome.report.TargetPath != harness.CanonicalPath(t, scenario.module) {
+		t.Errorf("lint report target path is %q, want the module root %q", outcome.report.TargetPath, harness.CanonicalPath(t, scenario.module))
 	}
 }
 

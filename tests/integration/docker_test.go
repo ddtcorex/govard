@@ -8,6 +8,8 @@ import (
 	"testing"
 
 	"govard/internal/engine"
+
+	"govard/tests/integration/harness"
 )
 
 func TestDockerStatusCheck(t *testing.T) {
@@ -61,13 +63,13 @@ func TestContainerHelpers(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			exists := ContainerExists(tt.containerName)
+			exists := harness.ContainerExists(tt.containerName)
 
 			if exists != tt.expectExists {
 				t.Errorf("Expected container exists=%v, got %v", tt.expectExists, exists)
 			}
 
-			running := ContainerRunning(tt.containerName)
+			running := harness.ContainerRunning(tt.containerName)
 			if running {
 				t.Error("Non-existent container should not be running")
 			}
@@ -90,7 +92,7 @@ func TestNetworkHelpers(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			exists := NetworkExists(tt.networkName)
+			exists := harness.NetworkExists(tt.networkName)
 
 			if exists != tt.expectExists {
 				t.Errorf("Expected network exists=%v, got %v", tt.expectExists, exists)

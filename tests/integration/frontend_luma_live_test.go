@@ -24,10 +24,12 @@ import (
 	"govard/internal/proxy"
 
 	"github.com/gorilla/websocket"
+
+	"govard/tests/integration/harness"
 )
 
 func TestFrontendLumaLiveEndpointAndHTMLInjection(t *testing.T) {
-	SkipIfNoDocker(t)
+	harness.SkipIfNoDocker(t)
 	if _, err := exec.LookPath("node"); err != nil {
 		t.Skip("node is required for the Luma injection integration test")
 	}

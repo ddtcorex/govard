@@ -10,6 +10,8 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+
+	"govard/tests/integration/harness"
 )
 
 // TestDeployRecoveryWorkflow drives the commands an operator reaches for after a
@@ -20,7 +22,7 @@ import (
 // the second revision is never re-uploaded by the rollback, and the code that
 // goes live after rolling back is the code from the first release directory.
 func TestDeployRecoveryWorkflow(t *testing.T) {
-	env := NewTestEnvironment(t)
+	env := harness.NewTestEnvironment(t)
 	projectDir := env.CreateProjectFromFixture(t, "deploy/code-only", "deploy-recovery")
 
 	origin, revisions := seedDeployRevisions(t, 2)
@@ -70,7 +72,7 @@ func TestDeployRecoveryWorkflow(t *testing.T) {
 // TestDeployStatusCoversEveryRemoteWhenNoneIsNamed pins the no-argument form: it
 // reports a row per configured remote instead of refusing to guess.
 func TestDeployStatusCoversEveryRemoteWhenNoneIsNamed(t *testing.T) {
-	env := NewTestEnvironment(t)
+	env := harness.NewTestEnvironment(t)
 	projectDir := env.CreateProjectFromFixture(t, "deploy/code-only", "deploy-status-all")
 
 	origin, revisions := seedDeployRevisions(t, 1)
@@ -89,7 +91,7 @@ func TestDeployStatusCoversEveryRemoteWhenNoneIsNamed(t *testing.T) {
 // TestDeployFromAnUnknownTaskIsAUsageError pins the refusal: --from that names
 // nothing must not quietly run the whole pipeline.
 func TestDeployFromAnUnknownTaskIsAUsageError(t *testing.T) {
-	env := NewTestEnvironment(t)
+	env := harness.NewTestEnvironment(t)
 	projectDir := env.CreateProjectFromFixture(t, "deploy/code-only", "deploy-bad-from")
 
 	origin, revisions := seedDeployRevisions(t, 1)
@@ -178,7 +180,7 @@ func seedDeployRevisions(t *testing.T, count int) (string, []string) {
 // command layer: the plan for a framework with a recipe lists its commands, and
 // the plan for a framework without one says so instead of inventing steps.
 func TestDeployPlanShowsTheFrameworkRecipe(t *testing.T) {
-	env := NewTestEnvironment(t)
+	env := harness.NewTestEnvironment(t)
 
 	t.Run("a framework with a recipe", func(t *testing.T) {
 		projectDir := env.CreateProjectFromFixture(t, "magento2/options-local", "deploy-plan-magento2")

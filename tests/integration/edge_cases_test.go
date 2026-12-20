@@ -10,12 +10,14 @@ import (
 	"testing"
 
 	"govard/internal/engine"
+
+	"govard/tests/integration/harness"
 )
 
 func TestEdgeCaseProjectNameWithUnderscores(t *testing.T) {
 	projectDir := t.TempDir()
 
-	CopyBlueprints(t, filepath.Join(projectDir, "blueprints"))
+	harness.CopyBlueprints(t, filepath.Join(projectDir, "blueprints"))
 
 	config := engine.Config{
 		ProjectName: "my_test_project_123",
@@ -45,7 +47,7 @@ func TestEdgeCaseProjectNameWithUnderscores(t *testing.T) {
 	}
 
 	composePath := engine.ComposeFilePath(projectDir, config.ProjectName)
-	services := LoadComposeServices(t, composePath)
+	services := harness.LoadComposeServices(t, composePath)
 	if _, ok := services["web"]; !ok {
 		t.Error("Rendered compose should contain web service")
 	}
@@ -54,7 +56,7 @@ func TestEdgeCaseProjectNameWithUnderscores(t *testing.T) {
 func TestEdgeCaseProjectNameWithHyphens(t *testing.T) {
 	projectDir := t.TempDir()
 
-	CopyBlueprints(t, filepath.Join(projectDir, "blueprints"))
+	harness.CopyBlueprints(t, filepath.Join(projectDir, "blueprints"))
 
 	config := engine.Config{
 		ProjectName: "my-test-project",
@@ -84,22 +86,22 @@ func TestEdgeCaseProjectNameWithHyphens(t *testing.T) {
 	}
 
 	composePath := engine.ComposeFilePath(projectDir, config.ProjectName)
-	services := LoadComposeServices(t, composePath)
+	services := harness.LoadComposeServices(t, composePath)
 	if _, ok := services["web"]; !ok {
 		t.Error("Rendered compose should contain web service")
 	}
 }
 
 func TestEdgeCaseDomainWithMultipleSubdomains(t *testing.T) {
-	env := NewTestEnvironment(t)
+	env := harness.NewTestEnvironment(t)
 
 	files := map[string]string{
-		"composer.json": MustMarshalJSON(t, map[string]interface{}{
+		"composer.json": harness.MustMarshalJSON(t, map[string]interface{}{
 			"require": map[string]string{
 				"magento/product-community-edition": "2.4.7",
 			},
 		}),
-		".govard.yml": MustMarshalYAML(t, map[string]interface{}{
+		".govard.yml": harness.MustMarshalYAML(t, map[string]interface{}{
 			"project_name": "test",
 			"framework":    "magento2",
 			"domain":       "sub1.sub2.example.test",
@@ -169,7 +171,7 @@ func TestEdgeCasePHPVersionEdgeValues(t *testing.T) {
 func TestEdgeCaseEmptyBlueprintIncludes(t *testing.T) {
 	projectDir := t.TempDir()
 
-	CopyBlueprints(t, filepath.Join(projectDir, "blueprints"))
+	harness.CopyBlueprints(t, filepath.Join(projectDir, "blueprints"))
 
 	config := engine.Config{
 		ProjectName: "test-empty",
@@ -199,10 +201,10 @@ func TestEdgeCaseEmptyBlueprintIncludes(t *testing.T) {
 }
 
 func TestEdgeCaseFrameworkDetectionWithDevDependencies(t *testing.T) {
-	env := NewTestEnvironment(t)
+	env := harness.NewTestEnvironment(t)
 
 	files := map[string]string{
-		"composer.json": MustMarshalJSON(t, map[string]interface{}{
+		"composer.json": harness.MustMarshalJSON(t, map[string]interface{}{
 			"require-dev": map[string]string{
 				"magento/product-community-edition": "2.4.7",
 			},
@@ -221,7 +223,7 @@ func TestEdgeCaseFrameworkDetectionWithDevDependencies(t *testing.T) {
 func TestEdgeCaseDuplicateFeatureFlags(t *testing.T) {
 	projectDir := t.TempDir()
 
-	CopyBlueprints(t, filepath.Join(projectDir, "blueprints"))
+	harness.CopyBlueprints(t, filepath.Join(projectDir, "blueprints"))
 
 	config := engine.Config{
 		ProjectName: "test-dup",
@@ -297,7 +299,7 @@ func TestEdgeCaseNilConfigFeatures(t *testing.T) {
 func TestEdgeCaseVeryLongProjectName(t *testing.T) {
 	projectDir := t.TempDir()
 
-	CopyBlueprints(t, filepath.Join(projectDir, "blueprints"))
+	harness.CopyBlueprints(t, filepath.Join(projectDir, "blueprints"))
 
 	longName := "very-long-project-name-that-exceeds-normal-length-limits-for-testing-purposes"
 	config := engine.Config{
@@ -357,10 +359,10 @@ func TestEdgeCaseSpecialCharactersInDomain(t *testing.T) {
 }
 
 func TestEdgeCaseEmptyComposerRequire(t *testing.T) {
-	env := NewTestEnvironment(t)
+	env := harness.NewTestEnvironment(t)
 
 	files := map[string]string{
-		"composer.json": MustMarshalJSON(t, map[string]interface{}{
+		"composer.json": harness.MustMarshalJSON(t, map[string]interface{}{
 			"name":    "test/project",
 			"require": map[string]string{},
 		}),
@@ -376,7 +378,7 @@ func TestEdgeCaseEmptyComposerRequire(t *testing.T) {
 }
 
 func TestEdgeCaseFrameworkDetectionWithOnlyDevDependencies(t *testing.T) {
-	env := NewTestEnvironment(t)
+	env := harness.NewTestEnvironment(t)
 
 	files := map[string]string{
 		"composer.json": `{
@@ -398,15 +400,15 @@ func TestEdgeCaseFrameworkDetectionWithOnlyDevDependencies(t *testing.T) {
 }
 
 func TestEdgeCaseMultiplePackageManagers(t *testing.T) {
-	env := NewTestEnvironment(t)
+	env := harness.NewTestEnvironment(t)
 
 	files := map[string]string{
-		"composer.json": MustMarshalJSON(t, map[string]interface{}{
+		"composer.json": harness.MustMarshalJSON(t, map[string]interface{}{
 			"require": map[string]string{
 				"laravel/framework": "^11.0",
 			},
 		}),
-		"package.json": MustMarshalJSON(t, map[string]interface{}{
+		"package.json": harness.MustMarshalJSON(t, map[string]interface{}{
 			"dependencies": map[string]string{
 				"next": "^14.0.0",
 			},
@@ -423,10 +425,10 @@ func TestEdgeCaseMultiplePackageManagers(t *testing.T) {
 }
 
 func TestEdgeCaseCaseSensitivityInFrameworkDetection(t *testing.T) {
-	env := NewTestEnvironment(t)
+	env := harness.NewTestEnvironment(t)
 
 	files := map[string]string{
-		"composer.json": MustMarshalJSON(t, map[string]interface{}{
+		"composer.json": harness.MustMarshalJSON(t, map[string]interface{}{
 			"require": map[string]string{
 				"LARAVEL/FRAMEWORK": "^11.0",
 			},

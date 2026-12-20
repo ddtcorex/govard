@@ -22,6 +22,8 @@ import (
 	"time"
 
 	govcmd "govard/internal/cmd"
+
+	"govard/tests/integration/harness"
 )
 
 // satisfiedNetCapability forces the `net` requirement for the tests below. They
@@ -31,7 +33,7 @@ import (
 const satisfiedNetCapability = "GOVARD_TEST_SATISFIED_CAPABILITIES=net"
 
 func TestSelfUpdateCommandDoesNotBlockInNonInteractiveMode(t *testing.T) {
-	env := NewTestEnvironment(t)
+	env := harness.NewTestEnvironment(t)
 	projectDir := env.CreateProjectFromFixture(t, "magento2/options-local", "self-update-m2")
 
 	result := runGovardWithTimeout(t, env, projectDir, 2*time.Second, []string{satisfiedNetCapability}, "self-update")
@@ -43,7 +45,7 @@ func TestSelfUpdateCommandDoesNotBlockInNonInteractiveMode(t *testing.T) {
 }
 
 func TestSelfUpdateAutoConfirmViaEnv(t *testing.T) {
-	env := NewTestEnvironment(t)
+	env := harness.NewTestEnvironment(t)
 	projectDir := env.CreateProjectFromFixture(t, "magento2/options-local", "self-update-confirm-m2")
 	mockReleaseServer := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "not found", http.StatusNotFound)
@@ -85,7 +87,7 @@ func TestSelfUpdateAutoConfirmSuccessWithMockRelease(t *testing.T) {
 		t.Skip("self-update is not supported on Windows")
 	}
 
-	env := NewTestEnvironment(t)
+	env := harness.NewTestEnvironment(t)
 	projectDir := env.CreateProjectFromFixture(t, "magento2/options-local", "self-update-success-m2")
 	releaseTag := "v1.0.2"
 
@@ -137,7 +139,7 @@ func TestSelfUpdateAutoConfirmSuccessWithMockRelease(t *testing.T) {
 
 	isolatedDir := t.TempDir()
 	isolatedBinary := filepath.Join(isolatedDir, "govard-self-update-test")
-	copyBinaryForTest(t, env.BinaryPath, isolatedBinary)
+	harness.CopyBinary(t, env.BinaryPath, isolatedBinary)
 	isolatedDesktopBinary := filepath.Join(isolatedDir, "govard-desktop")
 	if err := os.WriteFile(isolatedDesktopBinary, []byte("stale-desktop"), 0o755); err != nil {
 		t.Fatalf("failed to seed isolated desktop binary: %v", err)
@@ -151,7 +153,7 @@ func TestSelfUpdateAutoConfirmSuccessWithMockRelease(t *testing.T) {
 		releaseTag,
 	)
 	cmd.Dir = projectDir
-	cmd.Env = envWithOverrides(
+	cmd.Env = harness.EnvWithOverrides(
 		os.Environ(),
 		satisfiedNetCapability,
 		"GOVARD_SELF_UPDATE_CONFIRM=yes",
@@ -165,7 +167,7 @@ func TestSelfUpdateAutoConfirmSuccessWithMockRelease(t *testing.T) {
 	cmd.Stderr = &stderr
 	runErr := cmd.Run()
 
-	result := &CommandResult{
+	result := &harness.CommandResult{
 		Stdout: stdout.String(),
 		Stderr: stderr.String(),
 		Error:  runErr,
@@ -187,18 +189,18 @@ func TestSelfUpdateAutoConfirmSuccessWithMockRelease(t *testing.T) {
 	assertContains(t, output, "Auto-confirmed via GOVARD_SELF_UPDATE_CONFIRM.")
 	assertContains(t, output, "Checksum verified for "+archiveName+".")
 	assertContains(t, output, "Checksum verified for "+desktopArchiveName+".")
-	assertContains(t, output, "Updated govard-desktop at "+canonicalPathForTest(t, isolatedDesktopBinary))
+	assertContains(t, output, "Updated govard-desktop at "+harness.CanonicalPath(t, isolatedDesktopBinary))
 	assertContains(t, output, "Successfully updated Govard to "+releaseTag)
 }
 
-func runGovardWithTimeout(t *testing.T, env *TestEnvironment, projectDir string, timeout time.Duration, extraEnv []string, args ...string) *CommandResult {
+func runGovardWithTimeout(t *testing.T, env *harness.TestEnvironment, projectDir string, timeout time.Duration, extraEnv []string, args ...string) *harness.CommandResult {
 	t.Helper()
 
 	ctx, cancel := context.WithTimeout(context.Background(), timeout)
 	defer cancel()
 
 	isolatedBinary := filepath.Join(t.TempDir(), "govard-self-update-test")
-	copyBinaryForTest(t, env.BinaryPath, isolatedBinary)
+	harness.CopyBinary(t, env.BinaryPath, isolatedBinary)
 
 	cmd := exec.CommandContext(ctx, isolatedBinary, args...)
 	cmd.Dir = projectDir
@@ -217,7 +219,7 @@ func runGovardWithTimeout(t *testing.T, env *TestEnvironment, projectDir string,
 		exitCode = cmd.ProcessState.ExitCode()
 	}
 
-	return &CommandResult{
+	return &harness.CommandResult{
 		Stdout:   stdout.String(),
 		Stderr:   stderr.String(),
 		ExitCode: exitCode,
@@ -226,48 +228,11 @@ func runGovardWithTimeout(t *testing.T, env *TestEnvironment, projectDir string,
 	}
 }
 
-func copyBinaryForTest(t *testing.T, src string, dst string) {
-	t.Helper()
-	data, err := os.ReadFile(src)
-	if err != nil {
-		t.Fatalf("failed to read binary %s: %v", src, err)
-	}
-	if err := os.WriteFile(dst, data, 0o755); err != nil {
-		t.Fatalf("failed to write isolated binary %s: %v", dst, err)
-	}
-}
-
 func errorsContain(err error, needle string) bool {
 	if err == nil {
 		return false
 	}
 	return strings.Contains(err.Error(), needle)
-}
-
-func envWithOverrides(base []string, overrides ...string) []string {
-	out := []string{}
-	overrideValues := map[string]string{}
-	for _, pair := range overrides {
-		parts := strings.SplitN(pair, "=", 2)
-		if len(parts) != 2 {
-			continue
-		}
-		overrideValues[parts[0]] = parts[1]
-	}
-	for _, pair := range base {
-		parts := strings.SplitN(pair, "=", 2)
-		if len(parts) != 2 {
-			continue
-		}
-		if _, exists := overrideValues[parts[0]]; exists {
-			continue
-		}
-		out = append(out, pair)
-	}
-	for key, value := range overrideValues {
-		out = append(out, key+"="+value)
-	}
-	return out
 }
 
 func buildTarGzBinaryAsset(t *testing.T, binaryName string, content []byte) []byte {

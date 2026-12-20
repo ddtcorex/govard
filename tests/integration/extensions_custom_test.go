@@ -8,10 +8,12 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+
+	"govard/tests/integration/harness"
 )
 
 func TestExtensionsAndCustomCommandsLifecycle(t *testing.T) {
-	env := NewTestEnvironment(t)
+	env := harness.NewTestEnvironment(t)
 	projectDir := env.CreateProjectFromFixture(t, "magento2/options-local", "extensions-custom-m2")
 
 	initResult := env.RunGovard(t, projectDir, "extensions", "init")

@@ -13,7 +13,7 @@ BINARY_NAME=govard
 BUILD_DIR=bin
 TEST_BINARY=$(BUILD_DIR)/govard-test
 TEST_BUDGET_BINARY=$(BUILD_DIR)/testbudget
-UNIT_PACKAGES=$(shell go list ./... | grep -v '^govard/tests/integration$$')
+UNIT_PACKAGES=$(shell go list ./... | grep -v '^govard/tests/integration')
 COVER_PACKAGES=$(shell go list ./internal/... | tr '\n' ',' | sed 's/,$$//')
 VERSION_RAW ?= $(shell git describe --tags --dirty --always 2>/dev/null || echo 1.0.0)
 VERSION ?= $(patsubst v%,%,$(VERSION_RAW))
@@ -142,11 +142,11 @@ bench-report: ## Rewrite the docs benchmark table from JSON results (OUT=/tmp/go
 
 test-integration: build-test-binary build-test-budget
 	@echo "Running integration tests (time-budgeted)..."
-	$(TEST_BUDGET_BINARY) -suite integration -stale -- go test -tags integration ./tests/integration/... -json -timeout 30m
+	$(TEST_BUDGET_BINARY) -suite integration -stale -- go test -p 1 -tags integration ./tests/integration/... -json -timeout 30m
 
 test-integration-ci: build-test-binary build-test-budget
 	@echo "Running integration tests (CI mode, time-budgeted)..."
-	$(TEST_BUDGET_BINARY) -suite integration -stale -- go test -tags integration ./tests/integration/... -json -timeout 30m -parallel 4
+	$(TEST_BUDGET_BINARY) -suite integration -stale -- go test -p 1 -tags integration ./tests/integration/... -json -timeout 30m -parallel 4
 
 test-frontend: font-check
 	@echo "Running frontend unit tests..."

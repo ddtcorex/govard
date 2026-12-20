@@ -9,17 +9,19 @@ import (
 	"testing"
 
 	"govard/internal/engine"
+
+	"govard/tests/integration/harness"
 )
 
 func TestGlobalWrapperCommandsExecIntoOwnContainerForNodeRuntimeFrameworks(t *testing.T) {
-	env := NewTestEnvironment(t)
+	env := harness.NewTestEnvironment(t)
 
 	for _, framework := range []string{"nextjs", "emdash"} {
 		t.Run(framework, func(t *testing.T) {
 			projectDir := env.CreateNextJSProject(t, "wrapper-"+framework)
 			defer env.CleanupProject(t, "wrapper-"+framework)
 
-			CreateGovardConfig(t, projectDir, engine.Config{
+			harness.CreateGovardConfig(t, projectDir, engine.Config{
 				ProjectName: "sample-" + framework,
 				Framework:   framework,
 				Domain:      "sample-" + framework + ".test",
@@ -41,7 +43,7 @@ func TestGlobalWrapperCommandsExecIntoOwnContainerForNodeRuntimeFrameworks(t *te
 }
 
 func TestFrameworkWrapperFrameworkGuardsForMagentoProject(t *testing.T) {
-	env := NewTestEnvironment(t)
+	env := harness.NewTestEnvironment(t)
 	projectDir := env.CreateProjectFromFixture(t, "magento2/options-local", "wrapper-guards-m2")
 
 	tests := []struct {
@@ -69,7 +71,7 @@ func TestFrameworkWrapperFrameworkGuardsForMagentoProject(t *testing.T) {
 }
 
 func TestGlobalWrapperCommandsUseConfiguredNodeRuntime(t *testing.T) {
-	env := NewTestEnvironment(t)
+	env := harness.NewTestEnvironment(t)
 
 	tests := []struct {
 		command       string

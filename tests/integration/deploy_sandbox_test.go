@@ -12,6 +12,8 @@ import (
 	"testing"
 
 	"govard/internal/deploy"
+
+	"govard/tests/integration/harness"
 )
 
 // TestDeploySandboxEndToEnd is the deploy feature's regression suite: a real
@@ -24,7 +26,7 @@ import (
 // verify, rollback and the lock are all exercised without needing an
 // application toolchain, which keeps the test fast enough to run on every push.
 func TestDeploySandboxEndToEnd(t *testing.T) {
-	env := NewTestEnvironment(t)
+	env := harness.NewTestEnvironment(t)
 	projectDir := env.CreateProjectFromFixture(t, "deploy/code-only", "deploy-sandbox")
 
 	origin, revisions := seedDeployRevisions(t, 2)
@@ -91,7 +93,7 @@ func TestDeploySandboxEndToEnd(t *testing.T) {
 // (nothing is written to .govard.local.yml) and runs the command in the
 // container `sandbox up` created.
 func TestIntegrationRemoteExecAgainstTheSandbox(t *testing.T) {
-	env := NewTestEnvironment(t)
+	env := harness.NewTestEnvironment(t)
 	projectDir := env.CreateProjectFromFixture(t, "deploy/code-only", "remote-exec-sandbox")
 
 	// `up` mirrors the working checkout into the container, so the project
@@ -127,7 +129,7 @@ func TestIntegrationRemoteExecAgainstTheSandbox(t *testing.T) {
 // command's own exit status (the process is replaced by ssh). A bare `--`-less
 // word is refused instead of being run.
 func TestIntegrationSandboxSSHRunsACommandAndReturnsItsStatus(t *testing.T) {
-	env := NewTestEnvironment(t)
+	env := harness.NewTestEnvironment(t)
 	projectDir := env.CreateProjectFromFixture(t, "deploy/code-only", "sandbox-ssh-cmd")
 
 	origin, _ := seedDeployRevisions(t, 1)
@@ -159,7 +161,7 @@ func TestIntegrationSandboxSSHRunsACommandAndReturnsItsStatus(t *testing.T) {
 // needs from a sandbox: a real docroot selects in-place publishing, and a
 // seeded target proves govard refuses to race the other deploy tool.
 func TestDeploySandboxInPlaceAndDeployerLayout(t *testing.T) {
-	env := NewTestEnvironment(t)
+	env := harness.NewTestEnvironment(t)
 	projectDir := env.CreateProjectFromFixture(t, "deploy/code-only", "deploy-sandbox-inplace")
 
 	origin, revisions := seedDeployRevisions(t, 1)
@@ -211,7 +213,7 @@ func seedOriginFromProject(t *testing.T, projectDir string) (string, string) {
 	work := filepath.Join(root, "work")
 	origin := filepath.Join(root, "origin.git")
 
-	copyDir(t, projectDir, work)
+	harness.CopyDir(t, projectDir, work)
 	runGitIn(t, work, "init", "-q", "-b", "main")
 	runGitIn(t, work, "add", "-A")
 	runGitIn(t, work, "commit", "-q", "-m", "initial")
@@ -248,7 +250,7 @@ func TestDeploySandboxRunsTheMagentoRecipeOverRealSSH(t *testing.T) {
 	// what it is testing — five deploys against one target — and a later deploy
 	// landing on a target that already holds a release is the more realistic
 	// arrangement of the two.
-	env := NewTestEnvironment(t)
+	env := harness.NewTestEnvironment(t)
 	projectDir := env.CreateProjectFromFixture(t, "deploy/magento-stub", "deploy-magento-stub")
 
 	// Where the site is served from, so the stub can assert that the maintenance
@@ -454,7 +456,7 @@ func TestDeploySandboxRunsTheMagentoRecipeOverRealSSH(t *testing.T) {
 // `setup:rollback` demands, which the stub enforces — so a regression to "pass
 // the absolute path" ends this deploy with Magento's own error.
 func TestDeploySandboxRollsBackWithTheDatabaseDump(t *testing.T) {
-	env := NewTestEnvironment(t)
+	env := harness.NewTestEnvironment(t)
 	projectDir := env.CreateProjectFromFixture(t, "deploy/magento-stub", "deploy-sandbox-db-restore")
 
 	if err := os.WriteFile(filepath.Join(projectDir, "deploy-expectation.txt"), []byte("single\n"), 0o644); err != nil {
@@ -601,7 +603,7 @@ func provisionStubDatabase(t *testing.T, container string, rows int) {
 // password is in neither govard's output nor any process listing sampled while
 // the dump ran.
 func TestDeploySandboxDBBackupWritesAPrivatePlainDump(t *testing.T) {
-	env := NewTestEnvironment(t)
+	env := harness.NewTestEnvironment(t)
 	projectDir := env.CreateProjectFromFixture(t, "deploy/magento-stub", "deploy-sandbox-db-dump")
 
 	envPHP, err := os.ReadFile(filepath.Join(projectDir, "app", "etc", "env.php"))
@@ -702,7 +704,7 @@ func TestDeploySandboxDBBackupWritesAPrivatePlainDump(t *testing.T) {
 // changed. The recipe installs a MariaDB client in every sandbox profile, so the
 // test removes the dump binaries from a `basic` target to build one that has none.
 func TestDeploySandboxDBBackupRefusesATargetWithoutADumpClient(t *testing.T) {
-	env := NewTestEnvironment(t)
+	env := harness.NewTestEnvironment(t)
 	projectDir := env.CreateProjectFromFixture(t, "deploy/magento-stub", "deploy-sandbox-db-refuse")
 
 	if err := os.WriteFile(filepath.Join(projectDir, "deploy-expectation.txt"), []byte("single\n"), 0o644); err != nil {
@@ -757,7 +759,7 @@ func seedFixtureRevisions(t *testing.T, projectDir string, count int) (string, [
 	work := filepath.Join(root, "work")
 	origin := filepath.Join(root, "origin.git")
 
-	copyDir(t, projectDir, work)
+	harness.CopyDir(t, projectDir, work)
 	runGitIn(t, work, "init", "-q", "-b", "main")
 
 	revisions := make([]string, 0, count)

@@ -9,10 +9,12 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+
+	"govard/tests/integration/harness"
 )
 
 func TestVerifyCommandPlanJSON(t *testing.T) {
-	env := NewTestEnvironment(t)
+	env := harness.NewTestEnvironment(t)
 	dir := env.CreateTestProject(t, "verify-plan", map[string]string{
 		".govard.yml": "project_name: verify-test\nframework: magento2\ndomain: verify-test.test\n",
 	})
@@ -27,7 +29,7 @@ func TestVerifyCommandPlanJSON(t *testing.T) {
 }
 
 func TestVerifyCommandPhase1JSON(t *testing.T) {
-	env := NewTestEnvironment(t)
+	env := harness.NewTestEnvironment(t)
 	dir := env.CreateTestProject(t, "verify-phase1", map[string]string{
 		".govard.yml": "project_name: verify-test2\nframework: magento2\ndomain: verify-test2.test\n",
 	})
@@ -76,7 +78,7 @@ func TestVerifyCommandPhase1JSON(t *testing.T) {
 // is already on stderr, so the CLI must not append an envelope after the run
 // artifact. Two JSON documents are unparseable for every machine consumer.
 func TestVerifyCommandRedRunWithErrorJSONWritesOneDocument(t *testing.T) {
-	env := NewTestEnvironment(t)
+	env := harness.NewTestEnvironment(t)
 	dir := env.CreateTestProject(t, "verify-error-json", map[string]string{
 		".govard.yml": "project_name: verify-test3\nframework: magento2\ndomain: verify-test3.test\n",
 	})
@@ -98,7 +100,7 @@ func TestVerifyCommandRedRunWithErrorJSONWritesOneDocument(t *testing.T) {
 // ignored there. The shim also proves the item keeps the command's own output —
 // a red verdict with an empty excerpt is not diagnosable.
 func TestVerifyFrameworkItemFailurePropagates(t *testing.T) {
-	env := NewTestEnvironment(t)
+	env := harness.NewTestEnvironment(t)
 	dir := env.CreateTestProject(t, "verify-framework-item", map[string]string{
 		".govard.yml": "project_name: verify-fw\nframework: laravel\ndomain: verify-fw.test\n",
 	})
@@ -154,7 +156,7 @@ func TestVerifyFrameworkItemFailurePropagates(t *testing.T) {
 // never configured is now refused while the remote resolves — before either form
 // prints anything — so both answer 4 and there is no form left that hides it.
 func TestDeployStatusFailsForAnUnconfiguredRemoteInBothForms(t *testing.T) {
-	env := NewTestEnvironment(t)
+	env := harness.NewTestEnvironment(t)
 	dir := env.CreateTestProject(t, "deploy-status-exit", map[string]string{
 		".govard.yml": "project_name: status-exit\nframework: magento2\ndomain: status-exit.test\n",
 	})
@@ -177,7 +179,7 @@ func TestDeployStatusFailsForAnUnconfiguredRemoteInBothForms(t *testing.T) {
 // one error envelope on stdout and no run artifact, instead of having run (and
 // discarded) phases 1-4 first.
 func TestVerifyJSONWithoutAllowDestructiveRunsNothing(t *testing.T) {
-	env := NewTestEnvironment(t)
+	env := harness.NewTestEnvironment(t)
 	dir := env.CreateTestProject(t, "verify-gate-first", map[string]string{
 		".govard.yml": "project_name: verify-gate\nframework: magento2\ndomain: verify-gate.test\n",
 	})

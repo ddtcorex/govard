@@ -6,10 +6,12 @@ package integration
 import (
 	"strings"
 	"testing"
+
+	"govard/tests/integration/harness"
 )
 
 func TestMagentoRelevantCommandsPresent(t *testing.T) {
-	env := NewTestEnvironment(t)
+	env := harness.NewTestEnvironment(t)
 
 	result := env.RunGovard(t, t.TempDir(), "--help")
 	result.AssertSuccess(t)

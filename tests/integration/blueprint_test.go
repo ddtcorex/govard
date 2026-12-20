@@ -10,6 +10,8 @@ import (
 	"testing"
 
 	"govard/internal/engine"
+
+	"govard/tests/integration/harness"
 )
 
 func TestRenderAllFrameworkBlueprints(t *testing.T) {
@@ -31,7 +33,7 @@ func TestRenderAllFrameworkBlueprints(t *testing.T) {
 		t.Run(fw, func(t *testing.T) {
 			projectDir := t.TempDir()
 
-			CopyBlueprints(t, filepath.Join(projectDir, "blueprints"))
+			harness.CopyBlueprints(t, filepath.Join(projectDir, "blueprints"))
 
 			config := engine.Config{
 				ProjectName: "test-" + fw,
@@ -77,7 +79,7 @@ func TestRenderBlueprintWithFeatures(t *testing.T) {
 
 	projectDir := t.TempDir()
 
-	CopyBlueprints(t, filepath.Join(projectDir, "blueprints"))
+	harness.CopyBlueprints(t, filepath.Join(projectDir, "blueprints"))
 	tailwindDir := filepath.Join(projectDir, "app", "design", "frontend", "Hyva", "Default", "web", "tailwind")
 	if err := os.MkdirAll(tailwindDir, 0o755); err != nil {
 		t.Fatalf("Failed to create frontend sync theme: %v", err)
@@ -122,7 +124,7 @@ func TestRenderBlueprintWithFeatures(t *testing.T) {
 	}
 
 	composePath := engine.ComposeFilePath(projectDir, config.ProjectName)
-	services := LoadComposeServices(t, composePath)
+	services := harness.LoadComposeServices(t, composePath)
 
 	requiredServices := []string{
 		"web",
@@ -145,7 +147,7 @@ func TestRenderBlueprintWithCustomWebRoot(t *testing.T) {
 
 	projectDir := t.TempDir()
 
-	CopyBlueprints(t, filepath.Join(projectDir, "blueprints"))
+	harness.CopyBlueprints(t, filepath.Join(projectDir, "blueprints"))
 
 	config := engine.Config{
 		ProjectName: "test-webroot",
@@ -181,7 +183,7 @@ func TestRenderBlueprintWithVarnish(t *testing.T) {
 
 	projectDir := t.TempDir()
 
-	CopyBlueprints(t, filepath.Join(projectDir, "blueprints"))
+	harness.CopyBlueprints(t, filepath.Join(projectDir, "blueprints"))
 
 	config := engine.Config{
 		ProjectName: "test-varnish",
@@ -208,7 +210,7 @@ func TestRenderBlueprintWithVarnish(t *testing.T) {
 	}
 
 	composePath := engine.ComposeFilePath(projectDir, config.ProjectName)
-	services := LoadComposeServices(t, composePath)
+	services := harness.LoadComposeServices(t, composePath)
 
 	if _, ok := services["varnish"]; !ok {
 		t.Error("Varnish service not found in compose file")
@@ -224,7 +226,7 @@ func TestRenderBlueprintWithXdebug(t *testing.T) {
 
 	projectDir := t.TempDir()
 
-	CopyBlueprints(t, filepath.Join(projectDir, "blueprints"))
+	harness.CopyBlueprints(t, filepath.Join(projectDir, "blueprints"))
 
 	config := engine.Config{
 		ProjectName: "test-xdebug",
@@ -256,7 +258,7 @@ func TestRenderBlueprintWithXdebug(t *testing.T) {
 		t.Fatalf("Failed to read compose file: %v", err)
 	}
 	contentStr := string(content)
-	services := LoadComposeServices(t, composePath)
+	services := harness.LoadComposeServices(t, composePath)
 
 	if _, ok := services["php-debug"]; !ok {
 		t.Error("Xdebug PHP container not found in compose file")
@@ -271,7 +273,7 @@ func TestRenderBlueprintWithRabbitMQ(t *testing.T) {
 
 	projectDir := t.TempDir()
 
-	CopyBlueprints(t, filepath.Join(projectDir, "blueprints"))
+	harness.CopyBlueprints(t, filepath.Join(projectDir, "blueprints"))
 
 	config := engine.Config{
 		ProjectName: "test-queue",
@@ -299,7 +301,7 @@ func TestRenderBlueprintWithRabbitMQ(t *testing.T) {
 	}
 
 	composePath := engine.ComposeFilePath(projectDir, config.ProjectName)
-	services := LoadComposeServices(t, composePath)
+	services := harness.LoadComposeServices(t, composePath)
 
 	if _, ok := services["rabbitmq"]; !ok {
 		t.Error("RabbitMQ service not found in compose file")
@@ -310,7 +312,7 @@ func TestRenderBlueprintWithComposeOverride(t *testing.T) {
 
 	projectDir := t.TempDir()
 
-	CopyBlueprints(t, filepath.Join(projectDir, "blueprints"))
+	harness.CopyBlueprints(t, filepath.Join(projectDir, "blueprints"))
 
 	overrideContent := `
 services:
@@ -369,7 +371,7 @@ func TestBlueprintNetworkConfiguration(t *testing.T) {
 
 	projectDir := t.TempDir()
 
-	CopyBlueprints(t, filepath.Join(projectDir, "blueprints"))
+	harness.CopyBlueprints(t, filepath.Join(projectDir, "blueprints"))
 
 	config := engine.Config{
 		ProjectName: "test-network",
@@ -412,7 +414,7 @@ func TestRenderBlueprintWithComposerVersion(t *testing.T) {
 
 	projectDir := t.TempDir()
 
-	CopyBlueprints(t, filepath.Join(projectDir, "blueprints"))
+	harness.CopyBlueprints(t, filepath.Join(projectDir, "blueprints"))
 
 	config := engine.Config{
 		ProjectName: "test-composer-ver",

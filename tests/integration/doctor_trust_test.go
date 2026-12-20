@@ -8,10 +8,12 @@ import (
 	"path/filepath"
 	"runtime"
 	"testing"
+
+	"govard/tests/integration/harness"
 )
 
 func TestDoctorJSONWithShims(t *testing.T) {
-	env := NewTestEnvironment(t)
+	env := harness.NewTestEnvironment(t)
 	projectDir := env.CreateProjectFromFixture(t, "magento2/options-local", "doctor-deps-m2")
 	shim := env.SetupRuntimeShims(t, map[string]int{"docker": 0, "ssh": 0, "rsync": 0})
 
@@ -26,12 +28,12 @@ func TestDoctorJSONWithShims(t *testing.T) {
 }
 
 func TestTrustCommandWithShims(t *testing.T) {
-	env := NewTestEnvironment(t)
+	env := harness.NewTestEnvironment(t)
 	projectDir := env.CreateProjectFromFixture(t, "magento2/options-local", "trust-m2")
 	shim := env.SetupRuntimeShims(t, map[string]int{"docker": 0, "ssh": 0, "rsync": 0})
 
 	installTrustDockerShim(t, shim)
-	installRuntimeCommandShim(t, shim, "sudo", 0)
+	harness.InstallRuntimeCommandShim(t, shim, "sudo", 0)
 
 	homeDir := filepath.Join(projectDir, ".home")
 	if err := os.MkdirAll(homeDir, 0o755); err != nil {
@@ -61,7 +63,7 @@ func TestTrustCommandWithShims(t *testing.T) {
 	}
 }
 
-func installTrustDockerShim(t *testing.T, shims *RuntimeShims) {
+func installTrustDockerShim(t *testing.T, shims *harness.RuntimeShims) {
 	t.Helper()
 	script := `#!/bin/sh
 set -eu

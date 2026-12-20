@@ -10,6 +10,8 @@ import (
 	"testing"
 
 	"govard/internal/engine"
+
+	"govard/tests/integration/harness"
 )
 
 func TestFrameworkDetectionIntegration(t *testing.T) {
@@ -22,7 +24,7 @@ func TestFrameworkDetectionIntegration(t *testing.T) {
 		{
 			name: "Magento 2 Community",
 			files: map[string]string{
-				"composer.json": MustMarshalJSON(t, map[string]interface{}{
+				"composer.json": harness.MustMarshalJSON(t, map[string]interface{}{
 					"require": map[string]string{
 						"magento/product-community-edition": "2.4.7",
 					},
@@ -34,7 +36,7 @@ func TestFrameworkDetectionIntegration(t *testing.T) {
 		{
 			name: "Magento 2 Enterprise",
 			files: map[string]string{
-				"composer.json": MustMarshalJSON(t, map[string]interface{}{
+				"composer.json": harness.MustMarshalJSON(t, map[string]interface{}{
 					"require": map[string]string{
 						"magento/product-enterprise-edition": "2.4.6",
 					},
@@ -46,7 +48,7 @@ func TestFrameworkDetectionIntegration(t *testing.T) {
 		{
 			name: "Magento 1 / OpenMage via package",
 			files: map[string]string{
-				"composer.json": MustMarshalJSON(t, map[string]interface{}{
+				"composer.json": harness.MustMarshalJSON(t, map[string]interface{}{
 					"require": map[string]string{
 						"openmage/magento-lts": "20.0.0",
 					},
@@ -66,7 +68,7 @@ func TestFrameworkDetectionIntegration(t *testing.T) {
 		{
 			name: "Laravel",
 			files: map[string]string{
-				"composer.json": MustMarshalJSON(t, map[string]interface{}{
+				"composer.json": harness.MustMarshalJSON(t, map[string]interface{}{
 					"require": map[string]string{
 						"laravel/framework": "11.0.0",
 					},
@@ -78,7 +80,7 @@ func TestFrameworkDetectionIntegration(t *testing.T) {
 		{
 			name: "Next.js",
 			files: map[string]string{
-				"package.json": MustMarshalJSON(t, map[string]interface{}{
+				"package.json": harness.MustMarshalJSON(t, map[string]interface{}{
 					"dependencies": map[string]string{
 						"next": "14.2.0",
 					},
@@ -90,7 +92,7 @@ func TestFrameworkDetectionIntegration(t *testing.T) {
 		{
 			name: "Emdash",
 			files: map[string]string{
-				"package.json": MustMarshalJSON(t, map[string]interface{}{
+				"package.json": harness.MustMarshalJSON(t, map[string]interface{}{
 					"dependencies": map[string]string{
 						"emdash": "^0.1.0",
 					},
@@ -102,7 +104,7 @@ func TestFrameworkDetectionIntegration(t *testing.T) {
 		{
 			name: "Drupal",
 			files: map[string]string{
-				"composer.json": MustMarshalJSON(t, map[string]interface{}{
+				"composer.json": harness.MustMarshalJSON(t, map[string]interface{}{
 					"require": map[string]string{
 						"drupal/core": "10.2.0",
 					},
@@ -114,7 +116,7 @@ func TestFrameworkDetectionIntegration(t *testing.T) {
 		{
 			name: "Symfony",
 			files: map[string]string{
-				"composer.json": MustMarshalJSON(t, map[string]interface{}{
+				"composer.json": harness.MustMarshalJSON(t, map[string]interface{}{
 					"require": map[string]string{
 						"symfony/framework-bundle": "7.0.0",
 					},
@@ -126,7 +128,7 @@ func TestFrameworkDetectionIntegration(t *testing.T) {
 		{
 			name: "Shopware",
 			files: map[string]string{
-				"composer.json": MustMarshalJSON(t, map[string]interface{}{
+				"composer.json": harness.MustMarshalJSON(t, map[string]interface{}{
 					"require": map[string]string{
 						"shopware/core": "6.6.0.0",
 					},
@@ -138,7 +140,7 @@ func TestFrameworkDetectionIntegration(t *testing.T) {
 		{
 			name: "CakePHP",
 			files: map[string]string{
-				"composer.json": MustMarshalJSON(t, map[string]interface{}{
+				"composer.json": harness.MustMarshalJSON(t, map[string]interface{}{
 					"require": map[string]string{
 						"cakephp/cakephp": "5.0.0",
 					},
@@ -150,7 +152,7 @@ func TestFrameworkDetectionIntegration(t *testing.T) {
 		{
 			name: "WordPress",
 			files: map[string]string{
-				"composer.json": MustMarshalJSON(t, map[string]interface{}{
+				"composer.json": harness.MustMarshalJSON(t, map[string]interface{}{
 					"require": map[string]string{
 						"johnpbloch/wordpress": "6.5.0",
 					},
@@ -163,7 +165,7 @@ func TestFrameworkDetectionIntegration(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			env := NewTestEnvironment(t)
+			env := harness.NewTestEnvironment(t)
 			projectDir := env.CreateTestProject(t, "detection-test", tt.files)
 
 			metadata := engine.DetectFramework(projectDir)
@@ -265,15 +267,15 @@ func TestFrameworkAutoConfiguration(t *testing.T) {
 }
 
 func TestConfigLayeringIntegration(t *testing.T) {
-	env := NewTestEnvironment(t)
+	env := harness.NewTestEnvironment(t)
 
 	files := map[string]string{
-		"composer.json": MustMarshalJSON(t, map[string]interface{}{
+		"composer.json": harness.MustMarshalJSON(t, map[string]interface{}{
 			"require": map[string]string{
 				"magento/product-community-edition": "2.4.7",
 			},
 		}),
-		".govard.yml": MustMarshalYAML(t, map[string]interface{}{
+		".govard.yml": harness.MustMarshalYAML(t, map[string]interface{}{
 			"project_name": "base-project",
 			"framework":    "magento2",
 			"stack": map[string]interface{}{
@@ -289,7 +291,7 @@ func TestConfigLayeringIntegration(t *testing.T) {
 				},
 			},
 		}),
-		".govard.local.yml": MustMarshalYAML(t, map[string]interface{}{
+		".govard.local.yml": harness.MustMarshalYAML(t, map[string]interface{}{
 			"stack": map[string]interface{}{
 				"features": map[string]interface{}{
 					"xdebug": false,
@@ -400,10 +402,10 @@ func TestConfigValidationIntegration(t *testing.T) {
 }
 
 func TestFrameworkConfigOverride(t *testing.T) {
-	env := NewTestEnvironment(t)
+	env := harness.NewTestEnvironment(t)
 
 	files := map[string]string{
-		"composer.json": MustMarshalJSON(t, map[string]interface{}{
+		"composer.json": harness.MustMarshalJSON(t, map[string]interface{}{
 			"require": map[string]string{
 				"magento/product-community-edition": "2.4.7",
 			},
@@ -427,8 +429,8 @@ func TestFrameworkConfigOverride(t *testing.T) {
 		},
 	}
 
-	CreateGovardConfig(t, projectDir, config)
-	CopyBlueprints(t, filepath.Join(projectDir, "blueprints"))
+	harness.CreateGovardConfig(t, projectDir, config)
+	harness.CopyBlueprints(t, filepath.Join(projectDir, "blueprints"))
 
 	err := engine.RenderBlueprint(projectDir, config)
 	if err != nil {

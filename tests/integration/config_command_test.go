@@ -8,10 +8,12 @@ import (
 	"testing"
 
 	"govard/internal/engine"
+
+	"govard/tests/integration/harness"
 )
 
 func TestConfigCommandGetSetAndUnknownKey(t *testing.T) {
-	env := NewTestEnvironment(t)
+	env := harness.NewTestEnvironment(t)
 	projectDir := env.CreateProjectFromFixture(t, "magento2/options-local", "config-cmd-m2")
 
 	getProject := env.RunGovard(t, projectDir, "config", "get", "project_name")
@@ -51,7 +53,7 @@ func TestConfigCommandGetSetAndUnknownKey(t *testing.T) {
 }
 
 func TestConfigureMagentoWithShims(t *testing.T) {
-	env := NewTestEnvironment(t)
+	env := harness.NewTestEnvironment(t)
 	projectDir := env.CreateProjectFromFixture(t, "magento2/options-local", "configure-m2-shims")
 	shim := env.SetupRuntimeShims(t, map[string]int{"docker": 0, "ssh": 0, "rsync": 0})
 

@@ -8,10 +8,12 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+
+	"govard/tests/integration/harness"
 )
 
 func TestUpgradeCommandMessageFallback(t *testing.T) {
-	env := NewTestEnvironment(t)
+	env := harness.NewTestEnvironment(t)
 	// Create a project with a framework not yet supported for upgrade
 	projectDir := env.CreateProjectFromFixture(t, "magento2/options-local", "upgrade-fallback")
 
@@ -27,7 +29,7 @@ func TestUpgradeCommandMessageFallback(t *testing.T) {
 }
 
 func TestUpgradeMagentoDryRun(t *testing.T) {
-	env := NewTestEnvironment(t)
+	env := harness.NewTestEnvironment(t)
 	projectDir := env.CreateProjectFromFixture(t, "magento2/options-local", "upgrade-dryrun")
 
 	result := env.RunGovard(t, projectDir, "upgrade", "--version=2.4.8-p4", "--dry-run")

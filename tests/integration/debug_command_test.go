@@ -8,10 +8,12 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+
+	"govard/tests/integration/harness"
 )
 
 func TestDebugStatusAndShellDisabled(t *testing.T) {
-	env := NewTestEnvironment(t)
+	env := harness.NewTestEnvironment(t)
 	projectDir := env.CreateProjectFromFixture(t, "magento2/options-local", "debug-m2")
 
 	statusResult := env.RunGovard(t, projectDir, "debug", "status")
@@ -27,7 +29,7 @@ func TestDebugStatusAndShellDisabled(t *testing.T) {
 // container: `docker exec` without -i hands bash an already-closed stdin and it
 // exits on the spot, which is what made the command stop opening a shell.
 func TestDebugShellKeepsStdinAttached(t *testing.T) {
-	env := NewTestEnvironment(t)
+	env := harness.NewTestEnvironment(t)
 	projectDir := env.CreateProjectFromFixture(t, "magento2/options-local", "debug-shell-m2")
 
 	overridePath := filepath.Join(projectDir, ".govard.local.yml")
@@ -47,7 +49,7 @@ func TestDebugShellKeepsStdinAttached(t *testing.T) {
 // A passthrough invocation is a one-shot wrapper, so it keeps its stdin
 // detached — the same rule `govard sh -c` follows.
 func TestDebugShellPassthroughRunsDetached(t *testing.T) {
-	env := NewTestEnvironment(t)
+	env := harness.NewTestEnvironment(t)
 	projectDir := env.CreateProjectFromFixture(t, "magento2/options-local", "debug-passthrough-m2")
 
 	overridePath := filepath.Join(projectDir, ".govard.local.yml")

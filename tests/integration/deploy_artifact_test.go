@@ -10,6 +10,8 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+
+	"govard/tests/integration/harness"
 )
 
 // TestDeployArtifactBuildAndDeploy is the two-job CI shape, end to end: one
@@ -20,7 +22,7 @@ import (
 // what a CI runner has: the revision is already in the local object store. The
 // deploy half never looks at the repository's working tree.
 func TestDeployArtifactBuildAndDeploy(t *testing.T) {
-	env := NewTestEnvironment(t)
+	env := harness.NewTestEnvironment(t)
 	projectDir := env.CreateProjectFromFixture(t, "deploy/code-only", "deploy-artifact")
 
 	origin, revisions := seedDeployRevisions(t, 1)
@@ -111,7 +113,7 @@ func TestDeployArtifactBuildAndDeploy(t *testing.T) {
 // reading this one as proof of the other is how the executor silently ignored
 // the skip in the first place.
 func TestDeployArtifactModeSkipsTheServerBuild(t *testing.T) {
-	env := NewTestEnvironment(t)
+	env := harness.NewTestEnvironment(t)
 	projectDir := env.CreateProjectFromFixture(t, "deploy/code-only", "deploy-artifact-plan")
 	writeLocalRemote(t, projectDir, t.TempDir(), "git@example.invalid:project.git")
 
@@ -125,7 +127,7 @@ func TestDeployArtifactModeSkipsTheServerBuild(t *testing.T) {
 // operator asked for a mode the run cannot deliver, and falling back to a server
 // build is exactly what the mode exists to avoid.
 func TestDeployBuildArtifactWithoutAnArtifactDirIsAUsageError(t *testing.T) {
-	env := NewTestEnvironment(t)
+	env := harness.NewTestEnvironment(t)
 	projectDir := env.CreateProjectFromFixture(t, "deploy/code-only", "deploy-artifact-nodir")
 
 	origin, revisions := seedDeployRevisions(t, 1)
@@ -143,7 +145,7 @@ func TestDeployBuildArtifactWithoutAnArtifactDirIsAUsageError(t *testing.T) {
 // TestDeployBuildRefusesANonEmptyOutput is the guard against shipping a stale
 // file: a second build into a used directory must be refused, not merged.
 func TestDeployBuildRefusesANonEmptyOutput(t *testing.T) {
-	env := NewTestEnvironment(t)
+	env := harness.NewTestEnvironment(t)
 	projectDir := env.CreateProjectFromFixture(t, "deploy/code-only", "deploy-build-stale")
 
 	origin, revisions := seedDeployRevisions(t, 1)

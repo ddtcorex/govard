@@ -8,10 +8,12 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+
+	"govard/tests/integration/harness"
 )
 
 func TestBootstrapInitAutoTune(t *testing.T) {
-	env := NewTestEnvironment(t)
+	env := harness.NewTestEnvironment(t)
 
 	t.Run("BootstrapAutoInitMagentoProject", func(t *testing.T) {
 		// Create a directory with a Magento 2 composer.json

@@ -10,13 +10,15 @@ import (
 	"time"
 
 	"govard/internal/engine"
+
+	"govard/tests/integration/harness"
 )
 
 func TestCreateSnapshot(t *testing.T) {
-	env := NewTestEnvironment(t)
+	env := harness.NewTestEnvironment(t)
 
 	files := map[string]string{
-		"composer.json": MustMarshalJSON(t, map[string]interface{}{
+		"composer.json": harness.MustMarshalJSON(t, map[string]interface{}{
 			"require": map[string]string{
 				"magento/product-community-edition": "2.4.7",
 			},
@@ -57,10 +59,10 @@ func TestCreateSnapshot(t *testing.T) {
 }
 
 func TestCreateSnapshotDuplicateName(t *testing.T) {
-	env := NewTestEnvironment(t)
+	env := harness.NewTestEnvironment(t)
 
 	files := map[string]string{
-		"composer.json": MustMarshalJSON(t, map[string]interface{}{
+		"composer.json": harness.MustMarshalJSON(t, map[string]interface{}{
 			"require": map[string]string{
 				"magento/product-community-edition": "2.4.7",
 			},
@@ -97,10 +99,10 @@ func TestCreateSnapshotDuplicateName(t *testing.T) {
 }
 
 func TestCreateSnapshotAutoName(t *testing.T) {
-	env := NewTestEnvironment(t)
+	env := harness.NewTestEnvironment(t)
 
 	files := map[string]string{
-		"composer.json": MustMarshalJSON(t, map[string]interface{}{
+		"composer.json": harness.MustMarshalJSON(t, map[string]interface{}{
 			"require": map[string]string{
 				"magento/product-community-edition": "2.4.7",
 			},
@@ -136,10 +138,10 @@ func TestCreateSnapshotAutoName(t *testing.T) {
 }
 
 func TestListSnapshotsEmpty(t *testing.T) {
-	env := NewTestEnvironment(t)
+	env := harness.NewTestEnvironment(t)
 
 	files := map[string]string{
-		"composer.json": MustMarshalJSON(t, map[string]interface{}{
+		"composer.json": harness.MustMarshalJSON(t, map[string]interface{}{
 			"require": map[string]string{
 				"magento/product-community-edition": "2.4.7",
 			},
@@ -159,10 +161,10 @@ func TestListSnapshotsEmpty(t *testing.T) {
 }
 
 func TestListSnapshotsWithMetadata(t *testing.T) {
-	env := NewTestEnvironment(t)
+	env := harness.NewTestEnvironment(t)
 
 	files := map[string]string{
-		"composer.json": MustMarshalJSON(t, map[string]interface{}{
+		"composer.json": harness.MustMarshalJSON(t, map[string]interface{}{
 			"require": map[string]string{
 				"magento/product-community-edition": "2.4.7",
 			},
@@ -214,10 +216,10 @@ func TestListSnapshotsWithMetadata(t *testing.T) {
 }
 
 func TestRestoreSnapshotNotFound(t *testing.T) {
-	env := NewTestEnvironment(t)
+	env := harness.NewTestEnvironment(t)
 
 	files := map[string]string{
-		"composer.json": MustMarshalJSON(t, map[string]interface{}{
+		"composer.json": harness.MustMarshalJSON(t, map[string]interface{}{
 			"require": map[string]string{
 				"magento/product-community-edition": "2.4.7",
 			},
@@ -249,10 +251,10 @@ func TestRestoreSnapshotNotFound(t *testing.T) {
 }
 
 func TestSnapshotMetadataPersistence(t *testing.T) {
-	env := NewTestEnvironment(t)
+	env := harness.NewTestEnvironment(t)
 
 	files := map[string]string{
-		"composer.json": MustMarshalJSON(t, map[string]interface{}{
+		"composer.json": harness.MustMarshalJSON(t, map[string]interface{}{
 			"require": map[string]string{
 				"magento/product-community-edition": "2.4.7",
 			},
@@ -308,7 +310,7 @@ func TestSnapshotMetadataPersistence(t *testing.T) {
 }
 
 func TestSnapshotCommandsWithShims(t *testing.T) {
-	env := NewTestEnvironment(t)
+	env := harness.NewTestEnvironment(t)
 	projectDir := env.CreateProjectFromFixture(t, "magento2/options-local", "snapshot-m2")
 	shim := env.SetupRuntimeShims(t, map[string]int{"docker": 0, "ssh": 0, "rsync": 0})
 

@@ -9,6 +9,8 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+
+	"govard/tests/integration/harness"
 )
 
 // TestGatewayEndToEnd is the shared SSH gateway's regression suite: a real
@@ -31,7 +33,7 @@ func TestGatewayEndToEnd(t *testing.T) {
 		t.Skip("sftp is not installed")
 	}
 
-	env := NewTestEnvironment(t)
+	env := harness.NewTestEnvironment(t)
 	projectDir := env.CreateProjectFromFixture(t, "deploy/code-only", "gateway-sandbox")
 
 	// `sandbox up` refreshes its mirror from the project checkout, so the

@@ -6,10 +6,12 @@ package integration
 import (
 	"strings"
 	"testing"
+
+	"govard/tests/integration/harness"
 )
 
 func TestSyncPlanMagento2CurrentFlags(t *testing.T) {
-	env := NewTestEnvironment(t)
+	env := harness.NewTestEnvironment(t)
 	projectDir := env.CreateProjectFromFixture(t, "magento2/options-local", "sync-plan-current")
 
 	result := env.RunGovard(
@@ -37,7 +39,7 @@ func TestSyncPlanMagento2CurrentFlags(t *testing.T) {
 }
 
 func TestSyncPlanNoResume(t *testing.T) {
-	env := NewTestEnvironment(t)
+	env := harness.NewTestEnvironment(t)
 	projectDir := env.CreateProjectFromFixture(t, "magento2/options-local", "sync-plan-no-resume")
 
 	result := env.RunGovard(
@@ -60,7 +62,7 @@ func TestSyncPlanNoResume(t *testing.T) {
 }
 
 func TestSyncPolicyProtectedDestinationBlocked(t *testing.T) {
-	env := NewTestEnvironment(t)
+	env := harness.NewTestEnvironment(t)
 	projectDir := env.CreateProjectFromFixture(t, "magento2/options-staging", "sync-policy-protected")
 
 	result := env.RunGovard(t, projectDir, "sync", "--source", "local", "--destination", "prod", "--file", "--yes")
@@ -71,7 +73,7 @@ func TestSyncPolicyProtectedDestinationBlocked(t *testing.T) {
 }
 
 func TestSyncPolicyRemoteToRemoteBlocked(t *testing.T) {
-	env := NewTestEnvironment(t)
+	env := harness.NewTestEnvironment(t)
 	projectDir := env.CreateProjectFromFixture(t, "magento2/options-staging", "sync-policy-remote-remote")
 
 	result := env.RunGovard(t, projectDir, "sync", "--source", "staging", "--destination", "prod", "--file", "--yes")
@@ -82,7 +84,7 @@ func TestSyncPolicyRemoteToRemoteBlocked(t *testing.T) {
 }
 
 func TestSyncRuntimeRsyncInvocationWithShims(t *testing.T) {
-	env := NewTestEnvironment(t)
+	env := harness.NewTestEnvironment(t)
 	projectDir := env.CreateProjectFromFixture(t, "magento2/options-local", "sync-runtime-rsync")
 	shim := env.SetupRuntimeShims(t, map[string]int{
 		"docker": 0,
@@ -109,7 +111,7 @@ func TestSyncRuntimeRsyncInvocationWithShims(t *testing.T) {
 }
 
 func TestSyncRuntimeDBPipelineWithShims(t *testing.T) {
-	env := NewTestEnvironment(t)
+	env := harness.NewTestEnvironment(t)
 	projectDir := env.CreateProjectFromFixture(t, "magento2/options-local", "sync-runtime-db")
 	shim := env.SetupRuntimeShims(t, map[string]int{
 		"docker": 0,

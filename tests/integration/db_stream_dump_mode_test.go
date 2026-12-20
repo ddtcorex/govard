@@ -7,6 +7,8 @@ import (
 	"os"
 	"path/filepath"
 	"testing"
+
+	"govard/tests/integration/harness"
 )
 
 // `db import --stream-db --file` writes the remote dump to an intermediate file
@@ -14,7 +16,7 @@ import (
 // pterm spinner whose goroutine races with Stop (an upstream data race), which
 // the in-process unit suite cannot run under -race.
 func TestStreamDBImportFileIsOwnerOnly(t *testing.T) {
-	env := NewTestEnvironment(t)
+	env := harness.NewTestEnvironment(t)
 
 	for name, preexisting := range map[string]bool{
 		"NewFile":               false,

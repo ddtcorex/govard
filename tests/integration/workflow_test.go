@@ -10,16 +10,18 @@ import (
 	"testing"
 
 	"govard/internal/engine"
+
+	"govard/tests/integration/harness"
 )
 
 // TestEndToEndMagento2Workflow tests the complete Magento 2 workflow
 func TestEndToEndMagento2Workflow(t *testing.T) {
-	env := NewTestEnvironment(t)
+	env := harness.NewTestEnvironment(t)
 
 	projectDir := env.CreateMagento2Project(t, "magento2-integration")
 	defer env.CleanupProject(t, "magento2-integration")
 
-	CopyBlueprints(t, filepath.Join(projectDir, "blueprints"))
+	harness.CopyBlueprints(t, filepath.Join(projectDir, "blueprints"))
 
 	config := engine.Config{
 		ProjectName: "sample-project",
@@ -34,7 +36,7 @@ func TestEndToEndMagento2Workflow(t *testing.T) {
 			},
 		},
 	}
-	CreateGovardConfig(t, projectDir, config)
+	harness.CreateGovardConfig(t, projectDir, config)
 
 	err := engine.RenderBlueprint(projectDir, config)
 	if err != nil {
@@ -50,7 +52,7 @@ func TestEndToEndMagento2Workflow(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Failed to read compose file: %v", err)
 	}
-	services := LoadComposeServices(t, composePath)
+	services := harness.LoadComposeServices(t, composePath)
 	if !strings.Contains(string(content), "govard-proxy") {
 		t.Error("Compose file missing govard-proxy network")
 	}
@@ -61,12 +63,12 @@ func TestEndToEndMagento2Workflow(t *testing.T) {
 
 // TestEndToEndLaravelWorkflow tests the complete Laravel workflow
 func TestEndToEndLaravelWorkflow(t *testing.T) {
-	env := NewTestEnvironment(t)
+	env := harness.NewTestEnvironment(t)
 
 	projectDir := env.CreateLaravelProject(t, "laravel-integration")
 	defer env.CleanupProject(t, "laravel-integration")
 
-	CopyBlueprints(t, filepath.Join(projectDir, "blueprints"))
+	harness.CopyBlueprints(t, filepath.Join(projectDir, "blueprints"))
 
 	config := engine.Config{
 		ProjectName: "laravel-test",
@@ -80,7 +82,7 @@ func TestEndToEndLaravelWorkflow(t *testing.T) {
 			},
 		},
 	}
-	CreateGovardConfig(t, projectDir, config)
+	harness.CreateGovardConfig(t, projectDir, config)
 
 	err := engine.RenderBlueprint(projectDir, config)
 	if err != nil {
@@ -92,7 +94,7 @@ func TestEndToEndLaravelWorkflow(t *testing.T) {
 		t.Fatal("Compose file was not created")
 	}
 
-	services := LoadComposeServices(t, composePath)
+	services := harness.LoadComposeServices(t, composePath)
 	if _, ok := services["web"]; !ok {
 		t.Error("Compose file missing web service")
 	}
@@ -100,12 +102,12 @@ func TestEndToEndLaravelWorkflow(t *testing.T) {
 
 // TestEndToEndNextJSWorkflow tests the complete Next.js workflow
 func TestEndToEndNextJSWorkflow(t *testing.T) {
-	env := NewTestEnvironment(t)
+	env := harness.NewTestEnvironment(t)
 
 	projectDir := env.CreateNextJSProject(t, "nextjs-integration")
 	defer env.CleanupProject(t, "nextjs-integration")
 
-	CopyBlueprints(t, filepath.Join(projectDir, "blueprints"))
+	harness.CopyBlueprints(t, filepath.Join(projectDir, "blueprints"))
 
 	config := engine.Config{
 		ProjectName: "nextjs-test",
@@ -118,7 +120,7 @@ func TestEndToEndNextJSWorkflow(t *testing.T) {
 			},
 		},
 	}
-	CreateGovardConfig(t, projectDir, config)
+	harness.CreateGovardConfig(t, projectDir, config)
 
 	err := engine.RenderBlueprint(projectDir, config)
 	if err != nil {
@@ -133,12 +135,12 @@ func TestEndToEndNextJSWorkflow(t *testing.T) {
 
 // TestBlueprintRenderingWithAllFeatures tests blueprint with all features enabled
 func TestBlueprintRenderingWithAllFeatures(t *testing.T) {
-	env := NewTestEnvironment(t)
+	env := harness.NewTestEnvironment(t)
 
 	projectDir := env.CreateMagento2Project(t, "magento2-full")
 	defer env.CleanupProject(t, "magento2-full")
 
-	CopyBlueprints(t, filepath.Join(projectDir, "blueprints"))
+	harness.CopyBlueprints(t, filepath.Join(projectDir, "blueprints"))
 
 	config := engine.Config{
 		ProjectName: "magento2-full",
@@ -164,7 +166,7 @@ func TestBlueprintRenderingWithAllFeatures(t *testing.T) {
 			QueueVersion:  "3.13.7",
 		},
 	}
-	CreateGovardConfig(t, projectDir, config)
+	harness.CreateGovardConfig(t, projectDir, config)
 
 	err := engine.RenderBlueprint(projectDir, config)
 	if err != nil {
@@ -177,7 +179,7 @@ func TestBlueprintRenderingWithAllFeatures(t *testing.T) {
 		t.Fatalf("Failed to read compose file: %v", err)
 	}
 	contentStr := string(content)
-	services := LoadComposeServices(t, composePath)
+	services := harness.LoadComposeServices(t, composePath)
 
 	requiredServices := []string{
 		"web",

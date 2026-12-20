@@ -12,6 +12,8 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+
+	"govard/tests/integration/harness"
 )
 
 // TestDeployHooksExecute proves the pre_deploy/post_deploy lifecycle hooks still
@@ -24,7 +26,7 @@ import (
 // Magento fixture would now also exercise the framework recipe's build steps,
 // which need a real application to run against.
 func TestDeployHooksExecute(t *testing.T) {
-	env := NewTestEnvironment(t)
+	env := harness.NewTestEnvironment(t)
 	projectDir := env.CreateProjectFromFixture(t, "deploy/code-only", "deploy-hooks")
 
 	origin, revision := seedDeployOrigin(t)
@@ -79,7 +81,7 @@ remotes:
 // no-argument behaviour: deploying without naming an environment is a usage
 // error, never a silent guess.
 func TestDeployWithoutARemoteIsAUsageError(t *testing.T) {
-	env := NewTestEnvironment(t)
+	env := harness.NewTestEnvironment(t)
 	projectDir := env.CreateProjectFromFixture(t, "magento2/options-local", "deploy-no-remote")
 
 	result := env.RunGovard(t, projectDir, "deploy")
@@ -134,7 +136,7 @@ func seedDeployOrigin(t *testing.T) (string, string) {
 // misconfigured", and the exit-code table has reserved 4 for it since the
 // capability contract landed.
 func TestDeployConfigurationErrorsExitFour(t *testing.T) {
-	env := NewTestEnvironment(t)
+	env := harness.NewTestEnvironment(t)
 	projectDir := env.CreateProjectFromFixture(t, "deploy/code-only", "deploy-config-error")
 	origin, revision := seedDeployOrigin(t)
 	deployRoot := t.TempDir()
@@ -170,7 +172,7 @@ remotes:
 // The other half of the split: a bad flag value stays a usage error (exit 2),
 // so the two classes never collapse into one.
 func TestDeployBadFlagValuesStayUsageErrors(t *testing.T) {
-	env := NewTestEnvironment(t)
+	env := harness.NewTestEnvironment(t)
 	projectDir := env.CreateProjectFromFixture(t, "deploy/code-only", "deploy-usage-error")
 	origin, revision := seedDeployOrigin(t)
 	writeLocalRemote(t, projectDir, t.TempDir(), origin)
@@ -187,7 +189,7 @@ func TestDeployBadFlagValuesStayUsageErrors(t *testing.T) {
 // up. The discovered path has to be the one the rest of the command then uses,
 // not just something printed.
 func TestDeployDiscoversAnExistingLayoutWhenNoDeployPathIsConfigured(t *testing.T) {
-	env := NewTestEnvironment(t)
+	env := harness.NewTestEnvironment(t)
 	projectDir := env.CreateProjectFromFixture(t, "deploy/code-only", "deploy-discovery")
 	origin, _ := seedDeployOrigin(t)
 
@@ -250,12 +252,12 @@ func TestDeployDiscoversAnExistingLayoutWhenNoDeployPathIsConfigured(t *testing.
 // human timeline was written to the same stream, so stdout was not parseable at
 // all.
 func TestDeployJSONIsAMachineReadableContract(t *testing.T) {
-	env := NewTestEnvironment(t)
+	env := harness.NewTestEnvironment(t)
 	projectDir := env.CreateProjectFromFixture(t, "deploy/code-only", "deploy-json")
 	origin, revision := seedDeployOrigin(t)
 	writeLocalRemote(t, projectDir, t.TempDir(), origin)
 
-	parse := func(t *testing.T, result *CommandResult) map[string]any {
+	parse := func(t *testing.T, result *harness.CommandResult) map[string]any {
 		t.Helper()
 		var payload map[string]any
 		if err := json.Unmarshal([]byte(strings.TrimSpace(result.Stdout)), &payload); err != nil {
@@ -309,7 +311,7 @@ func TestDeployJSONIsAMachineReadableContract(t *testing.T) {
 // which is what `/reference/cli-commands` already documents. Without it a typo was
 // a silent no-op.
 func TestDeployRefusesAnUnknownSetting(t *testing.T) {
-	env := NewTestEnvironment(t)
+	env := harness.NewTestEnvironment(t)
 	projectDir := env.CreateProjectFromFixture(t, "deploy/code-only", "deploy-unknown-setting")
 	origin, revision := seedDeployOrigin(t)
 	deployRoot := t.TempDir()
@@ -357,7 +359,7 @@ remotes:
 // nothing here needs a real ssh or rsync, but the gate itself runs first and
 // would otherwise decide the exit code before the command is even reached.
 func TestDeployUnknownRemoteIsAConfigurationError(t *testing.T) {
-	env := NewTestEnvironment(t)
+	env := harness.NewTestEnvironment(t)
 	projectDir := env.CreateProjectFromFixture(t, "deploy/code-only", "deploy-unknown-remote")
 	forced := []string{"GOVARD_TEST_SATISFIED_CAPABILITIES=ssh,rsync"}
 	outputDir := t.TempDir()
@@ -401,7 +403,7 @@ func TestDeployUnknownRemoteIsAConfigurationError(t *testing.T) {
 // `deploy status` must keep answering 1 for a reachable-looking name it could
 // not read, and 4 only for a name the project never had.
 func TestDeployStatusKeepsAConfiguredButUnreachableRemoteAtExitOne(t *testing.T) {
-	env := NewTestEnvironment(t)
+	env := harness.NewTestEnvironment(t)
 	projectDir := env.CreateProjectFromFixture(t, "deploy/code-only", "deploy-unreachable-remote")
 
 	// A local remote with no deploy_path and nothing to discover: the name
@@ -454,7 +456,7 @@ func writeDeployLocalOverride(t *testing.T, projectDir, deploySettings string) {
 // `deploy check` returned resolveDeployRecipeOptions errors raw, so the typo that
 // makes `deploy`, `plan`, `build` and `rollback` exit 4 made `check` exit 1.
 func TestDeployCheckTypoedSettingExits4(t *testing.T) {
-	env := NewTestEnvironment(t)
+	env := harness.NewTestEnvironment(t)
 	projectDir := env.CreateProjectFromFixture(t, "deploy/code-only", "deploy-check-typo")
 	writeDeployLocalOverride(t, projectDir, "deploy:\n  settings:\n    shared_file: app/etc/env.php\n")
 
@@ -471,7 +473,7 @@ func TestDeployCheckTypoedSettingExits4(t *testing.T) {
 // A project with no remotes, and a project that cannot be loaded at all, are
 // both "the operator edits the file" (4), not execution failures (1).
 func TestDeployStatusNoRemotesExits4(t *testing.T) {
-	env := NewTestEnvironment(t)
+	env := harness.NewTestEnvironment(t)
 	forced := []string{"GOVARD_TEST_SATISFIED_CAPABILITIES=ssh"}
 	projectDir := env.CreateProjectFromFixture(t, "deploy/code-only", "deploy-status-no-remotes")
 
@@ -491,7 +493,7 @@ func TestDeployStatusNoRemotesExits4(t *testing.T) {
 // A positional remote that contradicts --remote is a command-line mistake (2),
 // as it is for the sibling commands.
 func TestDeployStatusRemoteMismatchExits2(t *testing.T) {
-	env := NewTestEnvironment(t)
+	env := harness.NewTestEnvironment(t)
 	projectDir := env.CreateProjectFromFixture(t, "deploy/code-only", "deploy-status-mismatch")
 	writeDeployLocalOverride(t, projectDir, "")
 
@@ -507,7 +509,7 @@ func TestDeployStatusRemoteMismatchExits2(t *testing.T) {
 // green with every target down. Both modes now exit 1, and the JSON document is
 // still rendered (once, to stdout) so the consumer sees the per-remote rows.
 func TestDeployStatusJSONAllUnreachableExits1(t *testing.T) {
-	env := NewTestEnvironment(t)
+	env := harness.NewTestEnvironment(t)
 	projectDir := env.CreateProjectFromFixture(t, "deploy/code-only", "deploy-status-json-down")
 	writeDeployLocalOverride(t, projectDir, "")
 	envVars := []string{"GOVARD_TEST_SATISFIED_CAPABILITIES=ssh", "HOME=" + t.TempDir()}
@@ -534,7 +536,7 @@ func TestDeployStatusJSONAllUnreachableExits1(t *testing.T) {
 // error is marked as already reported. That left the rows array followed by an
 // envelope: two documents. The reason belongs on stderr, stdout stays one array.
 func TestDeployStatusJSONErrorJSONAllUnreachableKeepsOneDocument(t *testing.T) {
-	env := NewTestEnvironment(t)
+	env := harness.NewTestEnvironment(t)
 	projectDir := env.CreateProjectFromFixture(t, "deploy/code-only", "deploy-status-json-errjson")
 	writeDeployLocalOverride(t, projectDir, "")
 	envVars := []string{"GOVARD_TEST_SATISFIED_CAPABILITIES=ssh", "HOME=" + t.TempDir()}

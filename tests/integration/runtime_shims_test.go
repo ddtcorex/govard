@@ -6,10 +6,12 @@ package integration
 import (
 	"strings"
 	"testing"
+
+	"govard/tests/integration/harness"
 )
 
 func TestRunGovardWithShimsCapturesExternalCalls(t *testing.T) {
-	env := NewTestEnvironment(t)
+	env := harness.NewTestEnvironment(t)
 	projectDir := env.CreateProjectFromFixture(t, "magento2/options-local", "shim-capture")
 	shim := env.SetupRuntimeShims(t, map[string]int{
 		"docker": 0,

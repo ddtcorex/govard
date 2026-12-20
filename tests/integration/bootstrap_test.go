@@ -6,10 +6,12 @@ package integration
 import (
 	"strings"
 	"testing"
+
+	"govard/tests/integration/harness"
 )
 
 func TestBootstrapValidationMatrix(t *testing.T) {
-	env := NewTestEnvironment(t)
+	env := harness.NewTestEnvironment(t)
 
 	t.Run("FreshAndCloneMutuallyExclusive", func(t *testing.T) {
 		projectDir := env.CreateProjectFromFixture(t, "magento2/options-dev", "bootstrap-validate-fresh-clone")
@@ -31,7 +33,7 @@ func TestBootstrapValidationMatrix(t *testing.T) {
 }
 
 func TestBootstrapCloneRequiresConfiguredRemote(t *testing.T) {
-	env := NewTestEnvironment(t)
+	env := harness.NewTestEnvironment(t)
 	projectDir := env.CreateProjectFromFixture(t, "magento2/options-dev", "bootstrap-no-remote")
 
 	result := env.RunGovard(t, projectDir, "bootstrap", "--clone", "--environment", "dev", "--no-up", "--yes")
@@ -39,7 +41,7 @@ func TestBootstrapCloneRequiresConfiguredRemote(t *testing.T) {
 }
 
 func TestBootstrapCloneOrchestrationWithShims(t *testing.T) {
-	env := NewTestEnvironment(t)
+	env := harness.NewTestEnvironment(t)
 	projectDir := env.CreateProjectFromFixture(t, "magento2/options-local", "bootstrap-clone-shims")
 	shim := env.SetupRuntimeShims(t, map[string]int{
 		"docker": 0,
@@ -71,7 +73,7 @@ func TestBootstrapCloneOrchestrationWithShims(t *testing.T) {
 }
 
 func TestBootstrapFreshOrchestrationWithShims(t *testing.T) {
-	env := NewTestEnvironment(t)
+	env := harness.NewTestEnvironment(t)
 	projectDir := env.CreateProjectFromFixture(t, "magento2/options-dev", "bootstrap-fresh-shims")
 	shim := env.SetupRuntimeShims(t, map[string]int{
 		"docker": 0,
@@ -103,7 +105,7 @@ func TestBootstrapFreshOrchestrationWithShims(t *testing.T) {
 }
 
 func TestBootstrapCloneMediaSyncExcludesProductByDefault(t *testing.T) {
-	env := NewTestEnvironment(t)
+	env := harness.NewTestEnvironment(t)
 	projectDir := env.CreateProjectFromFixture(t, "magento2/options-local", "bootstrap-media-default")
 	shim := env.SetupRuntimeShims(t, map[string]int{
 		"docker": 0,
@@ -131,7 +133,7 @@ func TestBootstrapCloneMediaSyncExcludesProductByDefault(t *testing.T) {
 }
 
 func TestBootstrapCloneMediaSyncAllMode(t *testing.T) {
-	env := NewTestEnvironment(t)
+	env := harness.NewTestEnvironment(t)
 	projectDir := env.CreateProjectFromFixture(t, "magento2/options-local", "bootstrap-media-all")
 	shim := env.SetupRuntimeShims(t, map[string]int{
 		"docker": 0,

@@ -8,10 +8,12 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+
+	"govard/tests/integration/harness"
 )
 
 func TestStopCommandRunsHooksWithShims(t *testing.T) {
-	env := NewTestEnvironment(t)
+	env := harness.NewTestEnvironment(t)
 	projectDir := env.CreateProjectFromFixture(t, "magento2/options-local", "stop-m2")
 	shim := env.SetupRuntimeShims(t, map[string]int{"docker": 0, "ssh": 0, "rsync": 0})
 
@@ -45,11 +47,11 @@ func TestStopCommandRunsHooksWithShims(t *testing.T) {
 }
 
 func TestUpQuickstartWithShims(t *testing.T) {
-	SkipIfNoDocker(t)
+	harness.SkipIfNoDocker(t)
 
-	env := NewTestEnvironment(t)
+	env := harness.NewTestEnvironment(t)
 	projectDir := env.CreateProjectFromFixture(t, "magento2/options-local", "up-m2")
-	CopyBlueprints(t, filepath.Join(projectDir, "blueprints"))
+	harness.CopyBlueprints(t, filepath.Join(projectDir, "blueprints"))
 
 	shim := env.SetupRuntimeShims(t, map[string]int{"docker": 0, "ssh": 0, "rsync": 0})
 	result := env.RunGovardWithEnv(t, projectDir, shim.Env(), "env", "up", "--quickstart")

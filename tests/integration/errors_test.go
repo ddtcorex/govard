@@ -10,6 +10,8 @@ import (
 	"testing"
 
 	"govard/internal/engine"
+
+	"govard/tests/integration/harness"
 )
 
 func TestRenderBlueprintWorksWithFallback(t *testing.T) {
@@ -44,7 +46,7 @@ func TestRenderBlueprintWorksWithFallback(t *testing.T) {
 }
 
 func TestLoadConfigInvalidYAML(t *testing.T) {
-	env := NewTestEnvironment(t)
+	env := harness.NewTestEnvironment(t)
 
 	files := map[string]string{
 		".govard.yml": `
@@ -66,7 +68,7 @@ stack:
 }
 
 func TestLoadConfigEmptyYAML(t *testing.T) {
-	env := NewTestEnvironment(t)
+	env := harness.NewTestEnvironment(t)
 
 	files := map[string]string{
 		".govard.yml": "",
@@ -85,7 +87,7 @@ func TestLoadConfigEmptyYAML(t *testing.T) {
 }
 
 func TestDetectFrameworkMalformedJSON(t *testing.T) {
-	env := NewTestEnvironment(t)
+	env := harness.NewTestEnvironment(t)
 
 	files := map[string]string{
 		"composer.json": `{"name": "test", "require": {invalid json here}`,
@@ -101,7 +103,7 @@ func TestDetectFrameworkMalformedJSON(t *testing.T) {
 }
 
 func TestDetectFrameworkEmptyFiles(t *testing.T) {
-	env := NewTestEnvironment(t)
+	env := harness.NewTestEnvironment(t)
 
 	files := map[string]string{
 		"composer.json": "",
@@ -269,10 +271,10 @@ func TestValidateConfigInvalidQueueService(t *testing.T) {
 }
 
 func TestConfigLayeringWithEmptyLocalFile(t *testing.T) {
-	env := NewTestEnvironment(t)
+	env := harness.NewTestEnvironment(t)
 
 	files := map[string]string{
-		".govard.yml": MustMarshalYAML(t, map[string]interface{}{
+		".govard.yml": harness.MustMarshalYAML(t, map[string]interface{}{
 			"project_name": "base",
 			"framework":    "magento2",
 			"domain":       "base.test",
@@ -302,10 +304,10 @@ func TestConfigLayeringWithEmptyLocalFile(t *testing.T) {
 }
 
 func TestConfigLayeringMissingBaseFile(t *testing.T) {
-	env := NewTestEnvironment(t)
+	env := harness.NewTestEnvironment(t)
 
 	files := map[string]string{
-		"govard.local.yml": MustMarshalYAML(t, map[string]interface{}{
+		"govard.local.yml": harness.MustMarshalYAML(t, map[string]interface{}{
 			"stack": map[string]interface{}{
 				"features": map[string]interface{}{
 					"xdebug": true,
@@ -348,7 +350,7 @@ func TestCreateSnapshotNonExistentProject(t *testing.T) {
 func TestBlueprintRenderWithSpecialCharactersInProjectName(t *testing.T) {
 	projectDir := t.TempDir()
 
-	CopyBlueprints(t, filepath.Join(projectDir, "blueprints"))
+	harness.CopyBlueprints(t, filepath.Join(projectDir, "blueprints"))
 
 	config := engine.Config{
 		ProjectName: "test_project-123",
@@ -378,11 +380,11 @@ func TestBlueprintRenderWithSpecialCharactersInProjectName(t *testing.T) {
 }
 
 func TestFrameworkDetectionWithVeryLongVersionString(t *testing.T) {
-	env := NewTestEnvironment(t)
+	env := harness.NewTestEnvironment(t)
 
 	longVersion := "1.0.0-alpha.beta.1+build.123.exp.sha.5114f85"
 	files := map[string]string{
-		"composer.json": MustMarshalJSON(t, map[string]interface{}{
+		"composer.json": harness.MustMarshalJSON(t, map[string]interface{}{
 			"require": map[string]string{
 				"magento/product-community-edition": longVersion,
 			},

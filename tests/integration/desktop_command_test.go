@@ -6,15 +6,17 @@ package integration
 import (
 	"strings"
 	"testing"
+
+	"govard/tests/integration/harness"
 )
 
 func TestDesktopCommandRuntimePaths(t *testing.T) {
-	env := NewTestEnvironment(t)
+	env := harness.NewTestEnvironment(t)
 	projectDir := env.CreateProjectFromFixture(t, "magento2/options-local", "desktop-m2")
 
 	t.Run("DesktopLaunchesBinaryFromPATH", func(t *testing.T) {
 		shim := env.SetupRuntimeShims(t, map[string]int{"docker": 0, "ssh": 0, "rsync": 0})
-		installRuntimeCommandShim(t, shim, "govard-desktop", 0)
+		harness.InstallRuntimeCommandShim(t, shim, "govard-desktop", 0)
 
 		result := env.RunGovardWithEnv(t, projectDir, shim.Env(), "desktop")
 		result.AssertSuccess(t)
@@ -25,7 +27,7 @@ func TestDesktopCommandRuntimePaths(t *testing.T) {
 
 	t.Run("DesktopLaunchesBinaryWithBackgroundFlag", func(t *testing.T) {
 		shim := env.SetupRuntimeShims(t, map[string]int{"docker": 0, "ssh": 0, "rsync": 0})
-		installRuntimeCommandShim(t, shim, "govard-desktop", 0)
+		harness.InstallRuntimeCommandShim(t, shim, "govard-desktop", 0)
 
 		result := env.RunGovardWithEnv(t, projectDir, shim.Env(), "desktop", "--background")
 		result.AssertSuccess(t)
@@ -38,8 +40,8 @@ func TestDesktopCommandRuntimePaths(t *testing.T) {
 	// the app finds the dev server through FRONTEND_DEVSERVER_URL.
 	t.Run("DesktopDevRunsViteAndGoRun", func(t *testing.T) {
 		shim := env.SetupRuntimeShims(t, map[string]int{"docker": 0, "ssh": 0, "rsync": 0})
-		installRuntimeCommandShim(t, shim, "pnpm", 0)
-		installRuntimeCommandShim(t, shim, "go", 0)
+		harness.InstallRuntimeCommandShim(t, shim, "pnpm", 0)
+		harness.InstallRuntimeCommandShim(t, shim, "go", 0)
 
 		result := env.RunGovardWithEnv(t, projectDir, shim.Env(), "desktop", "--dev")
 		result.AssertSuccess(t)

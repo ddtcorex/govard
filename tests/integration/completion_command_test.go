@@ -5,10 +5,12 @@ package integration
 
 import (
 	"testing"
+
+	"govard/tests/integration/harness"
 )
 
 func TestCompletionCommandIsAvailable(t *testing.T) {
-	env := NewTestEnvironment(t)
+	env := harness.NewTestEnvironment(t)
 	projectDir := env.CreateProjectFromFixture(t, "magento2/options-local", "completion-m2")
 
 	result := env.RunGovard(t, projectDir, "completion", "bash")

@@ -11,6 +11,8 @@ import (
 	"govard/internal/engine"
 
 	"gopkg.in/yaml.v3"
+
+	"govard/tests/integration/harness"
 )
 
 func mergeEnvSlices(base []string, extra []string) []string {
@@ -60,7 +62,7 @@ func addTestRemotesToGovardConfig(t *testing.T, projectDir string) {
 }
 
 func TestMagentoThreeEnvironmentInitBootstrapAndSyncOptions(t *testing.T) {
-	env := NewTestEnvironment(t)
+	env := harness.NewTestEnvironment(t)
 
 	localProject := env.CreateProjectFromFixture(t, "magento2/options-local", "m2-local")
 	devProject := env.CreateProjectFromFixture(t, "magento2/options-dev", "m2-dev")

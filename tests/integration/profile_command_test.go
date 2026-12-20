@@ -7,10 +7,12 @@ import (
 	"os"
 	"path/filepath"
 	"testing"
+
+	"govard/tests/integration/harness"
 )
 
 func TestProfileCommandJSONAndApply(t *testing.T) {
-	env := NewTestEnvironment(t)
+	env := harness.NewTestEnvironment(t)
 	projectDir := env.CreateProjectFromFixture(t, "magento2/options-local", "profile-m2")
 
 	jsonResult := env.RunGovard(t, projectDir, "config", "profile", "--json")

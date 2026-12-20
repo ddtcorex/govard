@@ -14,6 +14,8 @@ import (
 	"govard/internal/frameworks"
 
 	"gopkg.in/yaml.v3"
+
+	"govard/tests/integration/harness"
 )
 
 type frontendSyncIntegrationCompose struct {
@@ -25,7 +27,7 @@ type frontendSyncIntegrationCompose struct {
 func TestFrontendSyncRendersDedicatedHyvaCompose(t *testing.T) {
 	projectDir := t.TempDir()
 	t.Setenv("GOVARD_HOME_DIR", t.TempDir())
-	CopyBlueprints(t, filepath.Join(projectDir, "blueprints"))
+	harness.CopyBlueprints(t, filepath.Join(projectDir, "blueprints"))
 	writeFrontendSyncIntegrationTheme(t, projectDir, "Vendor", "Theme")
 	writeFrontendSyncIntegrationThemeWithoutBrowserSync(t, projectDir, "Vendor", "Additional")
 

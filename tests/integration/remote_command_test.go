@@ -5,10 +5,12 @@ package integration
 
 import (
 	"testing"
+
+	"govard/tests/integration/harness"
 )
 
 func TestRemoteCommandRuntimeWithShims(t *testing.T) {
-	env := NewTestEnvironment(t)
+	env := harness.NewTestEnvironment(t)
 
 	t.Run("RemoteTestUsesSSHChecks", func(t *testing.T) {
 		projectDir := env.CreateProjectFromFixture(t, "magento2/options-local", "remote-test-shims")

@@ -1,9 +1,9 @@
 //go:build integration
 // +build integration
 
-// Package integration provides integration tests for Govard.
-// These tests verify end-to-end workflows and interactions between components.
-package integration
+// Package harness holds the shared integration-test environment, shims,
+// fixtures and lifecycle used by the integration suites.
+package harness
 
 import (
 	"bytes"
@@ -47,24 +47,23 @@ var (
 func NewTestEnvironment(t *testing.T) *TestEnvironment {
 	t.Helper()
 
-	// Find project root
-	_, filename, _, _ := runtime.Caller(0)
-	projectRoot := filepath.Join(filepath.Dir(filename), "..", "..")
+	// Find project root from this source file, independent of cwd depth.
+	root := projectRoot()
 
 	// Build binary if not exists
-	binaryPath := filepath.Join(projectRoot, "bin", "govard-test")
+	binaryPath := filepath.Join(root, "bin", "govard-test")
 	buildGovardBinaryOnce.Do(func() {
-		buildGovardBinaryErr = buildTestBinary(projectRoot, binaryPath)
+		buildGovardBinaryErr = buildTestBinary(root, binaryPath)
 	})
 	if buildGovardBinaryErr != nil {
 		t.Fatalf("Failed to build integration test binary: %v", buildGovardBinaryErr)
 	}
 
 	isolatedBinary := filepath.Join(t.TempDir(), "govard-test")
-	copyBinaryForTest(t, binaryPath, isolatedBinary)
+	CopyBinary(t, binaryPath, isolatedBinary)
 
 	return &TestEnvironment{
-		ProjectRoot:  projectRoot,
+		ProjectRoot:  root,
 		TestProjects: make(map[string]string),
 		BinaryPath:   isolatedBinary,
 	}
@@ -128,7 +127,7 @@ func (env *TestEnvironment) CreateProjectFromFixture(t *testing.T, fixturePath s
 		t.Fatalf("failed to create fixture project dir: %v", err)
 	}
 
-	copyDir(t, src, dst)
+	CopyDir(t, src, dst)
 	env.TestProjects[name] = dst
 	return dst
 }
@@ -192,7 +191,7 @@ func (env *TestEnvironment) RunGovardWithEnv(t *testing.T, projectDir string, ex
 
 	cmd := exec.Command(env.BinaryPath, args...)
 	cmd.Dir = projectDir
-	cmd.Env = envWithOverrides(os.Environ(), extraEnv...)
+	cmd.Env = EnvWithOverrides(os.Environ(), extraEnv...)
 
 	var stdout, stderr bytes.Buffer
 	cmd.Stdout = &stdout
@@ -417,7 +416,7 @@ func CopyBlueprints(t *testing.T, dst string) {
 	}
 }
 
-func copyDir(t *testing.T, src, dst string) {
+func CopyDir(t *testing.T, src, dst string) {
 	t.Helper()
 
 	if err := os.MkdirAll(dst, 0755); err != nil {
@@ -434,7 +433,7 @@ func copyDir(t *testing.T, src, dst string) {
 		dstPath := filepath.Join(dst, entry.Name())
 
 		if entry.IsDir() {
-			copyDir(t, srcPath, dstPath)
+			CopyDir(t, srcPath, dstPath)
 		} else {
 			copyFile(t, srcPath, dstPath)
 		}
@@ -596,7 +595,7 @@ func LoadComposeServices(t *testing.T, composePath string) map[string]interface{
 	return services
 }
 
-func canonicalPathForTest(t *testing.T, path string) string {
+func CanonicalPath(t *testing.T, path string) string {
 	t.Helper()
 
 	resolved, err := filepath.EvalSymlinks(path)
@@ -606,7 +605,7 @@ func canonicalPathForTest(t *testing.T, path string) string {
 	return resolved
 }
 
-func browserOpenCommandNameForTest(t *testing.T) string {
+func BrowserOpenCommandName(t *testing.T) string {
 	t.Helper()
 
 	switch runtime.GOOS {
@@ -622,11 +621,11 @@ func browserOpenCommandNameForTest(t *testing.T) string {
 	}
 }
 
-// installRuntimeCommandShim writes an executable shim named `name` into the
+// InstallRuntimeCommandShim writes an executable shim named `name` into the
 // shim dir that logs its invocation (when GOVARD_TEST_RUNTIME_LOG is set) and
 // exits with exitCode. Shared across tests that need to fake out an
 // arbitrary external command (browser openers, govard-desktop, wails, sudo).
-func installRuntimeCommandShim(t *testing.T, shims *RuntimeShims, name string, exitCode int) {
+func InstallRuntimeCommandShim(t *testing.T, shims *RuntimeShims, name string, exitCode int) {
 	t.Helper()
 	script := fmt.Sprintf(`#!/bin/sh
 set -eu
@@ -640,5 +639,65 @@ exit %d
 	path := filepath.Join(shims.Dir, name)
 	if err := os.WriteFile(path, []byte(script), 0o755); err != nil {
 		t.Fatalf("failed to write %s shim: %v", name, err)
+	}
+}
+
+// projectRoot walks up from this source file to the module root (go.mod), so
+// helpers keep working regardless of the caller's working directory depth.
+func projectRoot() string {
+	_, filename, _, ok := runtime.Caller(0)
+	if !ok {
+		panic("harness: cannot locate repository root: runtime.Caller failed")
+	}
+	dir := filepath.Dir(filename)
+	for {
+		if _, err := os.Stat(filepath.Join(dir, "go.mod")); err == nil {
+			return dir
+		}
+		parent := filepath.Dir(dir)
+		if parent == dir {
+			panic("harness: cannot locate repository root: go.mod not found")
+		}
+		dir = parent
+	}
+}
+
+// EnvWithOverrides returns base with the overrides applied, replacing any
+// existing entries for the same keys.
+func EnvWithOverrides(base []string, overrides ...string) []string {
+	out := []string{}
+	overrideValues := map[string]string{}
+	for _, pair := range overrides {
+		parts := strings.SplitN(pair, "=", 2)
+		if len(parts) != 2 {
+			continue
+		}
+		overrideValues[parts[0]] = parts[1]
+	}
+	for _, pair := range base {
+		parts := strings.SplitN(pair, "=", 2)
+		if len(parts) != 2 {
+			continue
+		}
+		if _, exists := overrideValues[parts[0]]; exists {
+			continue
+		}
+		out = append(out, pair)
+	}
+	for key, value := range overrideValues {
+		out = append(out, key+"="+value)
+	}
+	return out
+}
+
+// CopyBinary copies an executable binary to dst with mode 0755.
+func CopyBinary(t *testing.T, src string, dst string) {
+	t.Helper()
+	data, err := os.ReadFile(src)
+	if err != nil {
+		t.Fatalf("failed to read binary %s: %v", src, err)
+	}
+	if err := os.WriteFile(dst, data, 0o755); err != nil {
+		t.Fatalf("failed to write isolated binary %s: %v", dst, err)
 	}
 }
