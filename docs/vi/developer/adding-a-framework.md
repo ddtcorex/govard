@@ -306,12 +306,12 @@ Thêm dòng vào bảng support/runtime-defaults và một mục ngắn trong [`
 
 ### 9. Test
 
-- `tests/framework_detection_test.go` — một `TestWhimsyDiscovery` khớp với chữ ký `Detect` bạn đã dùng.
-- `tests/framework_definitions_test.go` hoặc một file test riêng cho `whimsy` — assert `Definition()`'s `Config`/`Manifest`/`Bootstrap` được điền đúng như kỳ vọng.
-- `tests/framework_snapshot_test.go` — đây là lưới an toàn golden-snapshot bao phủ *mọi* framework đã đăng ký tự động (render blueprint, `FreshCommands()`, config/profile đã resolve, DB credentials/manifest mặc định) qua `allFrameworkNames`; đăng ký `whimsy` (tự động ngay khi bạn chạy `make generate` sau khi thêm folder — xem bước 6) khiến nó bắt đầu chạy, nhưng fixture golden của nó tại `tests/testdata/framework_snapshots/whimsy/` chưa tồn tại. Sinh chúng khi bạn chắc chắn output render đã đúng:
+- `internal/frameworks/framework_detection_test.go` — một `TestWhimsyDiscovery` khớp với chữ ký `Detect` bạn đã dùng.
+- `internal/frameworks/framework_definitions_test.go` hoặc một file test riêng cho `whimsy` — assert `Definition()`'s `Config`/`Manifest`/`Bootstrap` được điền đúng như kỳ vọng.
+- `internal/frameworks/framework_snapshot_test.go` — đây là lưới an toàn golden-snapshot bao phủ *mọi* framework đã đăng ký tự động (render blueprint, `FreshCommands()`, config/profile đã resolve, DB credentials/manifest mặc định) qua `allFrameworkNames`; đăng ký `whimsy` (tự động ngay khi bạn chạy `make generate` sau khi thêm folder — xem bước 6) khiến nó bắt đầu chạy, nhưng fixture golden của nó tại `tests/testdata/framework_snapshots/whimsy/` chưa tồn tại. Sinh chúng khi bạn chắc chắn output render đã đúng:
 
   ```bash
-  UPDATE_GOLDEN=1 go test ./tests/... -run TestFrameworkSnapshot
+  UPDATE_GOLDEN=1 go test ./internal/frameworks -run TestFrameworkSnapshot
   ```
 
   Luôn xem lại diff của fixture vừa sinh trước khi commit — `UPDATE_GOLDEN=1` ghi ra bất kể code hiện đang sinh ra gì, đúng hay sai.

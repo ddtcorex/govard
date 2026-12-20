@@ -78,8 +78,9 @@ internal/engine/remote/      Remote sync/deploy/SSH helpers
 internal/proxy/              Caddy/proxy route and TLS helpers
 internal/updater/            Update-check notification logic
 internal/ui/                 Terminal rendering helpers
-tests/                       Unit/contract tests
-tests/integration/           Integration tests (tagged and heavier)
+tests/cli/                   Cross-package CLI tests and repository guards
+tests/integration/           Integration test packages and shared harness (tagged)
+tests/testdata/              Shared fixtures
 desktop/frontend/tests/      Node test runner suite for frontend
 install.sh                   Unified installer
 scripts/                     Build helpers (macOS pkg, etc.)
@@ -141,8 +142,7 @@ make test-integration-ci # Integration tests in parallel (CI behavior)
 ### Direct Commands
 
 ```bash
-go test ./...
-go test ./tests/... -v
+go test $(go list ./... | grep -v '^govard/tests/integration') -v
 go test -tags integration ./tests/integration/... -v -timeout 30m
 ```
 
@@ -170,9 +170,11 @@ This loads the real backend bridge with live project data.
 
 | Path | Purpose |
 | :--- | :--- |
-| `tests/` | Package `tests` — most unit tests |
+| `internal/<pkg>/` | Unit tests beside the package they exercise |
+| `tests/cli/` | Cross-package CLI black-box tests and repository guards |
 | `tests/fixtures/` | Shared fixture files |
-| `tests/integration/` | Integration test projects per framework |
+| `tests/testdata/` | Shared fixtures (framework snapshots, integration projects) |
+| `tests/integration/` | Integration test packages per domain + shared harness |
 | `desktop/frontend/tests/` | Node test runner suite |
 
 ### Test Hygiene Rules
@@ -185,20 +187,20 @@ This loads the real backend bridge with live project data.
 
 ### Exporting Internals for Tests
 
-When a test needs access to internal logic from `internal/cmd`:
+Unit tests live beside the package they exercise under `internal/<pkg>/`.
 
-1. Keep production helpers unexported where possible
-2. Add narrow exported wrappers suffixed with `ForTest`
-3. Consume those wrappers from `tests/` package
+1. Prefer a same-package test (`package <pkg>`) when it does not create an import cycle, so it can call unexported helpers directly.
+2. For an external `package <pkg>_test`, keep production helpers unexported and add a narrow exported wrapper suffixed with `ForTest` only when needed.
+3. Remove a `ForTest` wrapper once its last caller goes; never add one without a caller.
 
 ```go
 // internal/cmd/thing.go
 func buildThing(...) { ... }  // unexported
 
-// ForTest export (only add when tests need it)
+// ForTest export (only add when an external test package needs it)
 func BuildThingForTest(...) { return buildThing(...) }
 
-// tests/thing_test.go
+// internal/cmd/thing_test.go (package cmd_test)
 result := cmd.BuildThingForTest(...)
 ```
 
@@ -212,7 +214,7 @@ When adding or modifying a command:
 2. Register with `rootCmd.AddCommand(...)` (or relevant subcommand group)
 3. Ensure flags are explicit with actionable help text
 4. Return errors with context: `fmt.Errorf("operation: %w", err)`
-5. Add/adjust tests in `tests/`
+5. Add/adjust tests beside the owning package, or in `tests/cli` for cross-package CLI flow
 6. Update docs for user-visible command/flag changes
 
 ---

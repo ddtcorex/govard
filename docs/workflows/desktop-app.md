@@ -750,12 +750,12 @@ the container is missing, so `main.js` keeps booting on a page without it.
 | The app window | Bindings active | Real project data |
 | Vite dev (`localhost:5173`) or `dist/` | Bindings unavailable | Mock fallback data + warning toast |
 
-A Go test (`tests/desktop_frontend_bridge_guard_test.go`) fails if any frontend
+A Go test (`tests/cli/desktop_frontend_bridge_guard_test.go`) fails if any frontend
 file other than `services/bridge.js` and `services/events.js` touches
 `window.go`, `window.runtime`, `desktopBridge.runtime`, `@wailsio/runtime` or
 `bindings/`. Both modules are JSDoc-typed with `// @ts-check`, so `pnpm typecheck`
 checks the shapes they declare, and a second Go test
-(`tests/desktop_bindings_contract_test.go`) fails when a route in `bridge.js` no
+(`tests/cli/desktop_bindings_contract_test.go`) fails when a route in `bridge.js` no
 longer matches the generated bindings, so a renamed Go method is caught in CI
 rather than by a user.
 
@@ -787,7 +787,7 @@ what GNOME groups windows by: it looks up the desktop file
 Wayland surface. A window whose id matches no launcher becomes a window-backed
 app, so the dock shows a second, differently named icon next to the pinned one.
 Keep the constant, the file name under `packaging/linux/`, its `StartupWMClass`
-and the GoReleaser entry in lockstep — `tests/linux_desktop_entry_test.go` fails
+and the GoReleaser entry in lockstep — `internal/desktop/linux_desktop_entry_test.go` fails
 when they drift.
 
 ---

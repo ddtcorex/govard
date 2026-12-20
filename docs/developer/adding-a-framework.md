@@ -306,12 +306,12 @@ Add a row to the support/runtime-defaults tables and a short section in [`docs/r
 
 ### 9. Tests
 
-- `tests/framework_detection_test.go` — a `TestWhimsyDiscovery` matching whatever `Detect` signature you used.
-- `tests/framework_definitions_test.go` or a new `whimsy`-specific test file — assert `Definition()`'s `Config`/`Manifest`/`Bootstrap` are populated as expected.
-- `tests/framework_snapshot_test.go` — this is a golden-snapshot regression net covering *every* registered framework automatically (blueprint rendering, `FreshCommands()`, resolved config/profile, manifest/DB-credential defaults) via `allFrameworkNames`; registering `whimsy` (automatic once you run `make generate` after adding its folder — see step 6) makes it start running, but its golden fixtures under `tests/testdata/framework_snapshots/whimsy/` won't exist yet. Generate them once you're confident the rendered output is correct:
+- `internal/frameworks/framework_detection_test.go` — a `TestWhimsyDiscovery` matching whatever `Detect` signature you used.
+- `internal/frameworks/framework_definitions_test.go` or a new `whimsy`-specific test file — assert `Definition()`'s `Config`/`Manifest`/`Bootstrap` are populated as expected.
+- `internal/frameworks/framework_snapshot_test.go` — this is a golden-snapshot regression net covering *every* registered framework automatically (blueprint rendering, `FreshCommands()`, resolved config/profile, manifest/DB-credential defaults) via `allFrameworkNames`; registering `whimsy` (automatic once you run `make generate` after adding its folder — see step 6) makes it start running, but its golden fixtures under `tests/testdata/framework_snapshots/whimsy/` won't exist yet. Generate them once you're confident the rendered output is correct:
 
   ```bash
-  UPDATE_GOLDEN=1 go test ./tests/... -run TestFrameworkSnapshot
+  UPDATE_GOLDEN=1 go test ./internal/frameworks -run TestFrameworkSnapshot
   ```
 
   Always review the generated fixture diff before committing it — `UPDATE_GOLDEN=1` writes whatever the code currently produces, correct or not.
