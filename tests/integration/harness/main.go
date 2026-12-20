@@ -118,7 +118,7 @@ func warmSandboxImages() {
 	}
 
 	for _, warmup := range sandboxWarmups {
-		source := filepath.Join(projectRoot, "tests", "integration", "projects", filepath.FromSlash(warmup.fixture))
+		source := filepath.Join(projectRoot, "tests", "integration", "testdata", "projects", filepath.FromSlash(warmup.fixture))
 		workdir, err := os.MkdirTemp("", "govard-warmup-*")
 		if err != nil {
 			fmt.Fprintf(os.Stderr, "sandbox warm-up skipped for %s/%s: %v\n", warmup.fixture, warmup.profile, err)

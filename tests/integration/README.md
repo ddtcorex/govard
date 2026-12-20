@@ -67,7 +67,7 @@ go test -tags integration ./tests/integration/... -v -run TestDocker
 The integration tests create a test environment that includes:
 
 1. **Test Binary**: A govard binary is built specifically for testing
-2. **Fixture Projects**: reusable projects live under `tests/integration/projects/`
+2. **Fixture Projects**: reusable projects live under `tests/integration/testdata/projects/`
 3. **Temporary Copies**: fixtures are copied into temporary directories per test
 4. **Blueprint Copies**: blueprints can be copied to test projects for rendering
 
@@ -76,7 +76,7 @@ The integration tests create a test environment that includes:
 Integration fixtures are stored in-repo and copied per test for isolation:
 
 ```text
-tests/integration/projects/
+tests/integration/testdata/projects/
 └── magento2/
     ├── clone-basic/
     ├── fresh-basic/

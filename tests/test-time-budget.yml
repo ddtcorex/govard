@@ -104,3 +104,12 @@ suites:
           migrated configuration, which does real file copies and a git checkout.
           Measured 21.05s on CI and 40.54s on a loaded 12-CPU laptop, so the 30s
           default failed the laptop run this entry was derived from.
+      TestUpQuickstartWithShims:
+        budget: 45s
+        reason: >-
+          drives `env up --quickstart` end to end with command shims; the
+          command still waits 20s in storefront readiness for its .test domain
+          and 8s for global proxy readiness when no proxy caddy is running,
+          plus about 4s of validation. Measured 32.37s and 32.32s on a 12-CPU
+          host. Both waits are the production behavior the integration run
+          exercises, not harness overhead.

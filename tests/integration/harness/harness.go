@@ -20,6 +20,9 @@ import (
 
 	"govard/internal/blueprints"
 	"govard/internal/engine"
+	// Side-effect import: registers all framework definitions and their
+	// blueprint mounts for CopyBlueprints and engine lookup in every package.
+	_ "govard/internal/frameworks"
 
 	"gopkg.in/yaml.v3"
 )
@@ -110,11 +113,11 @@ func (env *TestEnvironment) CreateTestProject(t *testing.T, name string, files m
 	return dir
 }
 
-// CreateProjectFromFixture copies a fixture project from tests/integration/projects into a temp project directory.
+// CreateProjectFromFixture copies a fixture project from tests/integration/testdata/projects into a temp project directory.
 func (env *TestEnvironment) CreateProjectFromFixture(t *testing.T, fixturePath string, name string) string {
 	t.Helper()
 
-	src := filepath.Join(env.ProjectRoot, "tests", "integration", "projects", filepath.FromSlash(fixturePath))
+	src := filepath.Join(env.ProjectRoot, "tests", "integration", "testdata", "projects", filepath.FromSlash(fixturePath))
 	if info, err := os.Stat(src); err != nil || !info.IsDir() {
 		if err != nil {
 			t.Fatalf("fixture %s is not available: %v", src, err)
@@ -700,4 +703,27 @@ func CopyBinary(t *testing.T, src string, dst string) {
 	if err := os.WriteFile(dst, data, 0o755); err != nil {
 		t.Fatalf("failed to write isolated binary %s: %v", dst, err)
 	}
+}
+
+// RepoRoot returns the module root directory.
+func RepoRoot() string {
+	return projectRoot()
+}
+
+// AssertContains fails the test unless haystack contains needle.
+func AssertContains(t *testing.T, haystack string, needle string) {
+	t.Helper()
+	if !strings.Contains(haystack, needle) {
+		t.Fatalf("expected %q in output, got:\n%s", needle, haystack)
+	}
+}
+
+// IsolatedHomeEnv returns a HOME environment entry pointing at a fresh temp dir.
+func IsolatedHomeEnv(t *testing.T) []string {
+	t.Helper()
+	home := filepath.Join(t.TempDir(), "home")
+	if err := os.MkdirAll(home, 0o755); err != nil {
+		t.Fatalf("create isolated home dir: %v", err)
+	}
+	return []string{"HOME=" + home}
 }
