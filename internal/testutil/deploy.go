@@ -179,3 +179,18 @@ remotes:
 	t.Cleanup(func() { _ = os.Chdir(previous) })
 	t.Cleanup(resetPlanFlags)
 }
+
+// SameTestFile reports whether left and right refer to the same file.
+func SameTestFile(t testing.TB, left string, right string) bool {
+	t.Helper()
+
+	leftInfo, err := os.Stat(left)
+	if err != nil {
+		t.Fatalf("stat %s: %v", left, err)
+	}
+	rightInfo, err := os.Stat(right)
+	if err != nil {
+		t.Fatalf("stat %s: %v", right, err)
+	}
+	return os.SameFile(leftInfo, rightInfo)
+}
