@@ -2249,7 +2249,7 @@ export class OpMessageAction {
  * replay args, and how it ended. Args are scrubbed at write (see
  * scrubToolHistoryArgv) so the history file never stores raw secrets; a
  * scrubbed record carries "***" placeholders that no longer authenticate,
- * so Task 3's RetryOp must refuse such records at arg validation (fail
+ * so RetryOp must refuse such records at arg validation (fail
  * closed with an actionable error, asking for fresh credentials) instead
  * of replaying a doomed invocation. Only Message is length-capped; Args
  * stay element-complete so non-secret replays keep their exact shape.
@@ -2344,7 +2344,7 @@ export class OpRecord {
 
 /**
  * OpStatus is the terminal state of a desktop operation history record.
- * Retry (Task 3) replays the stored args of failed records only; every
+ * Retry replays the stored args of failed records only; every
  * other status is informational.
  * @readonly
  * @enum {string}
@@ -3790,7 +3790,7 @@ export class ToolOutputPayload {
  * ToolPreset is one allowlisted tool invocation the desktop may run.
  * Display is the human-readable form of the base command, never executed.
  * Argv is the exec-ready base argv (no shell metacharacters by
- * construction); Task 2 appends validated args and runs it with exec.Command
+ * construction); RunTool appends validated args and runs it with exec.Command
  * and no shell.
  */
 export class ToolPreset {
