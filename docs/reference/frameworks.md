@@ -21,9 +21,9 @@ Govard detects supported frameworks and applies runtime defaults plus version-aw
 | Emdash | ✅ | framework defaults | project root | — | — |
 | Drupal | ✅ | ✅ | `/web` | — | — |
 | Symfony | ✅ | ✅ | `/public` | ✅ | ✅ |
-| Shopware | ✅ | framework defaults | `/public` | — | — |
-| CakePHP | ✅ | framework defaults | `/webroot` | — | — |
-| PrestaShop | ✅ | framework defaults | project root | — | — |
+| Shopware | ✅ | ✅ | `/public` | — | — |
+| CakePHP | ✅ | ✅ | `/webroot` | — | — |
+| PrestaShop | ✅ | ✅ | project root | — | — |
 | WordPress | ✅ | ✅ | `/` | ✅ | ✅ |
 | Django | ✅ | framework defaults | project root | — | — |
 | Dagster | ✅ | framework defaults | project root | — | — |
@@ -39,13 +39,13 @@ Govard detects supported frameworks and applies runtime defaults plus version-aw
 
 | Framework | PHP | Node | Python | DB | Cache | Search | Queue |
 | :--- | :---: | :---: | :---: | :--- | :--- | :--- | :--- |
-| Magento 2 | 8.4 | 24 | — | mariadb 11.4 | valkey 8.0.0 | opensearch 2.19.0 | none |
+| Magento 2 | 8.5 | 24 | — | mariadb 11.8 | redis 7.4 | opensearch 3.0 | none |
 | Mage-OS | 8.4 | 24 | — | mariadb 11.8 | redis 7.4 | opensearch 3.0 | none |
-| Magento 1 / OpenMage | 8.1 | — | — | mariadb 10.11 | none | none | none |
+| Magento 1 / OpenMage | 8.1 / 8.2 | — | — | mariadb 10.11 | none | none | none |
 | Laravel | 8.4 | — | — | mariadb 11.4 | none | none | none |
 | Next.js | — | 24 | — | none | none | none | none |
 | Emdash | — | 22 | — | none | none | none | none |
-| Drupal | 8.4 | — | — | mariadb 11.4 | none | none | none |
+| Drupal | 8.5 | — | — | mariadb 11.4 | none | none | none |
 | Symfony | 8.4 | — | — | mariadb 11.4 | none | none | none |
 | Shopware | 8.4 | — | — | mariadb 11.4 | none | none | none |
 | CakePHP | 8.4 | — | — | mariadb 11.4 | none | none | none |
@@ -65,25 +65,43 @@ PHP images configure OPcache with `opcache.revalidate_freq = 0`, so an edited PH
 
 | Framework | Version | PHP Override | Other |
 | :--- | :--- | :--- | :--- |
-| Laravel | 10 | 8.1 | |
-| Laravel | 11 | 8.3 | |
+| Laravel | 9 | 8.1 | MariaDB 10.6 |
+| Laravel | 10 | 8.1 | MariaDB 10.11 |
+| Laravel | 11 | 8.3 | MariaDB 10.11 |
 | Laravel | 12 | 8.4 | |
-| Symfony | 6.0-6.3 | 8.1 | |
-| Symfony | 6.4+ | 8.2 | |
-| Symfony | 7.0-7.1 | 8.2 | |
-| Symfony | 7.2+ | 8.3 | |
-| Drupal | 10 | 8.3 | |
+| Laravel | 13 | 8.4 | |
+| Symfony | 6.0-6.3 | 8.1 | MariaDB 10.6 |
+| Symfony | 6.4 | 8.2 | MariaDB 10.6 |
+| Symfony | 7.0-7.1 | 8.2 | MariaDB 10.11 |
+| Symfony | 7.2+ | 8.3 | MariaDB 10.11 |
+| Symfony | 8 | 8.4 | |
+| Drupal | 9 | 8.1 | MariaDB 10.6 |
+| Drupal | 10 | 8.3 | MariaDB 10.11 |
 | Drupal | 11 | 8.4 | |
-| WordPress | 6.0 | 8.0 | MariaDB 10.6 |
-| WordPress | 6.3 | 8.1 | MariaDB 10.6 |
+| Drupal | 12 | 8.5 | |
+| Shopware | 6.0-6.4 | 7.4 | |
+| Shopware | 6.5 | 8.3 | |
+| Shopware | 6.6+ | 8.4 | |
+| CakePHP | 3 | 7.4 | |
+| CakePHP | 4.0-4.5 | 8.3 | |
+| CakePHP | 4.6+ | 8.4 | |
+| CakePHP | 5.0 | 8.3 | |
+| CakePHP | 5.1+ | 8.4 | |
+| PrestaShop | 1.x | 7.1 | Composer 2.2 |
+| PrestaShop | 8 | 8.1 | |
+| PrestaShop | 9.0 | 8.4 | |
+| PrestaShop | 9.1+ | 8.5 | |
+| WordPress | 6.0-6.3 | 8.1 | MariaDB 10.6 |
 | WordPress | 6.4-6.5 | 8.2 | MariaDB 10.11 |
 | WordPress | 6.6+ | 8.3 | MariaDB 10.11 |
-| WordPress | 6 (bare) | 8.3 | MariaDB 10.11 — bare major resolves to latest minor (6.6+) |
-| WordPress | 7 | 8.4 | MariaDB 11.4 |
-| Magento 2 | 2.4.9+ | 8.4 | MariaDB 11.4, Redis 7.2, OpenSearch 3.0.0, RabbitMQ 4.1.0 |
-| Magento 2 | 2.4.8 | 8.4 | MariaDB 11.4, Redis 7.2, OpenSearch 2.19.0 or 3.0.0 |
-| Magento 2 | 2.4.7 | 8.3 | MariaDB 10.6 or 10.11, Redis 7.2, OpenSearch 2.12.0-2.19.0 |
-| Magento 2 | 2.4.6 | 8.2 | MariaDB 10.6 or 10.11, Redis 7.0-7.2, OpenSearch 2.5.0-2.19.0 |
+| WordPress | 6 (bare) | 8.3 | MariaDB 10.11, bare major resolves to the latest 6.x line (6.6+) |
+| WordPress | 7 | 8.4 | |
+| Magento 2 | 2.4.9 | 8.5 | MariaDB 11.8, Valkey 9.0, OpenSearch 3.0, RabbitMQ 4.2 |
+| Magento 2 | 2.4.8 | 8.4 | MariaDB 11.4, Redis 7.2, OpenSearch 2.19 or 3.0, RabbitMQ 3.13 |
+| Magento 2 | 2.4.7 | 8.3 | MariaDB 10.6 or 10.11, Redis 7.2, OpenSearch 2.12 or 2.19 |
+| Magento 2 | 2.4.6 | 8.2 | MariaDB 10.6 or 10.11, Redis 7.0 or 7.2, OpenSearch 2.5-2.19 |
+
+An empty **Other** cell means the framework default from the table above applies. A PrestaShop project carries no version Govard can read, so it starts on the framework default (PHP 8.1, which both PrestaShop 8 and 9 accept) until you apply a profile: `govard config profile apply --framework prestashop --framework-version 9.1`. PrestaShop 1.x is mapped to PHP 7.1 because it is the one version every 1.7 line accepts; 1.7.8 also runs on 7.4 (`govard config set stack.php_version 7.4`).
 
 > **Audit lint:** `govard audit run --checks lint` (provider `govard`) is supported for Magento 2, Laravel, Symfony, and WordPress — 4 frameworks. `audit lint supported for 4`. Image `govard-glint` bundles native coding standards (WPCS 3.1 for WordPress, Symfony CS for Symfony, PSR12 for Laravel, Magento2 for Magento) + `phpstan/phpstan-symfony` + `phpstan/phpstan-wordpress` so WordPress/Symfony run natively without fallback to PSR12.
 

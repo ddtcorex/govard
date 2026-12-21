@@ -39,26 +39,8 @@ func (s *SymfonyBootstrap) SupportsClone() bool {
 }
 
 func (s *SymfonyBootstrap) FreshCommands() []string {
-	version := s.Options.Version
-	if version == "" {
-		version = "7.0"
-	}
-
-	var skeleton string
-	majorVersion := strings.Split(version, ".")[0]
-	switch majorVersion {
-	case "7":
-		skeleton = "symfony/skeleton"
-	case "6":
-		skeleton = "symfony/skeleton:^6.0"
-	case "5":
-		skeleton = "symfony/website-skeleton:^5.0"
-	default:
-		skeleton = "symfony/skeleton"
-	}
-
 	return []string{
-		"composer create-project " + skeleton + " .",
+		"composer create-project " + s.getSkeletonForVersion(s.Options.Version) + " .",
 	}
 }
 
@@ -263,8 +245,10 @@ func (s *SymfonyBootstrap) getSkeletonForVersion(version string) string {
 	major := parts[0]
 
 	switch major {
+	case "8":
+		return "symfony/skeleton:^8.0"
 	case "7":
-		return "symfony/skeleton"
+		return "symfony/skeleton:^7.0"
 	case "6":
 		return "symfony/skeleton:^6.0"
 	case "5":

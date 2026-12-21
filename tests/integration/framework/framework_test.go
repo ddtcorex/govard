@@ -220,7 +220,7 @@ func TestFrameworkAutoConfiguration(t *testing.T) {
 		{
 			name:             "Drupal",
 			framework:        "drupal",
-			expectedPHP:      "8.4",
+			expectedPHP:      "8.5",
 			expectedNginxPub: "/web",
 		},
 		{

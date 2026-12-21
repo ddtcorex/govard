@@ -31,7 +31,7 @@ services:
             - host.docker.internal:host-gateway
             - mail:host-gateway
         hostname: snapshot-drupal-php-fpm
-        image: ddtcorex/govard-php:8.4
+        image: ddtcorex/govard-php:8.5
         networks:
             - govard-net
         volumes:

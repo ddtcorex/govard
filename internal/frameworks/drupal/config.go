@@ -17,7 +17,7 @@ var config = engine.FrameworkConfig{
 	NGINXPUBLIC:        "/web",
 	NGINXTemplate:      "drupal.conf",
 	DatabaseName:       "drupal",
-	DefaultPHP:         "8.4",
+	DefaultPHP:         "8.5",
 	DefaultDB:          "mariadb",
 	DefaultDBVer:       "11.4",
 	DefaultMySQLVer:    "8.4",
