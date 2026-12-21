@@ -4,7 +4,7 @@
 services:
   varnish:
     hostname: {{ .Config.ProjectName }}-varnish
-    image: {{ $.ImageRepository }}varnish:{{ .Config.Stack.VarnishVersion }}
+    image: {{ .VarnishImage }}
     # varnish 8.0 never finishes shutting down once it has served traffic
     # ("shutdown waiting for 1 reference on boot") and Docker then waits its
     # full 10s grace period before SIGKILL. Storage is malloc, so the kill

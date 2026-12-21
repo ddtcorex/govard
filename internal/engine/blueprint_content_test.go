@@ -17,7 +17,7 @@ func TestRenderMagento2Blueprint(t *testing.T) {
 	testBlueprintRender(t, "magento2", []string{
 		"image: ddtcorex/govard-nginx:1.28",
 		"image: ddtcorex/govard-php-magento2:",
-		"image: ddtcorex/govard-mariadb:",
+		"image: mariadb:",
 		"MYSQL_DATABASE: magento",
 	})
 
@@ -80,7 +80,7 @@ func TestRenderLaravelBlueprint(t *testing.T) {
 	testBlueprintRender(t, "laravel", []string{
 		"image: ddtcorex/govard-nginx:1.28",
 		"image: ddtcorex/govard-php:",
-		"image: ddtcorex/govard-mariadb:",
+		"image: mariadb:",
 		"MYSQL_DATABASE: laravel",
 	})
 }
@@ -576,7 +576,7 @@ func TestRenderMagento1Blueprint(t *testing.T) {
 	testBlueprintRender(t, "magento1", []string{
 		"image: ddtcorex/govard-nginx:1.28",
 		"image: ddtcorex/govard-php-magento1:",
-		"image: ddtcorex/govard-mariadb:",
+		"image: mariadb:",
 		"MYSQL_DATABASE: magento",
 	})
 }
@@ -585,7 +585,7 @@ func TestRenderDrupalBlueprint(t *testing.T) {
 	testBlueprintRender(t, "drupal", []string{
 		"image: ddtcorex/govard-nginx:1.28",
 		"image: ddtcorex/govard-php:",
-		"image: ddtcorex/govard-mariadb:",
+		"image: mariadb:",
 		"MYSQL_DATABASE: drupal",
 	})
 }
@@ -594,7 +594,7 @@ func TestRenderSymfonyBlueprint(t *testing.T) {
 	testBlueprintRender(t, "symfony", []string{
 		"image: ddtcorex/govard-nginx:1.28",
 		"image: ddtcorex/govard-php:",
-		"image: ddtcorex/govard-mariadb:",
+		"image: mariadb:",
 		"MYSQL_DATABASE: symfony",
 	})
 }
@@ -603,7 +603,7 @@ func TestRenderShopwareBlueprint(t *testing.T) {
 	testBlueprintRender(t, "shopware", []string{
 		"image: ddtcorex/govard-nginx:1.28",
 		"image: ddtcorex/govard-php:",
-		"image: ddtcorex/govard-mariadb:",
+		"image: mariadb:",
 		"MYSQL_DATABASE: shopware",
 	})
 }
@@ -612,7 +612,7 @@ func TestRenderCakephpBlueprint(t *testing.T) {
 	testBlueprintRender(t, "cakephp", []string{
 		"image: ddtcorex/govard-nginx:1.28",
 		"image: ddtcorex/govard-php:",
-		"image: ddtcorex/govard-mariadb:",
+		"image: mariadb:",
 		"MYSQL_DATABASE: cakephp",
 	})
 }
@@ -621,7 +621,7 @@ func TestRenderWordpressBlueprint(t *testing.T) {
 	testBlueprintRender(t, "wordpress", []string{
 		"image: ddtcorex/govard-nginx:1.28",
 		"image: ddtcorex/govard-php:",
-		"image: ddtcorex/govard-mariadb:",
+		"image: mariadb:",
 		"MYSQL_DATABASE: wordpress",
 	})
 }
@@ -630,7 +630,7 @@ func TestRenderPrestaShopBlueprint(t *testing.T) {
 	testBlueprintRender(t, "prestashop", []string{
 		"image: ddtcorex/govard-nginx:1.28",
 		"image: ddtcorex/govard-php:",
-		"image: ddtcorex/govard-mariadb:",
+		"image: mariadb:",
 		"MYSQL_DATABASE: prestashop",
 	})
 }
@@ -639,7 +639,7 @@ func TestRenderCustomBlueprint(t *testing.T) {
 	testBlueprintRender(t, "custom", []string{
 		"image: ddtcorex/govard-nginx:1.28",
 		"image: ddtcorex/govard-php:",
-		"image: ddtcorex/govard-mariadb:",
+		"image: mariadb:",
 		"MYSQL_DATABASE: app",
 	})
 }
@@ -827,7 +827,7 @@ func TestRenderMagento2BlueprintWithVarnishAcrossWebServers(t *testing.T) {
 			if !strings.Contains(contentStr, tc.expectedWebImage) {
 				t.Fatalf("expected web image %q, got:\n%s", tc.expectedWebImage, contentStr)
 			}
-			if !strings.Contains(contentStr, "image: ddtcorex/govard-varnish:8.0") {
+			if !strings.Contains(contentStr, "image: varnish:8.0") {
 				t.Fatalf("expected managed varnish image, got:\n%s", contentStr)
 			}
 			if !strings.Contains(contentStr, "- web") {

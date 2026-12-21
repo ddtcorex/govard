@@ -103,9 +103,5 @@ func createAuthJSONFromCredentials(path, repository, username, password, cwd str
 }
 
 func shouldUseGlobalAuthByDefault() bool {
-	stdinInfo, err := os.Stdin.Stat()
-	if err != nil {
-		return true
-	}
-	return (stdinInfo.Mode() & os.ModeCharDevice) == 0
+	return !stdinIsTerminal()
 }

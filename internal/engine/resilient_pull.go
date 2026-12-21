@@ -60,6 +60,9 @@ func RunResilientImagePullsFromCompose(ctx context.Context, composePath string, 
 		seen[image] = struct{}{}
 		images = append(images, image)
 	}
+	if len(images) == 0 {
+		return ResilientPullResult{}, fmt.Errorf("no images found in %s", composePath)
+	}
 	sort.Strings(images)
 
 	var build func(string) error

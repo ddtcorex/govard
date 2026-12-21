@@ -150,7 +150,32 @@ what they do need (nothing at all, SSH + rsync, `cloudflared`, network) — is i
 
 ## 🐳 Docker Images
 
-Govard uses a single PHP Dockerfile with build args instead of versioned folders.
+Govard runs two kinds of images. Images it builds itself are published under
+`ddtcorex/govard-*`, and `GOVARD_IMAGE_REPOSITORY` rewrites only those.
+Everything else is the official upstream image.
+
+**Built by Govard**
+
+- PHP: `php`, `php-magento1` and `php-magento2` with their `-debug` (Xdebug)
+  variants, built from one Dockerfile with build args instead of versioned
+  folders.
+  - PHP 8.1, PHP 8.2 and the legacy 8.3 image build on an Alpine 3.19 base,
+    pinned for Magento's `esconfig.xsd`. PHP 8.3 (current), 8.4 and 8.5 build
+    on the current Alpine base.
+  - Magento 2 below 2.4.8 and Mage-OS below 1.1.0, or a project without
+    `framework_version`, on PHP 8.3 render `php-magento2:8.3-legacy`. Newer
+    releases render `php-magento2:8.3`.
+- Web servers: `nginx` and `apache` (host UID remapping and templated config).
+- Search: `opensearch` and `elasticsearch`, with the `analysis-icu` and
+  `analysis-phonetic` plugins added.
+- Support: `dnsmasq` and `sshd`.
+
+**Official images**
+
+`mariadb:<version>`, `mysql:<version>`, `redis:<version>-alpine`,
+`valkey/valkey:<version>`, `rabbitmq:<version>-management-alpine` and
+`varnish:<version>` are pulled directly from upstream and are not rewritten
+by `GOVARD_IMAGE_REPOSITORY`.
 
 ```bash
 # Standard PHP image

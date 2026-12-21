@@ -884,6 +884,11 @@ func SetEnvDependenciesForTest(deps EnvDependenciesForTest) func() {
 	} else {
 		envDeps.RunCompose = engine.RunCompose
 	}
+	if deps.RenderBlueprintWithProfile != nil {
+		envDeps.RenderBlueprintWithProfile = deps.RenderBlueprintWithProfile
+	} else {
+		envDeps.RenderBlueprintWithProfile = engine.RenderBlueprintWithProfile
+	}
 	if deps.RegisterDomains != nil {
 		envDeps.RegisterDomains = deps.RegisterDomains
 	} else {

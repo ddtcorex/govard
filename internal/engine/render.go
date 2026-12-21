@@ -63,6 +63,12 @@ type RenderData struct {
 	ApacheCustomConfigDir  string
 	DatabaseName           string
 	ImageRepository        string
+	PHPImage               string
+	PHPDebugImage          string
+	DBImage                string
+	CacheImage             string
+	QueueImage             string
+	VarnishImage           string
 	XdebugSessionPattern   string
 	SSHAuthSock            string
 	HostSSHDir             string
@@ -473,6 +479,12 @@ func RenderBlueprintWithProfile(root string, config Config, profile string) erro
 		NGINXTemplate:          fwConfig.NGINXTemplate,
 		DatabaseName:           fwConfig.DatabaseName,
 		ImageRepository:        imageRepo,
+		PHPImage:               PHPImageReference(config, imageRepo, false, ""),
+		PHPDebugImage:          PHPImageReference(config, imageRepo, true, config.Stack.XdebugVersion),
+		DBImage:                ServiceImageReference(config.Stack.Services.DB, config.Stack.DBVersion, imageRepo),
+		CacheImage:             ServiceImageReference(config.Stack.Services.Cache, config.Stack.CacheVersion, imageRepo),
+		QueueImage:             ServiceImageReference(config.Stack.Services.Queue, config.Stack.QueueVersion, imageRepo),
+		VarnishImage:           ServiceImageReference("varnish", config.Stack.VarnishVersion, imageRepo),
 		XdebugSessionPattern:   buildXdebugSessionPattern(config.Stack.XdebugSession),
 		VarnishVclPath:         filepath.Join(GovardHomeDir(), "varnish", config.ProjectName, "default.vcl"),
 		RabbitMQConfPath:       filepath.Join(GovardHomeDir(), "rabbitmq", config.ProjectName, "rabbitmq.conf"),

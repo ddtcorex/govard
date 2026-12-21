@@ -34,3 +34,17 @@ func TestMagento2VarnishTemplateTracksOfficialMagentoDefaults(t *testing.T) {
 		t.Fatalf("expected Magento 2 Varnish template to preserve Content-Security-Policy like the official template, got:\n%s", vcl)
 	}
 }
+
+// A cold Magento answers health_check.php in more than 2s, so a 2s probe marks
+// the only backend sick and Varnish serves 503 after every env up.
+func TestMagento2VarnishProbeStartsHealthyAndToleratesAColdBackend(t *testing.T) {
+	content, err := os.ReadFile(filepath.Join(testutil.RepoRoot(), "internal", "frameworks", "magento2", "blueprint", "varnish", "default.vcl"))
+	if err != nil {
+		t.Fatalf("read default.vcl: %v", err)
+	}
+	for _, expected := range []string{".timeout = 10s;", ".threshold = 5;", ".initial = 5;"} {
+		if !strings.Contains(string(content), expected) {
+			t.Errorf("expected the backend probe to contain %q", expected)
+		}
+	}
+}

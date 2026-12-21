@@ -276,6 +276,7 @@ func registerEngineDefinition(def types.FrameworkDefinition) {
 	engine.RegisterFrameworkConfig(def.Name, def.Config)
 	engine.RegisterFrameworkManifest(def.Name, def.Manifest)
 	engine.RegisterPHPImageVariant(def.Name, def.PHPImageVariant)
+	engine.RegisterPHPImageTag(def.Name, def.PHPImageTag)
 	engine.RegisterNodeImageFlavor(def.Name, def.NodeImageFlavor)
 	engine.RegisterVarnishTemplateFramework(def.Name, def.VarnishTemplateFramework)
 	engine.RegisterDBDriverCategory(def.Name, def.DBDriverCategory)

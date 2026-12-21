@@ -248,3 +248,21 @@ func TestMagentoFamilySampleDataUsesMagentoToolWorkflow(t *testing.T) {
 		t.Fatalf("tool calls = %#v, want %#v", calls, want)
 	}
 }
+
+// The host's ~/.composer/config.json is mounted read-only, so the global
+// audit.block-insecure=false write can fail; the fresh install must turn
+// Composer's policy blocking off for its own commands, with and without the
+// platform pin.
+func TestBuildMagentoFreshCreateProjectCommandDisablesComposerBlocking(t *testing.T) {
+	for name, opts := range map[string]bootstrap.Options{
+		"platform pin":    {MetaPackage: "magento/project-community-edition", Version: "2.4.8-p3", PHPVersion: "8.4"},
+		"no platform pin": {MetaPackage: "magento/project-community-edition", Version: "2.4.8-p3"},
+	} {
+		t.Run(name, func(t *testing.T) {
+			commandLine := magento2.BuildFreshCreateProjectCommand(magento2.Variant, opts)
+			if !strings.HasPrefix(commandLine, "set -e && export COMPOSER_NO_BLOCKING=1 && ") {
+				t.Errorf("expected Composer blocking off before any composer call, got: %s", commandLine)
+			}
+		})
+	}
+}

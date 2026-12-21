@@ -33,13 +33,13 @@ func TestRequiredRuntimeImagesMagento(t *testing.T) {
 	}, "")
 
 	expected := map[string]bool{
-		"ddtcorex/govard-nginx:1.28":        true,
-		"ddtcorex/govard-php-magento2:8.3":  true,
-		"ddtcorex/govard-mariadb:10.6":      true,
-		"ddtcorex/govard-redis:7.4":         true,
-		"ddtcorex/govard-opensearch:2.12.0": true,
-		"ddtcorex/govard-rabbitmq:4.2":      true,
-		"ddtcorex/govard-varnish:8.0":       true,
+		"ddtcorex/govard-nginx:1.28":              true,
+		"ddtcorex/govard-php-magento2:8.3-legacy": true,
+		"mariadb:10.6":                            true,
+		"redis:7.4-alpine":                        true,
+		"ddtcorex/govard-opensearch:2.12.0":       true,
+		"rabbitmq:4.2-management-alpine":          true,
+		"varnish:8.0":                             true,
 	}
 
 	for _, image := range images {
@@ -70,9 +70,9 @@ func TestRequiredRuntimeImagesNextjs(t *testing.T) {
 	}, "")
 
 	expected := map[string]bool{
-		"node:24":                      true,
-		"ddtcorex/govard-redis:7.4":    true,
-		"ddtcorex/govard-rabbitmq:4.2": true,
+		"node:24":                        true,
+		"redis:7.4-alpine":               true,
+		"rabbitmq:4.2-management-alpine": true,
 	}
 
 	for _, image := range images {
@@ -129,10 +129,10 @@ func TestRequiredRuntimeImagesMagentoHybrid(t *testing.T) {
 	}, "")
 
 	expected := map[string]bool{
-		"ddtcorex/govard-nginx:1.28":       true,
-		"ddtcorex/govard-apache:2.4":       true,
-		"ddtcorex/govard-php-magento2:8.3": true,
-		"ddtcorex/govard-mariadb:10.6":     true,
+		"ddtcorex/govard-nginx:1.28":              true,
+		"ddtcorex/govard-apache:2.4":              true,
+		"ddtcorex/govard-php-magento2:8.3-legacy": true,
+		"mariadb:10.6":                            true,
 	}
 
 	for _, image := range images {

@@ -77,6 +77,7 @@ type FrameworkPatch struct {
 	PostCloneHook                           Override[func(bootstrap.Options, string, bootstrap.CmdHelpers) error]
 	IgnorePostCloneError                    Override[func(error, string) bool]
 	PHPImageVariant                         Override[string]
+	PHPImageTag                             Override[func(frameworkVersion, phpVersion string) string]
 	NodeImageFlavor                         Override[string]
 	VarnishTemplateFramework                Override[string]
 	DBDriverCategory                        Override[string]
@@ -136,6 +137,7 @@ func (s FrameworkSpec) Resolve(parent FrameworkDefinition) FrameworkDefinition {
 	s.Patch.DefaultDBCredentials.apply(&resolved.DefaultDBCredentials)
 	s.Patch.DefaultChownDirectories.apply(&resolved.DefaultChownDirectories)
 	s.Patch.PHPImageVariant.apply(&resolved.PHPImageVariant)
+	s.Patch.PHPImageTag.apply(&resolved.PHPImageTag)
 	s.Patch.NodeImageFlavor.apply(&resolved.NodeImageFlavor)
 	s.Patch.VarnishTemplateFramework.apply(&resolved.VarnishTemplateFramework)
 	s.Patch.PHPStanPaths.apply(&resolved.PHPStanPaths)

@@ -109,7 +109,7 @@ func TestSetupInstallArgsGoldenForMageOS(t *testing.T) {
 	}
 }
 
-const legacyFreshCreateProject = "set -e && rm -rf /tmp/govard-create-project && " +
+const legacyFreshCreateProject = "set -e && export COMPOSER_NO_BLOCKING=1 && rm -rf /tmp/govard-create-project && " +
 	"composer create-project -n --ignore-platform-reqs --repository-url=https://repo.magento.com 'magento/project-community-edition' /tmp/govard-create-project '2.4.6' && " +
 	"if command -v rsync >/dev/null 2>&1; then rsync -a /tmp/govard-create-project/ /var/www/html/; else cp -a /tmp/govard-create-project/. /var/www/html/; fi && " +
 	"rm -rf /tmp/govard-create-project"
@@ -169,6 +169,7 @@ func TestComposerPlatformPinMatchesProfilePHP(t *testing.T) {
 		steps := strings.Split(got, " && ")
 		want := []string{
 			"set -e",
+			"export COMPOSER_NO_BLOCKING=1",
 			"rm -rf /tmp/govard-create-project",
 			"composer create-project -n --no-install --ignore-platform-reqs --add-repository --repository-url=https://repo.magento.com 'magento/project-community-edition' /tmp/govard-create-project '" + version + "'",
 			"composer --working-dir=/tmp/govard-create-project config platform.php '" + php + "'",

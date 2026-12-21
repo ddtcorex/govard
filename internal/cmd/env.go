@@ -19,33 +19,35 @@ import (
 )
 
 type EnvDependenciesForTest struct {
-	RunCompose                func(context.Context, engine.ComposeOptions) error
-	RegisterDomains           func([]string, string) error
-	UnregisterDomain          func(string) error
-	RegisterSearchDomains     func([]string, string) error
-	UnregisterSearchDomain    func(string) error
-	RegisterRabbitMQDomains   func([]string, string) error
-	UnregisterRabbitMQDomain  func(string) error
-	AddHostsEntry             func(string) error
-	RemoveHostsEntry          func(string) error
-	IsDomainResolvableLocally func(string) bool
-	RunHooks                  func(engine.Config, string, io.Writer, io.Writer) error
-	RefreshPMAActiveProjects  func() error
+	RunCompose                 func(context.Context, engine.ComposeOptions) error
+	RenderBlueprintWithProfile func(root string, cfg engine.Config, profile string) error
+	RegisterDomains            func([]string, string) error
+	UnregisterDomain           func(string) error
+	RegisterSearchDomains      func([]string, string) error
+	UnregisterSearchDomain     func(string) error
+	RegisterRabbitMQDomains    func([]string, string) error
+	UnregisterRabbitMQDomain   func(string) error
+	AddHostsEntry              func(string) error
+	RemoveHostsEntry           func(string) error
+	IsDomainResolvableLocally  func(string) bool
+	RunHooks                   func(engine.Config, string, io.Writer, io.Writer) error
+	RefreshPMAActiveProjects   func() error
 }
 
 var envDeps = EnvDependenciesForTest{
-	RunCompose:                engine.RunCompose,
-	RegisterDomains:           proxy.RegisterDomains,
-	UnregisterDomain:          proxy.UnregisterDomain,
-	RegisterSearchDomains:     proxy.RegisterSearchDomains,
-	UnregisterSearchDomain:    proxy.UnregisterSearchDomain,
-	RegisterRabbitMQDomains:   proxy.RegisterRabbitMQDomains,
-	UnregisterRabbitMQDomain:  proxy.UnregisterRabbitMQDomain,
-	AddHostsEntry:             engine.AddHostsEntry,
-	RemoveHostsEntry:          engine.RemoveHostsEntry,
-	IsDomainResolvableLocally: engine.IsDomainResolvableLocally,
-	RunHooks:                  engine.RunHooks,
-	RefreshPMAActiveProjects:  engine.RefreshPMAActiveProjects,
+	RunCompose:                 engine.RunCompose,
+	RenderBlueprintWithProfile: engine.RenderBlueprintWithProfile,
+	RegisterDomains:            proxy.RegisterDomains,
+	UnregisterDomain:           proxy.UnregisterDomain,
+	RegisterSearchDomains:      proxy.RegisterSearchDomains,
+	UnregisterSearchDomain:     proxy.UnregisterSearchDomain,
+	RegisterRabbitMQDomains:    proxy.RegisterRabbitMQDomains,
+	UnregisterRabbitMQDomain:   proxy.UnregisterRabbitMQDomain,
+	AddHostsEntry:              engine.AddHostsEntry,
+	RemoveHostsEntry:           engine.RemoveHostsEntry,
+	IsDomainResolvableLocally:  engine.IsDomainResolvableLocally,
+	RunHooks:                   engine.RunHooks,
+	RefreshPMAActiveProjects:   engine.RefreshPMAActiveProjects,
 }
 
 var envCmd = &cobra.Command{
@@ -238,6 +240,9 @@ func proxyEnvToCompose(cmd *cobra.Command, args []string) error {
 		fmt.Fprintln(humanStream)
 		pterm.NewStyle(pterm.BgLightBlue, pterm.FgBlack, pterm.Bold).Println(" Pulling Project Images ")
 		fmt.Fprintln(humanStream)
+		if err := envDeps.RenderBlueprintWithProfile(cwd, config, config.Profile); err != nil {
+			return fmt.Errorf("render compose file: %w", err)
+		}
 		fallbackLocal := !hasFlag("--no-fallback")
 		extraPullArgs := make([]string, 0, len(args))
 		for _, arg := range args[1:] {
@@ -248,7 +253,7 @@ func proxyEnvToCompose(cmd *cobra.Command, args []string) error {
 		}
 		pullArgs := append([]string{"pull", "--ignore-buildable"}, extraPullArgs...)
 
-		err := engine.RunCompose(cmd.Context(), engine.ComposeOptions{
+		err := envDeps.RunCompose(cmd.Context(), engine.ComposeOptions{
 			ProjectDir:  cwd,
 			ProjectName: config.ProjectName,
 			ComposeFile: composePath,

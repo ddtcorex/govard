@@ -4,7 +4,7 @@
 services:
   rabbitmq:
     hostname: {{ .Config.ProjectName }}-rabbitmq
-    image: {{ $.ImageRepository }}rabbitmq:{{ $queueVersion }}
+    image: {{ .QueueImage }}
     volumes:
       - '{{ .RabbitMQConfPath }}:/etc/rabbitmq/rabbitmq.conf:ro'
       - rabbitmq-data{{ if .Config.Profile }}-{{ .Config.Profile }}{{ end }}:/var/lib/rabbitmq

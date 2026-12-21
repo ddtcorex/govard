@@ -44,37 +44,29 @@ func RequiredRuntimeImages(config Config, root string) []string {
 		default:
 			push(fmt.Sprintf("%snginx:%s", imageRepo, config.Stack.NginxVersion))
 		}
-		if variant := PHPImageVariantForFramework(config.Framework); variant != "" {
-			push(fmt.Sprintf("%sphp-%s:%s", imageRepo, variant, config.Stack.PHPVersion))
-		} else {
-			push(fmt.Sprintf("%sphp:%s", imageRepo, config.Stack.PHPVersion))
-		}
+		push(PHPImageReference(config, imageRepo, false, ""))
 	}
 
 	if config.Stack.Services.DB != "" && config.Stack.Services.DB != "none" && !FrameworkUsesNodeRuntime(config.Framework) {
-		push(fmt.Sprintf("%s%s:%s", imageRepo, config.Stack.Services.DB, config.Stack.DBVersion))
+		push(ServiceImageReference(config.Stack.Services.DB, config.Stack.DBVersion, imageRepo))
 	}
 
 	switch config.Stack.Services.Cache {
-	case "redis":
-		push(fmt.Sprintf("%sredis:%s", imageRepo, config.Stack.CacheVersion))
-	case "valkey":
-		push(fmt.Sprintf("%svalkey:%s", imageRepo, config.Stack.CacheVersion))
+	case "redis", "valkey":
+		push(ServiceImageReference(config.Stack.Services.Cache, config.Stack.CacheVersion, imageRepo))
 	}
 
 	switch config.Stack.Services.Search {
-	case "elasticsearch":
-		push(fmt.Sprintf("%selasticsearch:%s", imageRepo, config.Stack.SearchVersion))
-	case "opensearch":
-		push(fmt.Sprintf("%sopensearch:%s", imageRepo, config.Stack.SearchVersion))
+	case "elasticsearch", "opensearch":
+		push(ServiceImageReference(config.Stack.Services.Search, config.Stack.SearchVersion, imageRepo))
 	}
 
 	if config.Stack.Services.Queue == "rabbitmq" {
-		push(fmt.Sprintf("%srabbitmq:%s", imageRepo, config.Stack.QueueVersion))
+		push(ServiceImageReference(config.Stack.Services.Queue, config.Stack.QueueVersion, imageRepo))
 	}
 
 	if config.Stack.Features.Varnish {
-		push(fmt.Sprintf("%svarnish:%s", imageRepo, config.Stack.VarnishVersion))
+		push(ServiceImageReference("varnish", config.Stack.VarnishVersion, imageRepo))
 	}
 
 	seen := make(map[string]struct{}, len(images))
