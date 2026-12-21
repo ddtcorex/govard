@@ -124,6 +124,8 @@ Magento 2 is the deepest supported workflow in Govard.
 - `govard tool magento [command]` runs Magento CLI (`bin/magento`) inside the PHP container
 - The search engine value follows Adobe's documentation per line: `setup:install` and `config auto` (`catalog/search/engine`) use `elasticsearch7` for lines before 2.4.6, even with an OpenSearch backend, and `opensearch` from 2.4.6 when the service is OpenSearch; `config auto` keeps `elasticsuite` when the ElasticSuite module is present, and a Mage-OS `setup:install` always uses `opensearch`
 - A fresh install (`govard bootstrap` with no project yet) pins `config.platform.php` in the generated `composer.json` to the project's PHP (`stack.php_version`) before dependencies are installed, so Composer refuses a requirement above that PHP instead of leaving a vendor tree that does not parse on it. The pin needs Composer 2.2 or later and a known PHP version; a failed pinned install names `stack.php_version` and the `govard config set stack.php_version <version>` command that changes it
+- A fresh install also turns off Composer's security-advisory blocking for `create-project` and the dependency install (`COMPOSER_NO_BLOCKING=1`), because older Magento lines require packages that now carry advisories; run `composer audit` in the project to see them
+- With Varnish enabled, the install ends by clearing the whole Varnish cache, so a page cached before Magento was installed is not served afterwards. The Varnish health probe is Magento's own, so the storefront can answer 503 for a few seconds right after a fresh bootstrap, until the probe sees the backend healthy
 - `govard tool magerun [command]` (Shortcut: `mr`) runs `n98-magerun2` inside the PHP container
 - `govard tool magento cron:install` installs crontabs inside the container
 - Optional Selenium/MFTF support (`mftf: true` in features)
@@ -294,7 +296,7 @@ Object form with explicit `type` causes Govard to inject host-based `MAGE_RUN_CO
 govard tool artisan [command]
 ```
 
-Defaults: web root `/public`, MariaDB 11.4, version-aware PHP.
+Defaults: web root `/public`, MariaDB 11.4, version-aware PHP. A fresh install without `--framework-version` creates Laravel 13.
 
 ### Native Upgrade Pipeline
 
@@ -353,7 +355,7 @@ Worked configuration: [Case 9 — Laravel, Vite frontend, symlinked webroot](/wo
 govard tool drush [command]
 ```
 
-Defaults: web root `/web`, MariaDB 11.4, version-aware PHP.
+Defaults: web root `/web`, MariaDB 11.4, version-aware PHP. A fresh install without `--framework-version` creates the newest Drupal; pass `--framework-version 11` to stay on Drupal 11. The Drupal template ships no Drush, so a fresh install ends at the web installer.
 
 ---
 
@@ -363,7 +365,7 @@ Defaults: web root `/web`, MariaDB 11.4, version-aware PHP.
 govard tool symfony [command]
 ```
 
-Defaults: web root `/public`, MariaDB 11.4, version-aware PHP.
+Defaults: web root `/public`, MariaDB 11.4, version-aware PHP. A fresh install without `--framework-version` creates the newest Symfony the project's PHP accepts.
 
 ### Native Upgrade Pipeline
 
@@ -430,7 +432,7 @@ Worked configuration: [Case 10 — Symfony, Doctrine migrations, PostgreSQL targ
 govard tool shopware [command]
 ```
 
-Defaults: web root `/public`, MariaDB 11.4, PHP 8.4.
+Defaults: web root `/public`, MariaDB 11.4, version-aware PHP. A fresh install always creates the newest Shopware; `--framework-version` only selects the PHP version.
 
 ---
 
@@ -440,7 +442,7 @@ Defaults: web root `/public`, MariaDB 11.4, PHP 8.4.
 govard tool cake [command]
 ```
 
-Defaults: web root `/webroot`, MariaDB 11.4.
+Defaults: web root `/webroot`, MariaDB 11.4, version-aware PHP. A fresh install always creates the newest CakePHP; `--framework-version` only selects the PHP version.
 
 ---
 

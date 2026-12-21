@@ -124,6 +124,8 @@ Magento 2 là framework được hỗ trợ sâu sắc nhất trong Govard.
 - `govard tool magento [command]` chạy Magento CLI (`bin/magento`) bên trong container PHP.
 - Giá trị search engine theo tài liệu của Adobe cho từng dòng: `setup:install` và `config auto` (`catalog/search/engine`) dùng `elasticsearch7` cho các dòng trước 2.4.6, kể cả khi backend là OpenSearch, và `opensearch` từ 2.4.6 khi service là OpenSearch; `config auto` giữ `elasticsuite` khi có module ElasticSuite, và `setup:install` của Mage-OS luôn dùng `opensearch`.
 - Một lần cài mới (`govard bootstrap` khi chưa có project) ghim `config.platform.php` trong `composer.json` được sinh ra về PHP của project (`stack.php_version`) trước khi cài dependency, nên Composer từ chối một requirement cao hơn PHP đó thay vì để lại một vendor tree không parse được trên nó. Việc ghim cần Composer 2.2 trở lên và phiên bản PHP đã biết; một lần cài có ghim thất bại sẽ nêu `stack.php_version` và lệnh `govard config set stack.php_version <version>` để đổi nó.
+- Lần cài mới cũng tắt việc Composer chặn gói có cảnh báo bảo mật cho `create-project` và bước cài dependency (`COMPOSER_NO_BLOCKING=1`), vì các dòng Magento cũ cần những gói nay đã có cảnh báo; chạy `composer audit` trong project để xem danh sách.
+- Khi bật Varnish, quá trình cài kết thúc bằng việc xoá toàn bộ cache Varnish, nên một trang bị cache trước khi Magento được cài sẽ không còn được trả về. Health probe của Varnish giữ nguyên theo Magento, nên storefront có thể trả 503 trong vài giây ngay sau một fresh bootstrap, cho tới khi probe thấy backend hoạt động.
 - `govard tool magerun [command]` (Phím tắt: `mr`) chạy `n98-magerun2` bên trong container PHP.
 - `govard tool magento cron:install` cài đặt các crontab bên trong container.
 - Hỗ trợ Selenium/MFTF tùy chọn (`mftf: true` trong cấu hình features).
@@ -294,7 +296,7 @@ Dạng Object với trường `type` cụ thể giúp Govard tự động inject
 govard tool artisan [command]
 ```
 
-Mặc định: thư mục web root `/public`, MariaDB 11.4, PHP tương ứng theo phiên bản.
+Mặc định: thư mục web root `/public`, MariaDB 11.4, PHP tương ứng theo phiên bản. Cài mới không có `--framework-version` sẽ tạo Laravel 13.
 
 ### Pipeline Nâng cấp Tự động
 
@@ -352,7 +354,7 @@ Cấu hình mẫu: [Ca 9 — Laravel, frontend Vite, webroot symlink](/vi/workfl
 govard tool drush [command]
 ```
 
-Mặc định: thư mục web root `/web`, MariaDB 11.4, PHP tương ứng theo phiên bản.
+Mặc định: thư mục web root `/web`, MariaDB 11.4, PHP tương ứng theo phiên bản. Cài mới không có `--framework-version` sẽ tạo bản Drupal mới nhất; truyền `--framework-version 11` để ở lại Drupal 11. Template của Drupal không kèm Drush, nên lần cài mới dừng ở trình cài đặt trên web.
 
 ---
 
@@ -362,7 +364,7 @@ Mặc định: thư mục web root `/web`, MariaDB 11.4, PHP tương ứng theo 
 govard tool symfony [command]
 ```
 
-Mặc định: thư mục web root `/public`, MariaDB 11.4, PHP tương ứng theo phiên bản.
+Mặc định: thư mục web root `/public`, MariaDB 11.4, PHP tương ứng theo phiên bản. Cài mới không có `--framework-version` sẽ tạo bản Symfony mới nhất mà PHP của project chấp nhận.
 
 ### Pipeline Nâng cấp Tự động
 
@@ -428,7 +430,7 @@ Cấu hình mẫu: [Ca 10 — Symfony, migration Doctrine, target PostgreSQL](/v
 govard tool shopware [command]
 ```
 
-Mặc định: thư mục web root `/public`, MariaDB 11.4, PHP 8.4.
+Mặc định: thư mục web root `/public`, MariaDB 11.4, PHP tương ứng theo phiên bản. Cài mới luôn tạo bản Shopware mới nhất; `--framework-version` chỉ quyết định phiên bản PHP.
 
 ---
 
@@ -438,7 +440,7 @@ Mặc định: thư mục web root `/public`, MariaDB 11.4, PHP 8.4.
 govard tool cake [command]
 ```
 
-Mặc định: thư mục web root `/webroot`, MariaDB 11.4.
+Mặc định: thư mục web root `/webroot`, MariaDB 11.4, PHP tương ứng theo phiên bản. Cài mới luôn tạo bản CakePHP mới nhất; `--framework-version` chỉ quyết định phiên bản PHP.
 
 ---
 

@@ -82,7 +82,7 @@ Govard-native lint (`govard audit run --checks lint --mode project`) matrix:
 
 | Framework | CodingStandard | PHPStanLevel | ProjectPHPVersions | StandalonePHPVersions | Linters |
 | :--- | :--- | :---: | :--- | :--- | :--- |
-| Magento 2 | Magento2 | 5 | 8.1-8.4 (policy) | 8.1-8.5 | phpcs, phpstan |
+| Magento 2 | Magento2 | 5 | 7.4-8.5 | 8.1-8.5 | phpcs, phpstan |
 | Laravel | PSR12 | 5 | 8.1-8.4 | 8.1-8.4 | phpcs, phpstan |
 | Symfony | Symfony | 5 | 8.1-8.4 | 8.1-8.4 | phpcs, phpstan |
 | WordPress | WordPress | 5 | 8.1-8.4 | 8.1-8.4 | phpcs, phpstan |

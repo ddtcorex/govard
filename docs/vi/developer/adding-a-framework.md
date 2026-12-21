@@ -106,6 +106,13 @@ Tạo file `config.go` với một biến cấp package `var config = engine.Fra
 
 Nếu `whimsy` là bản fork gần giống một framework đã có (cùng stack runtime, giá trị mặc định gần như giống hệt), đừng copy nguyên literal — đặt một constructor dùng chung, tham số hóa theo đúng vài field thực sự khác nhau, vào package của framework nào là bản chính/lâu đời hơn, rồi để package của bản fork import thẳng. Hai ví dụ: `magento2.BuildConfig` (`internal/frameworks/magento2/config.go`, được gọi từ `internal/frameworks/mageos/config.go`) và `magento1.BuildConfig` (`internal/frameworks/magento1/config.go`, được gọi từ `internal/frameworks/openmage/config.go`).
 
+**Runtime theo phiên bản: `internal/engine/profiles.json`.** Khi một giá trị mặc định không hợp với mọi dòng phát hành, thêm một danh sách dưới tên framework: `major`, `minor_min` (tuỳ chọn), `php_version`, `db`, `db_version` và `composer_version` (tuỳ chọn). Quy tắc khớp đầu tiên được dùng, nên hãy xếp `minor_min` từ cao xuống thấp; major không có quy tắc sẽ dùng `config.go` kèm cảnh báo. Thêm một ca cho mỗi quy tắc vào `test_fixtures` trong cùng file. Khi có major mới, thêm quy tắc ở đây và thêm ràng buộc phiên bản vào template cài mới của framework. Có hai điều bắt buộc:
+
+- `php_version` phải là phiên bản mà target `php` trong `docker/docker-bake.hcl` có build. Nếu không, `TestEveryFrameworkProfilePHPVersionHasABuiltImage` sẽ báo lỗi.
+- Không đổi `db_version` mà một dòng phát hành đang nhận. Project không khai báo `db_version` sẽ lấy giá trị từ profile, và MariaDB không hạ phiên bản được trên volume đã có dữ liệu. Điều này áp dụng cả với các dòng trước giờ dùng giá trị mặc định trong `config.go`.
+
+Lấy khoảng PHP từ chính `composer.json` của package, không lấy từ bài blog.
+
 ### 2. Dữ liệu manifest — `internal/frameworks/whimsy/manifest.go`
 
 Tạo file `manifest.go` với một biến cấp package `var manifest = engine.FrameworkManifestConfig{...}`: exclude khi sync (`Paths.LocalMedia`/`RemoteMedia`, `WebRootCandidates`), bảng DB nhạy cảm/bỏ qua, và khối `Features`:
