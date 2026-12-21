@@ -9,17 +9,17 @@ import (
 	"govard/internal/engine"
 )
 
-// IsMagentoConfigPathUnavailableForTest exposes isMagentoConfigPathUnavailable for testing in /tests.
+// IsMagentoConfigPathUnavailableForTest exposes isMagentoConfigPathUnavailable for this package's external tests.
 func IsMagentoConfigPathUnavailableForTest(output string) bool {
 	return isMagentoConfigPathUnavailable(output)
 }
 
-// IsMagentoElasticsuiteProjectForTest exposes isMagentoElasticsuiteProject for testing in /tests.
+// IsMagentoElasticsuiteProjectForTest exposes isMagentoElasticsuiteProject for this package's external tests.
 func IsMagentoElasticsuiteProjectForTest() bool {
 	return isMagentoElasticsuiteProject()
 }
 
-// MaybeRunMagentoComposerInstallForTest exposes maybeRunMagentoComposerInstall for tests in /tests.
+// MaybeRunMagentoComposerInstallForTest exposes maybeRunMagentoComposerInstall for this package's external tests.
 func MaybeRunMagentoComposerInstallForTest(projectName string, config engine.Config) {
 	maybeRunMagentoComposerInstall(projectName, config)
 }

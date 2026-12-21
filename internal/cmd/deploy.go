@@ -358,7 +358,7 @@ func reconcileResumeBuildMode(release *deploy.Release, options deploy.Options, e
 	return options, nil
 }
 
-// PrepareResumeForTest exposes prepareResume to the tests/ package. The
+// PrepareResumeForTest exposes prepareResume to tests in other packages. The
 // invariant it pins — that a resume continues the stored record whole — is the
 // whole reason the function exists, so it is tested through this rather than
 // restated in the caller.
@@ -411,7 +411,7 @@ func confirmProtectedRemote(cmd *cobra.Command, config engine.Config, remote str
 	return nil
 }
 
-// ConfirmProtectedRemoteForTest exposes confirmProtectedRemote to the tests/ package.
+// ConfirmProtectedRemoteForTest exposes confirmProtectedRemote to tests in other packages.
 func ConfirmProtectedRemoteForTest(cmd *cobra.Command, config engine.Config, remote string, options deploy.Options, action string) error {
 	return confirmProtectedRemote(cmd, config, remote, options, action)
 }
@@ -480,8 +480,7 @@ func validateFromNeedsResume(plan deploy.Plan, from string, resume bool) error {
 	return fmt.Errorf("--from %q starts after deploy:release, so the run has no release number to expand `{{release_path}}` into: add --resume, or drop --from", from)
 }
 
-// ValidateFromNeedsResumeForTest exposes validateFromNeedsResume to the tests/
-// package.
+// ValidateFromNeedsResumeForTest exposes validateFromNeedsResume to tests in other packages.
 func ValidateFromNeedsResumeForTest(plan deploy.Plan, from string, resume bool) error {
 	return validateFromNeedsResume(plan, from, resume)
 }

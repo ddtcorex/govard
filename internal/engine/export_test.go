@@ -8,8 +8,7 @@ import (
 	"github.com/moby/moby/api/types/container"
 )
 
-// AbsolutizeGatewayMountForTest exposes absolutizeGatewayMount to the tests/
-// package.
+// AbsolutizeGatewayMountForTest exposes absolutizeGatewayMount to this package's external tests.
 func AbsolutizeGatewayMountForTest(content []byte) []byte {
 	return absolutizeGatewayMount(content)
 }
@@ -66,13 +65,12 @@ func CollectConfigDriftWarningsForTest(dir string) []string {
 }
 
 // ComposerHomeOwnershipScriptForTest exposes composerHomeOwnershipScript for
-// tests in /tests.
+// this package's external tests.
 func ComposerHomeOwnershipScriptForTest() string {
 	return composerHomeOwnershipScript()
 }
 
-// EnsureGatewayMountDirForTest exposes ensureGatewayMountDir to the tests/
-// package.
+// EnsureGatewayMountDirForTest exposes ensureGatewayMountDir to this package's external tests.
 func EnsureGatewayMountDirForTest() error {
 	return ensureGatewayMountDir()
 }

@@ -392,7 +392,7 @@ func retargetManifestRevision(output, revision string) (*deploy.ArtifactManifest
 	return manifest, nil
 }
 
-// BuildCacheKeyForTest exposes the cache key to the tests/ package.
+// BuildCacheKeyForTest exposes the cache key to tests in other packages.
 type BuildCacheKeyForTest = buildCacheKey
 
 // BuildCacheKeepForTest exposes how many entries the cache keeps.

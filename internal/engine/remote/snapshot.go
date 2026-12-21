@@ -365,5 +365,3 @@ func ParseRemoteSnapshotListEntries(raw string) ([]RemoteSnapshotEntry, error) {
 	flush()
 	return entries, nil
 }
-
-// ForTest wrappers

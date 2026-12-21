@@ -5,7 +5,7 @@ import (
 	"os"
 )
 
-// InstallSourceForTest exposes detection with an explicit marker value for tests in /tests.
+// InstallSourceForTest exposes detection with an explicit marker value for this package's external tests.
 func InstallSourceForTest(marker string) string {
 	return normalizeInstallSource(os.Getenv(installSourceEnvVar), marker)
 }
@@ -21,7 +21,7 @@ func SetUpdateCheckHTTPClientForTest(client *http.Client) func() {
 	}
 }
 
-// ShouldNotifyUpdateForTest exposes update comparison logic for tests in /tests.
+// ShouldNotifyUpdateForTest exposes update comparison logic for this package's external tests.
 func ShouldNotifyUpdateForTest(currentVersion, latestTag string) bool {
 	return shouldNotifyUpdate(currentVersion, latestTag)
 }

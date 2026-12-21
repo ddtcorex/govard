@@ -55,12 +55,12 @@ func RemoveRabbitMQRouteForTest(config map[string]interface{}, domain string) bo
 	return removeRabbitMQRoute(config, domain)
 }
 
-// IsDefaultFileServerRouteForTest exposes default route detection for tests in /tests.
+// IsDefaultFileServerRouteForTest exposes default route detection for this package's external tests.
 func IsDefaultFileServerRouteForTest(route interface{}) bool {
 	return isDefaultFileServerRoute(route)
 }
 
-// InitCaddyForTest exposes initCaddy for tests in /tests.
+// InitCaddyForTest exposes initCaddy for this package's external tests.
 func InitCaddyForTest(container string) error {
 	return initCaddy(container)
 }

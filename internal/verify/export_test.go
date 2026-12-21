@@ -9,7 +9,7 @@ import (
 // ExcerptForTest exposes excerptOf to the tests package.
 func ExcerptForTest(out string, exitCode int) string { return excerptOf(out, exitCode) }
 
-// ExecGovardForTest exposes execGovard for tests in /tests.
+// ExecGovardForTest exposes execGovard for this package's external tests.
 func ExecGovardForTest(ctx context.Context, cfg engine.Config, opts VerifyOpts, args ...string) Evidence {
 	return execGovard(ctx, cfg, opts, args...)
 }
@@ -23,13 +23,13 @@ func FlagDefaultsForTest() (lintJobs int, timeout string) {
 	return verifyLintJobsDefault, verifyTimeoutDefault
 }
 
-// GovardBinaryForTest exposes govardBinary for tests in /tests.
+// GovardBinaryForTest exposes govardBinary for this package's external tests.
 func GovardBinaryForTest() string { return govardBinary() }
 
-// IsTestBinaryForTest exposes isTestBinary for tests in /tests.
+// IsTestBinaryForTest exposes isTestBinary for this package's external tests.
 func IsTestBinaryForTest(bin string) bool { return isTestBinary(bin) }
 
-// LatestSnapshotNameForTest exposes LatestSnapshotName for tests in /tests.
+// LatestSnapshotNameForTest exposes LatestSnapshotName for this package's external tests.
 func LatestSnapshotNameForTest(projectRoot string) (string, bool) {
 	return LatestSnapshotName(projectRoot)
 }
@@ -42,7 +42,7 @@ func ProbeSearchHealthURLForTest(ctx context.Context, url string) (int, string, 
 	return probeSearchHealthURL(ctx, url)
 }
 
-// ResolveProjectSHAForTest exposes ResolveProjectSHA for tests in /tests.
+// ResolveProjectSHAForTest exposes ResolveProjectSHA for this package's external tests.
 func ResolveProjectSHAForTest(projectRoot string) string { return ResolveProjectSHA(projectRoot) }
 
 // SetExecGovardFakeForTest installs a fake for hermetic tests.

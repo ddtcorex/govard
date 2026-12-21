@@ -954,13 +954,12 @@ func resolvedRemoteForName(ctx context.Context, config engine.Config, name strin
 	return remote, ok, nil
 }
 
-// EnsureRemoteKnownForTest exposes ensureRemoteKnown to the tests/ package.
+// EnsureRemoteKnownForTest exposes ensureRemoteKnown to tests in other packages.
 func EnsureRemoteKnownForTest(config engine.Config, name string) (string, engine.RemoteConfig, error) {
 	return ensureRemoteKnown(config, name)
 }
 
-// ResolvedRemoteForNameForTest exposes resolvedRemoteForName to the tests/
-// package.
+// ResolvedRemoteForNameForTest exposes resolvedRemoteForName to tests in other packages.
 func ResolvedRemoteForNameForTest(ctx context.Context, config engine.Config, name string) (engine.RemoteConfig, bool, error) {
 	return resolvedRemoteForName(ctx, config, name)
 }

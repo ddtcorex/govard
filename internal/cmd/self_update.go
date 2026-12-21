@@ -1123,7 +1123,7 @@ func installViaDeb(client *http.Client, checksumsBody, baseURL, releaseTag, work
 	return nil
 }
 
-// BuildReleaseAssetNameForTest exposes buildReleaseAssetName for tests in /tests.
+// BuildReleaseAssetNameForTest exposes buildReleaseAssetName for tests in other packages.
 func BuildReleaseAssetNameForTest(binaryName, releaseTag, goos, goarch string) (string, string, error) {
 	return buildReleaseAssetName(binaryName, releaseTag, goos, goarch)
 }

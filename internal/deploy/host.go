@@ -147,7 +147,7 @@ func HostForConfig(cfg engine.Config, remoteName string, opts Options) (Host, er
 	return host, nil
 }
 
-// HostForConfigForTest exposes HostForConfig to the tests/ package.
+// HostForConfigForTest exposes HostForConfig to tests in other packages.
 func HostForConfigForTest(cfg engine.Config, remoteName string, opts Options) (Host, error) {
 	return HostForConfig(cfg, remoteName, opts)
 }

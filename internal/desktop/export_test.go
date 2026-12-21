@@ -77,12 +77,12 @@ func AuditCancelledSetSizeForTest() int {
 	return len(lastAuditResultsCache.cancelled)
 }
 
-// BackgroundSyncIdleTimeoutForTest exposes backgroundSyncIdleTimeout for tests in /tests.
+// BackgroundSyncIdleTimeoutForTest exposes backgroundSyncIdleTimeout for this package's external tests.
 func BackgroundSyncIdleTimeoutForTest() time.Duration {
 	return backgroundSyncIdleTimeout
 }
 
-// BrandTrayForTest exposes brandTray for tests in /tests.
+// BrandTrayForTest exposes brandTray for this package's external tests.
 func BrandTrayForTest(t interface {
 	SetLabel(label string)
 	SetTooltip(tooltip string)
@@ -289,7 +289,7 @@ func BuildServiceTargetsFromServicesForTest(services []Service, serviceState map
 // BuildTrayProjectsForTest exposes the tray menu model for tests.
 func BuildTrayProjectsForTest(d Dashboard) []trayProject { return buildTrayProjects(d) }
 
-// CanonicalProjectIDForTest exposes canonicalProjectID for tests in /tests.
+// CanonicalProjectIDForTest exposes canonicalProjectID for this package's external tests.
 func CanonicalProjectIDForTest(input string) string {
 	return canonicalProjectID(input)
 }
@@ -1657,8 +1657,8 @@ func SyncFailedMessageForTest(err error) string {
 }
 
 // SyncingAliasesForTest returns a copy of the alias map so tests can
-// pin alias hygiene (a release must sweep its own aliases) through the
-// tests/ package without exposing the live maps to mutation.
+// pin alias hygiene (a release must sweep its own aliases) through
+// this package's external tests without exposing the live maps to mutation.
 func SyncingAliasesForTest() map[string]string {
 	syncingProjectsMu.Lock()
 	defer syncingProjectsMu.Unlock()

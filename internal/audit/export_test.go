@@ -19,7 +19,7 @@ func CanAllocateResourcesForTest(budget, allocated, request Resources) bool {
 	return canAllocateResources(budget, allocated, request)
 }
 
-// ComposerContentHashForTest exposes composerContentHash to the tests/ package.
+// ComposerContentHashForTest exposes composerContentHash to this package's external tests.
 func ComposerContentHashForTest(manifest []byte) (string, error) {
 	return composerContentHash(manifest)
 }

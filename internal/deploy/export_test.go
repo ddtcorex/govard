@@ -8,51 +8,50 @@ import (
 	"govard/internal/engine"
 )
 
-// ArtifactUploadCommandForContextForTest exposes the seam above to the tests/ package.
+// ArtifactUploadCommandForContextForTest exposes the seam above to this package's external tests.
 func ArtifactUploadCommandForContextForTest(sc *StepContext, artifactDir, releasePath string) string {
 	return artifactUploadCommand(sc, artifactDir, releasePath)
 }
 
-// ArtifactUploadCommandForTest exposes ArtifactUploadCommand to the tests/ package.
+// ArtifactUploadCommandForTest exposes ArtifactUploadCommand to this package's external tests.
 func ArtifactUploadCommandForTest(host Host, source, destination string, progress bool, exclude []string) string {
 	return ArtifactUploadCommand(host, source, destination, progress, exclude)
 }
 
-// AssetsFingerprintForTest exposes AssetsFingerprint to the tests/ package.
+// AssetsFingerprintForTest exposes AssetsFingerprint to this package's external tests.
 func AssetsFingerprintForTest(manifestDigest, command string) string {
 	return AssetsFingerprint(manifestDigest, command)
 }
 
-// CheckDBBackupForTest exposes checkDBBackup to the tests/ package.
+// CheckDBBackupForTest exposes checkDBBackup to this package's external tests.
 func CheckDBBackupForTest(ctx context.Context, sc *StepContext) error {
 	return checkDBBackup(ctx, sc)
 }
 
-// CheckRepositoryReachableForTest exposes checkRepositoryReachable to the
-// tests/ package.
+// CheckRepositoryReachableForTest exposes checkRepositoryReachable to
+// this package's external tests.
 func CheckRepositoryReachableForTest(ctx context.Context, sc *StepContext) error {
 	return checkRepositoryReachable(ctx, sc)
 }
 
-// CheckWritableModeForTest exposes the writable-mode preflight to the tests/
-// package.
+// CheckWritableModeForTest exposes the writable-mode preflight to this package's external tests.
 func CheckWritableModeForTest(ctx context.Context, sc *StepContext) error {
 	return checkWritableMode(ctx, sc)
 }
 
-// ComposerAuthCommandForTest exposes ComposerAuthCommand to the tests/ package.
+// ComposerAuthCommandForTest exposes ComposerAuthCommand to this package's external tests.
 func ComposerAuthCommandForTest(command string) string {
 	return ComposerAuthCommand(command)
 }
 
-// ComposerPHPFloorForTest exposes composerPHPFloor to the tests/ package, which
+// ComposerPHPFloorForTest exposes composerPHPFloor to this package's external tests, which
 // cannot reach it through CoreCheck without a preflight per constraint shape.
 func ComposerPHPFloorForTest(constraint string) (string, bool) {
 	return composerPHPFloor(constraint)
 }
 
-// ComposerPlatformRequirementForTest exposes composerPlatformRequirement to the
-// tests/ package.
+// ComposerPlatformRequirementForTest exposes composerPlatformRequirement to
+// this package's external tests.
 func ComposerPlatformRequirementForTest(workDir string) (string, string) {
 	return composerPlatformRequirement(workDir)
 }
@@ -69,17 +68,17 @@ func DiscoverDeployPathForTest(ctx context.Context, host Host, candidates []stri
 	return discoverDeployPath(ctx, host, candidates)
 }
 
-// ListReleasesForTest exposes ListReleases to the tests/ package.
+// ListReleasesForTest exposes ListReleases to this package's external tests.
 func ListReleasesForTest(ctx context.Context, host Host) ([]ReleaseEntry, error) {
 	return ListReleases(ctx, host)
 }
 
-// LiveReleaseForTest exposes LiveRelease to the tests/ package.
+// LiveReleaseForTest exposes LiveRelease to this package's external tests.
 func LiveReleaseForTest(ctx context.Context, host Host) (*Release, error) {
 	return LiveRelease(ctx, host)
 }
 
-// LiveReleaseNameForTest exposes liveReleaseName to the tests/ package.
+// LiveReleaseNameForTest exposes liveReleaseName to this package's external tests.
 func LiveReleaseNameForTest(ctx context.Context, host Host) string {
 	return liveReleaseName(ctx, host)
 }
@@ -90,19 +89,18 @@ func NewSandboxCommandRunnerForTest(binary string) SandboxCommandRunner {
 	return execSandboxCommand(binary)
 }
 
-// NextReleaseNumberForTest exposes NextReleaseNumber to the tests/ package.
+// NextReleaseNumberForTest exposes NextReleaseNumber to this package's external tests.
 func NextReleaseNumberForTest(ctx context.Context, host Host) (string, error) {
 	return NextReleaseNumber(ctx, host)
 }
 
-// NoteComposerCredentialsForTest exposes noteComposerCredentials to the tests/
-// package, which cannot reach the artifact-mode branch through CoreCheck without
+// NoteComposerCredentialsForTest exposes noteComposerCredentials to this package's external tests, which cannot reach the artifact-mode branch through CoreCheck without
 // a real manifest and a PHP on the target.
 func NoteComposerCredentialsForTest(ctx context.Context, sc *StepContext) error {
 	return noteComposerCredentials(ctx, sc)
 }
 
-// NoteInPlaceSyncPathsForTest exposes the in-place warning to the tests/ package.
+// NoteInPlaceSyncPathsForTest exposes the in-place warning to this package's external tests.
 func NoteInPlaceSyncPathsForTest(ctx context.Context, sc *StepContext) error {
 	return noteInPlaceSyncPaths(ctx, sc)
 }
@@ -134,28 +132,28 @@ func RecipeStepForTest(id, command string) Step {
 	return Step{ID: id, Kind: StepTask, Stage: stage, Title: title, Command: command, Source: "recipe"}
 }
 
-// RefreshSandboxMirrorForTest exposes RefreshSandboxMirror to the tests/ package.
+// RefreshSandboxMirrorForTest exposes RefreshSandboxMirror to this package's external tests.
 func RefreshSandboxMirrorForTest(ctx context.Context, git Runner, repository, mirror string) error {
 	return RefreshSandboxMirror(ctx, git, repository, mirror)
 }
 
-// RenderSettingArgsForTest exposes RenderSettingArgs to the tests/ package.
+// RenderSettingArgsForTest exposes RenderSettingArgs to this package's external tests.
 func RenderSettingArgsForTest(spec ArgsSpec, value any) string {
 	return RenderSettingArgs(spec, value)
 }
 
-// ResolveDumpBinaryForTest exposes resolveDumpBinary to the tests/ package.
+// ResolveDumpBinaryForTest exposes resolveDumpBinary to this package's external tests.
 func ResolveDumpBinaryForTest(ctx context.Context, runtime SandboxRuntime, container string) (string, error) {
 	return resolveDumpBinary(ctx, runtime, container, []string{"mariadb-dump", "mysqldump"})
 }
 
-// ResolveSyntheticSandboxRemoteForTest exposes the injectable core to the
-// tests/ package, so a unit test never shells out to a real docker/git binary.
+// ResolveSyntheticSandboxRemoteForTest exposes the injectable core to
+// this package's external tests, so a unit test never shells out to a real docker/git binary.
 func ResolveSyntheticSandboxRemoteForTest(ctx context.Context, runtime SandboxRuntime, git Runner, projectRoot, projectName string) (engine.RemoteConfig, SandboxLiveness, error) {
 	return resolveSyntheticSandboxRemote(ctx, runtime, git, projectRoot, projectName)
 }
 
-// SelectRollbackTargetForTest exposes SelectRollbackTarget to the tests/ package.
+// SelectRollbackTargetForTest exposes SelectRollbackTarget to this package's external tests.
 func SelectRollbackTargetForTest(ctx context.Context, host Host, to string) (*Release, error) {
 	return SelectRollbackTarget(ctx, host, to)
 }
@@ -181,7 +179,7 @@ func StripDefinerStreamForTest(source io.Reader, target io.Writer, lineLimit int
 	return stripDefinerStream(source, target, lineLimit)
 }
 
-// WithRecipeDefaultsForTest exposes WithRecipeDefaults to the tests/ package.
+// WithRecipeDefaultsForTest exposes WithRecipeDefaults to this package's external tests.
 func WithRecipeDefaultsForTest(recipe Recipe, opts Options) Options {
 	return WithRecipeDefaults(recipe, opts)
 }

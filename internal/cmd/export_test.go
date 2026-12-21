@@ -36,24 +36,24 @@ func ApplyFrameworkAutoConfigurationForTest(config engine.Config) error {
 	return applyFrameworkAutoConfiguration(nil, config)
 }
 
-// BootstrapAdminLinesForTest exposes bootstrapAdminLines for tests in /tests.
+// BootstrapAdminLinesForTest exposes bootstrapAdminLines for this package's external tests.
 func BootstrapAdminLinesForTest(framework, domain string, adminApplied bool) []string {
 	return bootstrapAdminLines(framework, domain, adminApplied)
 }
 
-// BootstrapComposerDumpAutoloadForTest exposes bootstrapComposerDumpAutoload for tests in /tests.
+// BootstrapComposerDumpAutoloadForTest exposes bootstrapComposerDumpAutoload for this package's external tests.
 func BootstrapComposerDumpAutoloadForTest(cmd *cobra.Command, cwd string) error {
 	return bootstrapComposerDumpAutoload(cmd, cwd)
 }
 
-// BootstrapOffersToAddRemoteForTest exposes bootstrapOffersToAddRemote to the
-// tests/ package. The interactive branch it guards cannot be driven from a
+// BootstrapOffersToAddRemoteForTest exposes bootstrapOffersToAddRemote to
+// this package's external tests. The interactive branch it guards cannot be driven from a
 // non-terminal test run, so the decision is pinned where it is made.
 func BootstrapOffersToAddRemoteForTest(source string) bool {
 	return bootstrapOffersToAddRemote(source)
 }
 
-// BuildBootstrapFreshPlanForTest exposes the fresh plan for tests in /tests.
+// BuildBootstrapFreshPlanForTest exposes the fresh plan for this package's external tests.
 func BuildBootstrapFreshPlanForTest(config engine.Config, framework string, opts BootstrapRuntimeOptions) ([]string, error) {
 	def, ok := frameworks.Get(strings.ToLower(strings.TrimSpace(framework)))
 	if !ok {
@@ -92,7 +92,7 @@ func BuildCacheStoreForTest(dir string, key buildCacheKey, built string) error {
 	return storeBuildCache(dir, key, built)
 }
 
-// BuildDBDumpCommandForTest exposes buildDBDumpCommand args for tests in /tests.
+// BuildDBDumpCommandForTest exposes buildDBDumpCommand args for this package's external tests.
 func BuildDBDumpCommandForTest(config engine.Config, options DBCommandOptions) ([]string, error) {
 	command, _, err := buildDBDumpCommand(config, options)
 	if err != nil {
@@ -119,7 +119,7 @@ func BuildDBDumpCommandWithScriptForTest(config engine.Config, options DBCommand
 	return command.Args, script, nil
 }
 
-// BuildDBImportCommandForTest exposes buildDBImportCommand args for tests in /tests.
+// BuildDBImportCommandForTest exposes buildDBImportCommand args for this package's external tests.
 func BuildDBImportCommandForTest(config engine.Config, options DBCommandOptions) ([]string, error) {
 	command, _, err := buildDBImportCommand(config, options)
 	if err != nil {
@@ -128,7 +128,7 @@ func BuildDBImportCommandForTest(config engine.Config, options DBCommandOptions)
 	return command.Args, nil
 }
 
-// BuildInputsDigestForTest exposes buildInputsDigest to the tests/ package.
+// BuildInputsDigestForTest exposes buildInputsDigest to this package's external tests.
 func BuildInputsDigestForTest(recipe deploy.Recipe, hooks []deploy.Hook, options deploy.Options) string {
 	return buildInputsDigest(recipe, hooks, options)
 }
@@ -266,20 +266,20 @@ func BuildUpLockWarningsForTest(expected engine.LockFile, current engine.LockFil
 	return buildUpLockWarnings(expected, current, ignoreFields)
 }
 
-// BuilderToolsForTest exposes builderTools to the tests/ package.
+// BuilderToolsForTest exposes builderTools to this package's external tests.
 func BuilderToolsForTest(ctx context.Context, runner deploy.Runner) string {
 	return builderTools(ctx, runner)
 }
 
-// ChecksumForAssetForTest exposes checksumForAsset for tests in /tests.
+// ChecksumForAssetForTest exposes checksumForAsset for this package's external tests.
 func ChecksumForAssetForTest(checksumsBody, assetName string) (string, error) {
 	return checksumForAsset(checksumsBody, assetName)
 }
 
-// ClassifyCommandErrorForTest exposes classifyCommandError for tests in /tests.
+// ClassifyCommandErrorForTest exposes classifyCommandError for this package's external tests.
 func ClassifyCommandErrorForTest(err error) string { return classifyCommandError(err) }
 
-// ClearTunnelPIDForTest exposes clearTunnelPID to the tests/ package.
+// ClearTunnelPIDForTest exposes clearTunnelPID to this package's external tests.
 func ClearTunnelPIDForTest(projectName string) {
 	clearTunnelPID(projectName)
 }
@@ -294,7 +294,7 @@ func DBReadinessProbeScriptForTest(username, password string) string {
 	return dbReadinessPingScript(username, password)
 }
 
-// DebPackagesToInstallForTest exposes debPackagesToInstall for tests in /tests.
+// DebPackagesToInstallForTest exposes debPackagesToInstall for this package's external tests.
 func DebPackagesToInstallForTest(releaseTag, goarch string, desktopInstalled, desktopRuntimeReady bool, checksumsBody string) ([]string, []string, error) {
 	packages, skipped, err := debPackagesToInstall(releaseTag, goarch, desktopInstalled, desktopRuntimeReady, checksumsBody)
 	assets := make([]string, 0, len(packages))
@@ -308,13 +308,13 @@ func DebPackagesToInstallForTest(releaseTag, goarch string, desktopInstalled, de
 	return assets, skippedAssets, err
 }
 
-// DebugShellInvocationForTest exposes debugShellInvocation for tests in /tests.
+// DebugShellInvocationForTest exposes debugShellInvocation for this package's external tests.
 func DebugShellInvocationForTest(projectName string, args []string) (string, []string) {
 	return debugShellInvocation(projectName, "bash", args)
 }
 
 // DecideDesktopUpdateForTest exposes decideDesktopUpdate as a stable string for
-// tests in /tests.
+// this package's external tests.
 func DecideDesktopUpdateForTest(goos string, desktopTargets []string) string {
 	switch decideDesktopUpdate(goos, desktopTargets) {
 	case desktopUpdateAdded:
@@ -366,14 +366,14 @@ func DesktopBuildTagsForTest(isProd bool) string {
 	return desktopBuildTags(isProd)
 }
 
-// DesktopReleaseShipsForTest exposes desktopReleaseShipsFor for tests in /tests.
+// DesktopReleaseShipsForTest exposes desktopReleaseShipsFor for this package's external tests.
 func DesktopReleaseShipsForTest(goos string) bool { return desktopReleaseShipsFor(goos) }
 
 func DetectLocalAdminURLForTest(config engine.Config) string {
 	return detectLocalAdminURL(config)
 }
 
-// DetectMixedInstallChannelPairsForTest exposes mixed channel detection for tests in /tests.
+// DetectMixedInstallChannelPairsForTest exposes mixed channel detection for this package's external tests.
 func DetectMixedInstallChannelPairsForTest(binaryNames []string, localBinDir, systemBinDir string) [][2]string {
 	return detectMixedInstallChannelPairs(binaryNames, localBinDir, systemBinDir)
 }
@@ -393,7 +393,7 @@ func DoctorFixEnabledForTest(fixFlag, commitFlag bool) bool {
 	return doctorFixEnabled(fixFlag, commitFlag)
 }
 
-// EnsureBootstrapAuthJSONForTest exposes ensureBootstrapAuthJSON for tests in /tests.
+// EnsureBootstrapAuthJSONForTest exposes ensureBootstrapAuthJSON for this package's external tests.
 func EnsureBootstrapAuthJSONForTest(config engine.Config, mageUsername, magePassword string, assumeYes bool) error {
 	return ensureBootstrapAuthJSON(config, BootstrapRuntimeOptions{
 		MageUsername: strings.TrimSpace(mageUsername),
@@ -422,7 +422,7 @@ func ExtensionInstalledInDirsForTest(extensionID string, dirs []string) bool {
 	return extensionInstalledInDirs(extensionID, dirs)
 }
 
-// FetchChannelReleaseTagForTest exposes fetchChannelReleaseTag for tests in /tests.
+// FetchChannelReleaseTagForTest exposes fetchChannelReleaseTag for this package's external tests.
 func FetchChannelReleaseTagForTest(client *http.Client, repo, channel string) (string, error) {
 	return fetchChannelReleaseTag(client, repo, channel)
 }
@@ -447,7 +447,7 @@ func FormatThroughputSuffixForTest(deltaBytes int64, elapsed time.Duration, rema
 	return formatThroughputSuffix(deltaBytes, elapsed, remaining)
 }
 
-// FrameworkFreshInstallManagesOwnEnvUpForTest exposes frameworkFreshInstallManagesOwnEnvUp for tests in /tests.
+// FrameworkFreshInstallManagesOwnEnvUpForTest exposes frameworkFreshInstallManagesOwnEnvUp for this package's external tests.
 func FrameworkFreshInstallManagesOwnEnvUpForTest(framework string) bool {
 	return frameworkFreshInstallManagesOwnEnvUp(framework)
 }
@@ -492,7 +492,7 @@ func GenCompletionForTest(shell string) (string, error) {
 	return buf.String(), nil
 }
 
-// GetConfigValueForTest exposes getConfigValue to the tests/ package.
+// GetConfigValueForTest exposes getConfigValue to this package's external tests.
 func GetConfigValueForTest(config engine.Config, key string) (string, bool) {
 	return getConfigValue(config, key)
 }
@@ -517,7 +517,7 @@ func HasPHPStanConfigForTest(root string) bool {
 	return hasPHPStanConfig(root)
 }
 
-// HumanErrorMessageForTest exposes humanErrorMessage for tests in /tests.
+// HumanErrorMessageForTest exposes humanErrorMessage for this package's external tests.
 func HumanErrorMessageForTest(err error) string { return humanErrorMessage(err) }
 
 // InitFrameworkOptionsForTest exposes the picker data for a registry-parity
@@ -541,7 +541,7 @@ func MergeLaunchConfigForTest(path, workdir string) error {
 	return mergeLaunchConfig(path, workdir)
 }
 
-// MissingSystemDependenciesForTest exposes missingSystemDependencies for tests in /tests.
+// MissingSystemDependenciesForTest exposes missingSystemDependencies for this package's external tests.
 func MissingSystemDependenciesForTest(hasCertutil bool, ldconfigOut string, fileExists func(string) bool, desktopInstalled bool) []string {
 	return missingSystemDependencies(hasCertutil, ldconfigOut, fileExists, desktopInstalled)
 }
@@ -563,7 +563,7 @@ func NormalizeIntelephensePHPVersionForTest(version string) string {
 	return normalizeIntelephensePHPVersion(version)
 }
 
-// NormalizeReleaseTagForTest exposes normalizeReleaseTag for tests in /tests.
+// NormalizeReleaseTagForTest exposes normalizeReleaseTag for this package's external tests.
 func NormalizeReleaseTagForTest(tag string) string {
 	return normalizeReleaseTag(tag)
 }
@@ -628,13 +628,12 @@ func PruneVendorExcludesForTest(path string) ([]string, error) {
 	return pruneVendorExcludes(path)
 }
 
-// ReconcileResumeBuildModeForTest exposes reconcileResumeBuildMode to the tests/
-// package.
+// ReconcileResumeBuildModeForTest exposes reconcileResumeBuildMode to this package's external tests.
 func ReconcileResumeBuildModeForTest(release *deploy.Release, options deploy.Options, explicitBuild string) (deploy.Options, error) {
 	return reconcileResumeBuildMode(release, options, explicitBuild)
 }
 
-// RecordTunnelPIDForTest exposes writeTunnelPIDExclusive to the tests/ package.
+// RecordTunnelPIDForTest exposes writeTunnelPIDExclusive to this package's external tests.
 func RecordTunnelPIDForTest(projectName string, pid int, argv string) error {
 	return writeTunnelPIDExclusive(projectName, pid, strings.Fields(argv))
 }
@@ -671,22 +670,22 @@ func ResetOpenFlagsForTest() {
 	})
 }
 
-// ResolveBootstrapMetaVersionForTest exposes resolveBootstrapMetaVersion for tests in /tests.
+// ResolveBootstrapMetaVersionForTest exposes resolveBootstrapMetaVersion for this package's external tests.
 func ResolveBootstrapMetaVersionForTest(framework, flagVersion, configVersion string, fresh bool) (string, string, string, error) {
 	return resolveBootstrapMetaVersion(framework, flagVersion, configVersion, fresh)
 }
 
-// ResolveDBImportReaderForTest exposes resolveDBImportReader for tests in /tests.
+// ResolveDBImportReaderForTest exposes resolveDBImportReader for this package's external tests.
 func ResolveDBImportReaderForTest(options DBCommandOptions) (io.Reader, io.Closer, int64, error) {
 	return resolveDBImportReader(options)
 }
 
-// ResolveDBRemoteForTest exposes resolveDBRemote for tests in /tests.
+// ResolveDBRemoteForTest exposes resolveDBRemote for this package's external tests.
 func ResolveDBRemoteForTest(config engine.Config, name string, forWrite bool) (engine.RemoteConfig, error) {
 	return resolveDBRemote(config, name, forWrite)
 }
 
-// ResolveDesktopUpdateTargetsForTest exposes desktop update target discovery for tests in /tests.
+// ResolveDesktopUpdateTargetsForTest exposes desktop update target discovery for this package's external tests.
 func ResolveDesktopUpdateTargetsForTest(cliExecutablePath string) []string {
 	return resolveDesktopUpdateTargets(cliExecutablePath)
 }
@@ -730,12 +729,12 @@ func ResolveTryOptionsForTest(args []string) (try.Options, error) {
 	return resolveTryOptions(args)
 }
 
-// RunBootstrapComposerPrepareForTest exposes runBootstrapComposerPrepare for tests in /tests.
+// RunBootstrapComposerPrepareForTest exposes runBootstrapComposerPrepare for this package's external tests.
 func RunBootstrapComposerPrepareForTest(config engine.Config) error {
 	return runBootstrapComposerPrepare(config)
 }
 
-// RunBootstrapFrameworkFreshInstallForTest exposes runBootstrapFrameworkFreshInstall for tests in /tests.
+// RunBootstrapFrameworkFreshInstallForTest exposes runBootstrapFrameworkFreshInstall for this package's external tests.
 func RunBootstrapFrameworkFreshInstallForTest(cmd *cobra.Command, config engine.Config, source, metaVersion string) error {
 	return runBootstrapFrameworkFreshInstall(cmd, config, BootstrapRuntimeOptions{
 		Source:      strings.TrimSpace(source),
@@ -744,36 +743,36 @@ func RunBootstrapFrameworkFreshInstallForTest(cmd *cobra.Command, config engine.
 }
 
 // RunBootstrapFrameworkFreshInstallWithOptionsForTest exposes
-// runBootstrapFrameworkFreshInstall for tests in /tests that need to set
+// runBootstrapFrameworkFreshInstall for this package's external tests that need to set
 // fields RunBootstrapFrameworkFreshInstallForTest doesn't forward (e.g.
 // SkipUp).
 func RunBootstrapFrameworkFreshInstallWithOptionsForTest(cmd *cobra.Command, config engine.Config, opts BootstrapRuntimeOptions) error {
 	return runBootstrapFrameworkFreshInstall(cmd, config, opts)
 }
 
-// RunBootstrapFreshForTest exposes runBootstrapFresh for tests in /tests.
+// RunBootstrapFreshForTest exposes runBootstrapFresh for this package's external tests.
 func RunBootstrapFreshForTest(cmd *cobra.Command, config engine.Config, opts BootstrapRuntimeOptions) (bool, error) {
 	return runBootstrapFresh(cmd, config, opts)
 }
 
-// RunBootstrapHyvaInstallForTest exposes runBootstrapHyvaInstall for tests in /tests.
+// RunBootstrapHyvaInstallForTest exposes runBootstrapHyvaInstall for this package's external tests.
 func RunBootstrapHyvaInstallForTest(cmd *cobra.Command, hyvaToken string) error {
 	return runBootstrapHyvaInstall(cmd, BootstrapRuntimeOptions{
 		HyvaToken: strings.TrimSpace(hyvaToken),
 	})
 }
 
-// RunBootstrapRemoteForTest exposes runBootstrapRemote for tests in /tests.
+// RunBootstrapRemoteForTest exposes runBootstrapRemote for this package's external tests.
 func RunBootstrapRemoteForTest(cmd *cobra.Command, config engine.Config, opts BootstrapRuntimeOptions) error {
 	return runBootstrapRemote(cmd, config, opts)
 }
 
-// RunDeployCheckPreflightForTest exposes runDeployCheckPreflight to the tests/ package.
+// RunDeployCheckPreflightForTest exposes runDeployCheckPreflight to this package's external tests.
 func RunDeployCheckPreflightForTest(cmd *cobra.Command, remoteIsSandbox, serverBuild bool, preflight func() error) error {
 	return runDeployCheckPreflight(cmd, remoteIsSandbox, serverBuild, preflight)
 }
 
-// RunPythonCreateProjectContainerForTest exposes runPythonCreateProjectContainer for tests in /tests.
+// RunPythonCreateProjectContainerForTest exposes runPythonCreateProjectContainer for this package's external tests.
 func RunPythonCreateProjectContainerForTest(config engine.Config, projectDir string, commandLine string) error {
 	return runPythonCreateProjectContainer(config, projectDir, commandLine)
 }
@@ -793,17 +792,17 @@ func SSHKeyCopyConfirmPrinterForTest() *pterm.InteractiveConfirmPrinter {
 	return sshKeyCopyConfirmPrinter()
 }
 
-// SandboxComposerAuthForTest exposes sandboxComposerAuth to the tests/ package.
+// SandboxComposerAuthForTest exposes sandboxComposerAuth to this package's external tests.
 func SandboxComposerAuthForTest(remoteIsSandbox, serverBuild bool, getenv func(string) string, readFile func(string) ([]byte, error), home, cwd string) (string, string) {
 	return sandboxComposerAuth(remoteIsSandbox, serverBuild, getenv, readFile, home, cwd)
 }
 
-// SelfUpdateLatestReleaseURLForTest exposes selfUpdateLatestReleaseURL for tests in /tests.
+// SelfUpdateLatestReleaseURLForTest exposes selfUpdateLatestReleaseURL for this package's external tests.
 func SelfUpdateLatestReleaseURLForTest(repo string) string {
 	return selfUpdateLatestReleaseURL(repo)
 }
 
-// SelfUpdateReleaseBaseURLForTest exposes selfUpdateReleaseBaseURL for tests in /tests.
+// SelfUpdateReleaseBaseURLForTest exposes selfUpdateReleaseBaseURL for this package's external tests.
 func SelfUpdateReleaseBaseURLForTest(repo, releaseTag string) string {
 	return selfUpdateReleaseBaseURL(repo, releaseTag)
 }
@@ -832,7 +831,7 @@ func SetBootstrapRemoteDirExistsForTest(fn func(remoteName string, remoteCfg eng
 	}
 }
 
-// SetConfigValueForTest exposes setConfigValue to the tests/ package.
+// SetConfigValueForTest exposes setConfigValue to this package's external tests.
 func SetConfigValueForTest(config *engine.Config, key string, value string) (bool, error) {
 	return setConfigValue(config, key, value)
 }
@@ -1105,7 +1104,7 @@ func ShouldSkipBootstrapMediaSyncForTest(config engine.Config, source string, me
 	})
 }
 
-// SignalProcessForTest exposes signalProcess to the tests/ package.
+// SignalProcessForTest exposes signalProcess to this package's external tests.
 func SignalProcessForTest(pid int, sig os.Signal) error {
 	return signalProcess(pid, sig)
 }
@@ -1179,17 +1178,17 @@ func TryCommandForTest() *cobra.Command {
 	return tryCmd
 }
 
-// TunnelArgvMatchesForTest exposes tunnelArgvMatches to the tests/ package.
+// TunnelArgvMatchesForTest exposes tunnelArgvMatches to this package's external tests.
 func TunnelArgvMatchesForTest(recorded, observed string) bool {
 	return tunnelArgvMatches(recorded, observed)
 }
 
-// TunnelPIDFileForTest exposes tunnelPIDFilePath to the tests/ package.
+// TunnelPIDFileForTest exposes tunnelPIDFilePath to this package's external tests.
 func TunnelPIDFileForTest(projectName string) string {
 	return tunnelPIDFilePath(projectName)
 }
 
-// TunnelPIDRecordForTest exposes readTunnelPIDRecord to the tests/ package.
+// TunnelPIDRecordForTest exposes readTunnelPIDRecord to this package's external tests.
 func TunnelPIDRecordForTest(projectName string) (TunnelPIDRecord, bool) {
 	record, found, err := readTunnelPIDRecord(projectName)
 	if err != nil {
@@ -1198,7 +1197,7 @@ func TunnelPIDRecordForTest(projectName string) (TunnelPIDRecord, bool) {
 	return record, found
 }
 
-// UnlockForTest exposes unlockDeploy to the tests/ package.
+// UnlockForTest exposes unlockDeploy to this package's external tests.
 func UnlockForTest(ctx context.Context, host deploy.Host, remote string, options deploy.Options, force bool, out io.Writer) error {
 	return unlockDeploy(ctx, host, remote, options, force, out)
 }
@@ -1246,12 +1245,12 @@ func ValidateFrameworkForCommandForTest(commandName string, config engine.Config
 	return nil
 }
 
-// ValidateReleaseTagForTest exposes validateReleaseTag for tests in /tests.
+// ValidateReleaseTagForTest exposes validateReleaseTag for this package's external tests.
 func ValidateReleaseTagForTest(tag string) (string, error) {
 	return validateReleaseTag(tag)
 }
 
-// VersionChannelNoticeForTest exposes versionChannelNotice for tests in /tests.
+// VersionChannelNoticeForTest exposes versionChannelNotice for this package's external tests.
 func VersionChannelNoticeForTest(channel string) string {
 	return versionChannelNotice(channel)
 }
@@ -1266,7 +1265,7 @@ func WarnRootOwnershipRiskForTest(w io.Writer, projectRoot string, euid int, own
 	warnRootOwnershipRiskWith(w, projectRoot, euid, ownerUID)
 }
 
-// WithSandboxComposerAuthForTest exposes withSandboxComposerAuth to the tests/ package.
+// WithSandboxComposerAuthForTest exposes withSandboxComposerAuth to this package's external tests.
 func WithSandboxComposerAuthForTest(cmd *cobra.Command, remoteIsSandbox, serverBuild bool, run func()) {
 	withSandboxComposerAuth(cmd, remoteIsSandbox, serverBuild, run)
 }

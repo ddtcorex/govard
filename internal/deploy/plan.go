@@ -542,7 +542,7 @@ func BuildPlan(recipe Recipe, hooks []Hook) (Plan, error) {
 	return Plan{Steps: ordered, MigrationProbe: recipe.MigrationProbe, VerifyRejectPaths: recipe.VerifyRejectPaths}, nil
 }
 
-// BuildPlanForTest exposes BuildPlan to the tests/ package.
+// BuildPlanForTest exposes BuildPlan to tests in other packages.
 func BuildPlanForTest(recipe Recipe, hooks []Hook) (Plan, error) {
 	return BuildPlan(recipe, hooks)
 }

@@ -96,12 +96,12 @@ func writeDagsterConfigFiles(projectDir string) error {
 	return nil
 }
 
-// WriteDagsterConfigFilesForTest exposes writeDagsterConfigFiles for tests in /tests.
+// WriteDagsterConfigFilesForTest exposes writeDagsterConfigFiles for tests in other packages.
 func WriteDagsterConfigFilesForTest(projectDir string) error {
 	return writeDagsterConfigFiles(projectDir)
 }
 
-// ModuleNameFromPyprojectTomlForTest exposes moduleNameFromPyprojectToml for tests in /tests.
+// ModuleNameFromPyprojectTomlForTest exposes moduleNameFromPyprojectToml for tests in other packages.
 func ModuleNameFromPyprojectTomlForTest(content string) (string, error) {
 	return moduleNameFromPyprojectToml(content)
 }

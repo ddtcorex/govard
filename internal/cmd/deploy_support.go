@@ -392,7 +392,7 @@ func deployVars(host deploy.Host, options deploy.Options) deploy.Vars {
 	return deploy.VarsFor(host, options)
 }
 
-// DeployVarsForTest exposes deployVars to the tests/ package.
+// DeployVarsForTest exposes deployVars to tests in other packages.
 func DeployVarsForTest(host deploy.Host, options deploy.Options) deploy.Vars {
 	return deployVars(host, options)
 }

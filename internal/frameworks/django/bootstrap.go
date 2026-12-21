@@ -280,17 +280,17 @@ func patchDjangoSettingsForDomain(settingsPath string, domain string) error {
 	return os.WriteFile(settingsPath, []byte(content), conventions.DefaultFilePerm)
 }
 
-// PatchDjangoSettingsForDomainForTest exposes patchDjangoSettingsForDomain for tests in /tests.
+// PatchDjangoSettingsForDomainForTest exposes patchDjangoSettingsForDomain for tests in other packages.
 func PatchDjangoSettingsForDomainForTest(settingsPath string, domain string) error {
 	return patchDjangoSettingsForDomain(settingsPath, domain)
 }
 
-// WriteDjangoRequirementsForTest exposes writeDjangoRequirements for tests in /tests.
+// WriteDjangoRequirementsForTest exposes writeDjangoRequirements for tests in other packages.
 func WriteDjangoRequirementsForTest(projectDir string, version string) error {
 	return writeDjangoRequirements(projectDir, version)
 }
 
-// PatchDjangoSettingsForPostgresForTest exposes patchDjangoSettingsForPostgres for tests in /tests.
+// PatchDjangoSettingsForPostgresForTest exposes patchDjangoSettingsForPostgres for tests in other packages.
 func PatchDjangoSettingsForPostgresForTest(settingsPath string) error {
 	return patchDjangoSettingsForPostgres(settingsPath)
 }

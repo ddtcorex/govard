@@ -866,7 +866,7 @@ func globalServicesComposeDirPath() string {
 }
 
 // GlobalServicesComposeDirPathForTest exposes globalServicesComposeDirPath
-// to the tests/ package so the writer-reader agreement (engine render vs
+// to tests in other packages so the writer-reader agreement (engine render vs
 // desktop consumer) stays pinned under GOVARD_HOME_DIR isolation.
 func GlobalServicesComposeDirPathForTest() string {
 	return globalServicesComposeDirPath()

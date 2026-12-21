@@ -62,7 +62,7 @@ func UpgradeFramework(ctx context.Context, config Config, opts UpgradeOptions) e
 	return fn(ctx, config, opts)
 }
 
-// UpgradeFrameworkForTest exposes UpgradeFramework for tests in /tests.
+// UpgradeFrameworkForTest exposes UpgradeFramework for tests in other packages.
 func UpgradeFrameworkForTest(config Config, opts UpgradeOptions) error {
 	return UpgradeFramework(context.Background(), config, opts)
 }

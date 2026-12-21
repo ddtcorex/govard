@@ -280,8 +280,8 @@ func globalProxyComposeDirPath() string {
 	return filepath.Join(engine.GovardHomeDir(), "proxy")
 }
 
-// GlobalProxyComposeDirPathForTest exposes globalProxyComposeDirPath to the
-// tests/ package so the writer-reader agreement (engine render vs svc
+// GlobalProxyComposeDirPathForTest exposes globalProxyComposeDirPath to
+// tests in other packages so the writer-reader agreement (engine render vs svc
 // consumer) stays pinned under GOVARD_HOME_DIR isolation.
 func GlobalProxyComposeDirPathForTest() string {
 	return globalProxyComposeDirPath()
