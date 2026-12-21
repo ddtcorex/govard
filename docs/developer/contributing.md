@@ -17,7 +17,7 @@ This guide covers the expected workflow for contributors working on Govard.
 
 | Tool | Required Version | Check |
 | :--- | :--- | :--- |
-| Go | `1.27.4+` | `go version` |
+| Go | `1.27.5+` | `go version` |
 | Node.js | `20+` | `node --version` |
 | Docker Engine + Compose | latest | `docker --version` |
 | Wails | `v3.1.0`, a Go module: `go tool wails3 version` (desktop only) |

@@ -17,7 +17,7 @@ Tài liệu này hướng dẫn quy trình đóng góp mã nguồn cho dự án 
 
 | Công cụ | Phiên bản yêu cầu | Lệnh kiểm tra |
 | :--- | :--- | :--- |
-| Go | `1.27.4+` | `go version` |
+| Go | `1.27.5+` | `go version` |
 | Node.js | `20+` | `node --version` |
 | Docker Engine + Compose | Mới nhất | `docker --version` |
 | Wails | `v3.1.0`, là Go module: `go tool wails3 version` (chỉ cho desktop) |

@@ -38,7 +38,7 @@ jobs:
       # It reports the standard-library CVEs of the toolchain it RUNS ON, not of
       # this module's floor, and Go's automatic toolchain switching hands it the
       # minimum that satisfies x/vuln's own `go` requirement. x/vuln v1.10.0
-      # requires go 1.26.0 while this module's floor is 1.27.4, so the scan runs
+      # requires go 1.26.0 while this module's floor is 1.27.5, so the scan runs
       # on the patched toolchain go.mod asks for. A pin whose requirement is
       # newer than our floor would drag in that unpatched minimum instead, which
       # is how this job once went red for 19 stdlib CVEs. Bump the pin together

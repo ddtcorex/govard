@@ -27,7 +27,7 @@ DESKTOP_BINARY_NAME="govard-desktop"
 REPO="ddtcorex/govard"
 INSTALL_DIR="/usr/local/bin"
 GOVARD_DIR="/opt/govard"
-MIN_GO_VERSION="1.27.4"
+MIN_GO_VERSION="1.27.5"
 # Fallback only: go.mod is the truth for the Go toolchain floor.
 # govard_go_floor() below reads it whenever a source tree is at hand.
 
