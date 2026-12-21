@@ -157,7 +157,6 @@ jobs:
   build_binaries:
     name: Build Binaries
     runs-on: ubuntu-latest
-    needs: [quality_checks, fast_tests]
     steps:
       - name: Checkout repository
         uses: actions/checkout@v6
