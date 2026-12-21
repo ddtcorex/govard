@@ -106,6 +106,13 @@ Create a `config.go` with a package-level `var config = engine.FrameworkConfig{.
 
 If `whimsy` is a near-fork of an existing framework (same runtime stack, nearly identical defaults), don't duplicate the whole literal — put a small shared constructor, parameterized by just the handful of fields that actually differ, in whichever framework's package is the primary/older implementation, and have the fork's package import it directly. Two examples: `magento2.BuildConfig` (`internal/frameworks/magento2/config.go`, called from `internal/frameworks/mageos/config.go`) and `magento1.BuildConfig` (`internal/frameworks/magento1/config.go`, called from `internal/frameworks/openmage/config.go`).
 
+**Version-specific runtimes: `internal/engine/profiles.json`.** When one default cannot fit every release line, add a list under the framework's name: `major`, an optional `minor_min`, `php_version`, `db`, `db_version` and an optional `composer_version`. The first matching rule wins, so order rules from the highest `minor_min` down; a major with no rule falls back to `config.go` with a warning. Add a case per rule to `test_fixtures` in the same file. When a new major is released, add its rule here and its constraint to the framework's fresh-install template. Two rules apply:
+
+- `php_version` must be a version the `php` target in `docker/docker-bake.hcl` builds. `TestEveryFrameworkProfilePHPVersionHasABuiltImage` fails otherwise.
+- Do not change the `db_version` a release line already resolves to. A project that does not set `db_version` takes it from the profile, and MariaDB cannot be downgraded on an existing volume. This includes lines that so far used the default from `config.go`.
+
+Take the PHP range from the package's own `composer.json`, not from a blog post.
+
 ### 2. Manifest data — `internal/frameworks/whimsy/manifest.go`
 
 Create a `manifest.go` with a package-level `var manifest = engine.FrameworkManifestConfig{...}` literal: sync excludes (`Paths.LocalMedia`/`RemoteMedia`, `WebRootCandidates`), sensitive/ignored DB tables, and the `Features` block:
