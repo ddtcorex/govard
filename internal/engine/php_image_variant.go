@@ -32,6 +32,31 @@ func PHPImageVariantForFramework(framework string) string {
 	return phpImageVariantsByFramework[strings.ToLower(strings.TrimSpace(framework))]
 }
 
+// phpImageTagsByFramework maps a framework name to a resolver that picks the
+// PHP image tag for its framework version (e.g. "8.3" or "8.3-legacy"). A
+// framework without an entry uses the PHP version itself as the tag.
+var phpImageTagsByFramework = map[string]func(frameworkVersion, phpVersion string) string{}
+
+// RegisterPHPImageTag registers fn as the PHP image tag resolver for
+// framework, keyed the same way PHPImageVariantForFramework looks variants up.
+// Called from frameworks.Register alongside RegisterPHPImageVariant. A nil fn
+// is a no-op. Not safe for concurrent calls; intended usage is registration
+// during package init(), before PHPImageReference is ever called.
+func RegisterPHPImageTag(framework string, fn func(frameworkVersion, phpVersion string) string) {
+	framework = strings.ToLower(strings.TrimSpace(framework))
+	if framework == "" || fn == nil {
+		return
+	}
+	phpImageTagsByFramework[framework] = fn
+}
+
+func phpImageTagForFramework(framework string, frameworkVersion string, phpVersion string) string {
+	if fn, ok := phpImageTagsByFramework[strings.ToLower(strings.TrimSpace(framework))]; ok {
+		return fn(frameworkVersion, phpVersion)
+	}
+	return phpVersion
+}
+
 // registeredPHPImageVariants returns the distinct set of registered PHP
 // image variant suffixes (e.g. {"magento1", "magento2"}), used by
 // local_image_fallback.go to recognize a "php-<variant>" service name

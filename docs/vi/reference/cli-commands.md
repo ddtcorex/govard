@@ -486,6 +486,11 @@ credential trước, đừng nghi ngờ orchestration.
 
 **Hành vi của `govard env pull`:**
 
+`env pull` render file compose trước, giống `env up`, nên file compose cũ từ
+phiên bản Govard trước không còn khiến lệnh pull các tag image cũ. Khi file
+compose sau khi render không có image nào, lệnh báo lỗi
+`no images found in <path>` thay vì báo thành công.
+
 Image được pull từng cái một. Nếu một image không thể pull (bị xóa khỏi
 registry, tag không được hỗ trợ, lỗi mạng), Govard vẫn pull tiếp các image
 còn lại và build locally các image do Govard quản lý thay vì dừng toàn bộ

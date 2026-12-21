@@ -100,6 +100,7 @@ func Definition() types.FrameworkDefinition {
 		MinimumBootstrapVersion: "2.0.0",
 		DefaultFreshMetaPackage: "magento/project-community-edition",
 		PHPImageVariant:         "magento2",
+		PHPImageTag:             PHPImageTag,
 		DBDriverCategory:        "magento",
 		// Sandbox seeding: the env/media paths relative to the app workdir,
 		// plus the env.php rewriter and the post-import base_url rewrite.

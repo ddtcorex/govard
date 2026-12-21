@@ -301,41 +301,6 @@ func localBuildSpecForGovardService(service string, tag string, repoPrefix strin
 				{Name: conventions.EnvPHPVersion, Value: tag},
 			},
 		}, nil
-	case "mariadb":
-		return localImageBuildSpec{
-			ContextRel: "mariadb",
-			BuildArgs: []localImageBuildArg{
-				{Name: conventions.EnvMariaDBVersion, Value: tag},
-			},
-		}, nil
-	case "mysql":
-		return localImageBuildSpec{
-			ContextRel: "mysql",
-			BuildArgs: []localImageBuildArg{
-				{Name: conventions.EnvMySQLVersion, Value: tag},
-			},
-		}, nil
-	case "redis":
-		return localImageBuildSpec{
-			ContextRel: "redis",
-			BuildArgs: []localImageBuildArg{
-				{Name: conventions.EnvRedisVersion, Value: tag},
-			},
-		}, nil
-	case "valkey":
-		return localImageBuildSpec{
-			ContextRel: "valkey",
-			BuildArgs: []localImageBuildArg{
-				{Name: conventions.EnvValkeyVersion, Value: tag},
-			},
-		}, nil
-	case "rabbitmq":
-		return localImageBuildSpec{
-			ContextRel: "rabbitmq",
-			BuildArgs: []localImageBuildArg{
-				{Name: conventions.EnvRabbitMQVersion, Value: tag},
-			},
-		}, nil
 	case "opensearch":
 		actualVersion := resolveOpensearchBuildVersion(tag)
 		return localImageBuildSpec{
@@ -357,38 +322,52 @@ func localBuildSpecForGovardService(service string, tag string, repoPrefix strin
 				{Name: "ELASTICSEARCH_IMAGE", Value: elasticsearchImage},
 			},
 		}, nil
-	case "varnish":
-		varnishVersion, varnishImageTag := resolveVarnishBuildVersions(tag)
-		return localImageBuildSpec{
-			ContextRel: "varnish",
-			BuildArgs: []localImageBuildArg{
-				{Name: conventions.EnvVarnishVersion, Value: varnishVersion},
-				{Name: "VARNISH_IMAGE_TAG", Value: varnishImageTag},
-			},
-		}, nil
 	case "dnsmasq":
 		return localImageBuildSpec{
 			ContextRel: "dnsmasq",
 		}, nil
 	default:
 		if variant, ok := phpVariantFromServiceName(service); ok {
+			if _, isBase := strings.CutSuffix(variant, "-base"); isBase {
+				return localImageBuildSpec{
+					ContextRel:    "php",
+					DockerfileRel: filepath.Join("php", "Dockerfile"),
+					BuildArgs: []localImageBuildArg{
+						{Name: conventions.EnvPHPVersion, Value: baseTag},
+						{Name: "PHP_BASE_TAG", Value: baseTag + "-fpm-alpine3.19"},
+					},
+				}, nil
+			}
 			serviceImage := "php-" + variant
+			serviceTag := baseTag
+			phpVersion := baseTag
+			isLegacy := false
+			if stripped, ok := strings.CutSuffix(baseTag, "-legacy"); ok {
+				// The -legacy suffix is generic: it selects the <variant>-base
+				// image instead of the plain php image as the build base.
+				isLegacy = true
+				phpVersion = stripped
+			}
 			if isDebug {
 				return localImageBuildSpec{
 					ContextRel:    "php",
 					DockerfileRel: filepath.Join("php", "debug", "Dockerfile"),
-					BuildArgs:     debugBuildArgs(repoPrefix+serviceImage+":"+baseTag, xdebugVersionOverride),
-					Dependencies:  []string{repoPrefix + serviceImage + ":" + baseTag},
+					BuildArgs:     debugBuildArgs(repoPrefix+serviceImage+":"+serviceTag, xdebugVersionOverride),
+					Dependencies:  []string{repoPrefix + serviceImage + ":" + serviceTag},
 				}, nil
+			}
+			dependency := repoPrefix + "php:" + phpVersion
+			if isLegacy {
+				dependency = repoPrefix + serviceImage + "-base:" + phpVersion
 			}
 			return localImageBuildSpec{
 				ContextRel:    "php",
 				DockerfileRel: filepath.Join("php", variant, "Dockerfile"),
 				BuildArgs: []localImageBuildArg{
-					{Name: conventions.EnvPHPVersion, Value: tag},
+					{Name: conventions.EnvPHPVersion, Value: phpVersion},
 					{Name: "GOVARD_IMAGE_REPOSITORY", Value: repoPrefix},
 				},
-				Dependencies: []string{repoPrefix + "php:" + tag},
+				Dependencies: []string{dependency},
 			}, nil
 		}
 		return localImageBuildSpec{}, fmt.Errorf("unsupported Govard image service %q", service)
@@ -406,7 +385,7 @@ func phpVariantFromServiceName(service string) (string, bool) {
 	}
 	variant := strings.TrimPrefix(service, prefix)
 	for _, v := range registeredPHPImageVariants() {
-		if v == variant {
+		if v == variant || v+"-base" == variant {
 			return variant, true
 		}
 	}
@@ -500,18 +479,6 @@ func resolveNginxBuildVersion(tag string) string {
 			return tag + ".0"
 		}
 		return tag
-	}
-}
-
-func resolveVarnishBuildVersions(tag string) (version string, imageTag string) {
-	tag = strings.TrimSpace(tag)
-	switch tag {
-	case "", "latest":
-		return "7.6", "7.6"
-	case "6.0":
-		return "6.0", "6.0"
-	default:
-		return tag, tag
 	}
 }
 

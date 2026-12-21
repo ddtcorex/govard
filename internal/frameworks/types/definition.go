@@ -267,6 +267,11 @@ type FrameworkDefinition struct {
 	// instead of engine reading the field directly; see
 	// internal/engine/runtime_images.go's PHPImageVariantForFramework.
 	PHPImageVariant string
+	// PHPImageTag returns the PHP image tag for a framework version and PHP
+	// version (e.g. "8.3" or "8.3-legacy"). nil means the PHP version is the
+	// tag. frameworks.Register pushes this into engine.RegisterPHPImageTag so
+	// engine can pick the tag without importing this package.
+	PHPImageTag func(frameworkVersion, phpVersion string) string
 	// NodeImageFlavor controls the Node image tag shape for this framework.
 	// "standard" selects node:<version>; empty uses the generic alpine image.
 	NodeImageFlavor string

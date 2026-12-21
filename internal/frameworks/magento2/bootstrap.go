@@ -132,11 +132,16 @@ func BuildFreshCreateProjectCommand(variant FamilyVariant, opts bootstrap.Option
 		versionPart = " " + engine.ShellQuote(opts.Version)
 	}
 	const stagingDir = "/tmp/govard-create-project"
+	// The host config.json is mounted read-only, so audit.block-insecure=false
+	// may never reach Composer; the env var turns policy blocking off for
+	// these commands only, and Composer before 2.9 ignores it.
+	const noBlocking = "export COMPOSER_NO_BLOCKING=1"
 	syncStep := "if command -v rsync >/dev/null 2>&1; then rsync -a " + stagingDir + "/ " + conventions.DefaultWorkDir + "/; else cp -a " + stagingDir + "/. " + conventions.DefaultWorkDir + "/; fi"
 
 	if !platformPinApplies(opts.PHPVersion, opts.ComposerVersion) {
 		return strings.Join([]string{
 			"set -e",
+			noBlocking,
 			"rm -rf " + stagingDir,
 			"composer create-project -n --ignore-platform-reqs --repository-url=" + variant.RepositoryURL + " " +
 				engine.ShellQuote(opts.MetaPackage) + " " + stagingDir + versionPart,
@@ -147,6 +152,7 @@ func BuildFreshCreateProjectCommand(variant FamilyVariant, opts bootstrap.Option
 
 	return strings.Join([]string{
 		"set -e",
+		noBlocking,
 		"rm -rf " + stagingDir,
 		// --add-repository persists the repository into the new
 		// composer.json, so the separate install below resolves from it too.

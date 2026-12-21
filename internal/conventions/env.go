@@ -11,12 +11,6 @@ const (
 	EnvGovardLock       = "GOVARD_LOCK_PATH"
 
 	EnvPHPVersion           = "PHP_VERSION"
-	EnvMySQLVersion         = "MYSQL_VERSION"
-	EnvMariaDBVersion       = "MARIADB_VERSION"
 	EnvElasticsearchVersion = "ELASTICSEARCH_VERSION"
 	EnvOpenSearchVersion    = "OPENSEARCH_VERSION"
-	EnvRedisVersion         = "REDIS_VERSION"
-	EnvValkeyVersion        = "VALKEY_VERSION"
-	EnvRabbitMQVersion      = "RABBITMQ_VERSION"
-	EnvVarnishVersion       = "VARNISH_VERSION"
 )

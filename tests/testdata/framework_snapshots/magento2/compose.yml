@@ -11,7 +11,7 @@ services:
             MYSQL_ROOT_PASSWORD: root
             MYSQL_USER: magento
         hostname: snapshot-magento2-db
-        image: ddtcorex/govard-mariadb:11.8
+        image: mariadb:11.8
         networks:
             - govard-net
             - govard-proxy

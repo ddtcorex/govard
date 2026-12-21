@@ -26,21 +26,21 @@ services:
   magento2-debug:
     image: ddtcorex/govard-php-magento2:8.2-debug
   db-mariadb:
-    image: ddtcorex/govard-mariadb:10.11
+    image: mariadb:10.11
   db-mysql:
-    image: ddtcorex/govard-mysql:8.0
+    image: mysql:8.0
   cache-redis:
-    image: ddtcorex/govard-redis:7.0
+    image: redis:7.0-alpine
   cache-valkey:
-    image: ddtcorex/govard-valkey:7.2
+    image: valkey/valkey:7.2
   mq:
-    image: ddtcorex/govard-rabbitmq:3.11
+    image: rabbitmq:3.11-management-alpine
   search-opensearch:
     image: ddtcorex/govard-opensearch:2.5
   search-elasticsearch:
     image: ddtcorex/govard-elasticsearch:7.17
   proxy-varnish:
-    image: ddtcorex/govard-varnish:7.0
+    image: varnish:7.0
   dns:
     image: ddtcorex/govard-dnsmasq:latest
 `
@@ -66,14 +66,8 @@ services:
 		{"php", "8.2-debug", "ddtcorex/govard-", ContextSpec{Context: "php", Dockerfile: "php/debug/Dockerfile"}},
 		{"php-magento2", "8.2", "ddtcorex/govard-", ContextSpec{Context: "php", Dockerfile: "php/magento2/Dockerfile"}},
 		{"php-magento2", "8.2-debug", "ddtcorex/govard-", ContextSpec{Context: "php", Dockerfile: "php/debug/Dockerfile"}},
-		{"mariadb", "10.11", "ddtcorex/govard-", ContextSpec{Context: "mariadb", Arg: "MARIADB_VERSION", Val: "10.11"}},
-		{"mysql", "8.0", "ddtcorex/govard-", ContextSpec{Context: "mysql", Arg: "MYSQL_VERSION", Val: "8.0"}},
-		{"redis", "7.0", "ddtcorex/govard-", ContextSpec{Context: "redis", Arg: "REDIS_VERSION", Val: "7.0"}},
-		{"valkey", "7.2", "ddtcorex/govard-", ContextSpec{Context: "valkey", Arg: "VALKEY_VERSION", Val: "7.2"}},
-		{"rabbitmq", "3.11", "ddtcorex/govard-", ContextSpec{Context: "rabbitmq", Arg: "RABBITMQ_VERSION", Val: "3.11"}},
 		{"opensearch", "2.5", "ddtcorex/govard-", ContextSpec{Context: "opensearch", Arg: "OPENSEARCH_VERSION", Val: "2.5.0"}},
 		{"elasticsearch", "7.17", "ddtcorex/govard-", ContextSpec{Context: "elasticsearch", Arg: "ELASTICSEARCH_VERSION", Val: "7.17.10"}},
-		{"varnish", "7.0", "ddtcorex/govard-", ContextSpec{Context: "varnish", Arg: "VARNISH_VERSION", Val: "7.0"}},
 		{"dnsmasq", "latest", "ddtcorex/govard-", ContextSpec{Context: "dnsmasq"}},
 	}
 
@@ -96,6 +90,13 @@ services:
 				}
 			}
 		})
+	}
+
+	// Official images are no longer Govard-managed, so they have no local build spec.
+	for _, service := range []string{"mariadb", "mysql", "redis", "valkey", "rabbitmq", "varnish"} {
+		if _, err := engine.ResolveLocalBuildSpecForTest(service, "latest", "ddtcorex/govard-"); err == nil {
+			t.Errorf("expected official service %q to have no local Govard build spec", service)
+		}
 	}
 
 	// 3. Verify images are extracted from the compose file correctly.

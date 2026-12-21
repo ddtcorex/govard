@@ -4,6 +4,9 @@ import (
 	"context"
 	"errors"
 	"io"
+	"os"
+	"path/filepath"
+	"strings"
 	"testing"
 
 	"govard/internal/engine"
@@ -48,15 +51,15 @@ func TestResolveElasticsearchBuildVersionGenericMinorFallback(t *testing.T) {
 func TestRunResilientImagePullsContinuesAfterFailures(t *testing.T) {
 	images := []string{
 		"ddtcorex/govard-elasticsearch:7.17.28", // pull fails, build fails -> recorded
-		"ddtcorex/govard-mariadb:10.6",          // pull succeeds
-		"ddtcorex/govard-redis:7.0",             // pull fails, local build succeeds
+		"ddtcorex/govard-opensearch:2.19",       // pull succeeds
+		"ddtcorex/govard-elasticsearch:8.15",    // pull fails, local build succeeds
 		"node:24-alpine",                        // third-party: pull fails, no fallback possible
 	}
 
 	pullCalls := make([]string, 0)
 	pullErrs := map[string]error{
 		"ddtcorex/govard-elasticsearch:7.17.28": errors.New("manifest unknown"),
-		"ddtcorex/govard-redis:7.0":             errors.New("not found"),
+		"ddtcorex/govard-elasticsearch:8.15":    errors.New("not found"),
 		"node:24-alpine":                        errors.New("not found"),
 	}
 	buildCalls := make([]string, 0)
@@ -86,10 +89,10 @@ func TestRunResilientImagePullsContinuesAfterFailures(t *testing.T) {
 		t.Fatalf("expected all %d images to be attempted, pull was called for %v", len(images), pullCalls)
 	}
 
-	if len(result.Pulled) != 1 || result.Pulled[0] != "ddtcorex/govard-mariadb:10.6" {
+	if len(result.Pulled) != 1 || result.Pulled[0] != "ddtcorex/govard-opensearch:2.19" {
 		t.Errorf("unexpected pulled set: %v", result.Pulled)
 	}
-	if len(result.BuiltLocally) != 1 || result.BuiltLocally[0] != "ddtcorex/govard-redis:7.0" {
+	if len(result.BuiltLocally) != 1 || result.BuiltLocally[0] != "ddtcorex/govard-elasticsearch:8.15" {
 		t.Errorf("unexpected built-locally set: %v", result.BuiltLocally)
 	}
 	if len(result.Failed) != 2 {
@@ -179,5 +182,32 @@ func TestRunResilientImagePullsReusesCompatibleLocalImage(t *testing.T) {
 	}
 	if buildCalled {
 		t.Error("local build must not run when a compatible image already exists")
+	}
+}
+
+func TestResilientPullFailsWhenComposeListsNoImages(t *testing.T) {
+	tempDir := t.TempDir()
+
+	missingPath := filepath.Join(tempDir, "missing-compose.yml")
+	noImagesPath := filepath.Join(tempDir, "no-images-compose.yml")
+	if err := os.WriteFile(noImagesPath, []byte("services:\n  db:\n    environment:\n      FOO: bar\n"), 0o644); err != nil {
+		t.Fatalf("write compose file: %v", err)
+	}
+
+	for _, composePath := range []string{missingPath, noImagesPath} {
+		t.Run(filepath.Base(composePath), func(t *testing.T) {
+			var out, errOut strings.Builder
+			_, err := engine.RunResilientImagePullsFromCompose(context.Background(), composePath, engine.ResilientPullOptions{}, &out, &errOut)
+			if err == nil {
+				t.Fatal("expected an error when the compose file lists no images")
+			}
+			want := "no images found in " + composePath
+			if !strings.Contains(err.Error(), want) {
+				t.Fatalf("error = %q, want it to contain %q", err.Error(), want)
+			}
+			if out.Len() != 0 || errOut.Len() != 0 {
+				t.Fatalf("expected no output on empty image list, got out=%q err=%q", out.String(), errOut.String())
+			}
+		})
 	}
 }

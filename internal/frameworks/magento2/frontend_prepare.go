@@ -7,11 +7,14 @@ import (
 	"fmt"
 	"os"
 	"os/exec"
+	"path/filepath"
 	"sort"
 	"strings"
 
 	"govard/internal/conventions"
 	"govard/internal/engine"
+
+	"github.com/pterm/pterm"
 )
 
 const lumaThemesScript = `var router = require('./dev/tools/grunt/tools/files-router'); router.set('themes', 'dev/tools/grunt/configs/themes'); process.stdout.write(JSON.stringify(router.get('themes')));`
@@ -29,16 +32,23 @@ type lumaGruntTheme struct {
 	Files  []string `json:"files"`
 }
 
-// PrepareFrontendRuntime prepares Luma theme sources before the frontend
-// services start. Hyva needs no preparation.
+// PrepareFrontendRuntime prepares frontend runtime mount points before the
+// frontend services start and deploys Luma theme sources. The node_modules
+// directories must exist on the host first; otherwise Docker creates them
+// root-owned when it mounts the named volumes through the project bind mount.
 func PrepareFrontendRuntime(ctx context.Context, root string, config engine.Config, composePath string) error {
 	runtime, err := DiscoverFrontendSyncRuntime(root, frontendSyncOptions(config))
 	if err != nil {
 		return err
 	}
 	if runtime.Mode != FrontendSyncModeLuma {
+		ensureFrontendNodeModulesMountPoint(filepath.Join(root, filepath.FromSlash(runtime.BrowserSync.TailwindDir), "node_modules"))
+		for _, theme := range runtime.Themes {
+			ensureFrontendNodeModulesMountPoint(filepath.Join(root, filepath.FromSlash(theme.TailwindDir), "node_modules"))
+		}
 		return nil
 	}
+	ensureFrontendNodeModulesMountPoint(filepath.Join(root, "node_modules"))
 
 	output, err := frontendPrepareRunCompose(ctx, root, config, composePath)
 	if err != nil {
@@ -72,6 +82,28 @@ func PrepareFrontendRuntime(ctx context.Context, root string, config engine.Conf
 		}
 	}
 	return nil
+}
+
+func ensureFrontendNodeModulesMountPoint(path string) {
+	if err := os.MkdirAll(path, 0o755); err != nil {
+		warnFrontendMountPointNotWritable(path, err)
+		return
+	}
+	probe, err := os.CreateTemp(path, ".govard-write-probe-*")
+	if err != nil {
+		warnFrontendMountPointNotWritable(path, err)
+		return
+	}
+	probeName := probe.Name()
+	_ = probe.Close()
+	_ = os.Remove(probeName)
+}
+
+func warnFrontendMountPointNotWritable(path string, err error) {
+	pterm.Warning.Printf(
+		"Frontend mount point %s is not writable by the host user (%v); Docker may create files there as root. Fix it with: sudo chown -R $(id -u):$(id -g) %s\n",
+		path, err, path,
+	)
 }
 
 func defaultFrontendPrepareRunCompose(ctx context.Context, root string, config engine.Config, composePath string) (string, error) {

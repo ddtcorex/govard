@@ -27,7 +27,7 @@ func TestRenderBlueprintWithRabbitMQ(t *testing.T) {
 	if !strings.Contains(content, "rabbitmq:") {
 		t.Fatalf("Expected rabbitmq service in compose output")
 	}
-	if !strings.Contains(content, "ddtcorex/govard-rabbitmq:4.2") {
+	if !strings.Contains(content, "rabbitmq:4.2-management-alpine") {
 		t.Fatalf("Expected rabbitmq image to use default version")
 	}
 	if !strings.Contains(content, "/etc/rabbitmq/rabbitmq.conf:ro") {
@@ -53,7 +53,7 @@ func TestRenderBlueprintWithValkey(t *testing.T) {
 		},
 	})
 
-	if !strings.Contains(content, "ddtcorex/govard-valkey:9.0") {
+	if !strings.Contains(content, "valkey/valkey:9.0") {
 		t.Fatalf("Expected valkey image with default version")
 	}
 }

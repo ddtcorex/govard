@@ -143,7 +143,33 @@ Không cần quyền `sudo` — bạn có thể cài đặt mọi thứ ở loca
 
 ## 🐳 Docker Images
 
-Govard sử dụng một Dockerfile PHP duy nhất với build args thay vì các thư mục phân chia theo version.
+Govard dùng hai loại image. Image do Govard tự build được publish dưới
+`ddtcorex/govard-*`, và `GOVARD_IMAGE_REPOSITORY` chỉ đổi tiền tố của những
+image đó. Các service còn lại dùng image chính thức từ upstream.
+
+**Image do Govard build**
+
+- PHP: `php`, `php-magento1` và `php-magento2` cùng các biến thể `-debug`
+  (Xdebug), build từ một Dockerfile duy nhất với build args thay vì các thư
+  mục phân chia theo version.
+  - PHP 8.1, PHP 8.2 và image 8.3 legacy build trên base Alpine 3.19, được ghìm
+    lại cho `esconfig.xsd` của Magento. PHP 8.3 (hiện hành), 8.4 và 8.5 build
+    trên base Alpine hiện hành.
+  - Magento 2 dưới 2.4.8 và Mage-OS dưới 1.1.0, hoặc dự án không có
+    `framework_version`, với PHP 8.3 sẽ render `php-magento2:8.3-legacy`. Các
+    phiên bản mới hơn render `php-magento2:8.3`.
+- Web server: `nginx` và `apache` (đổi UID người dùng host và cấu hình theo
+  template).
+- Search: `opensearch` và `elasticsearch`, có thêm plugin `analysis-icu` và
+  `analysis-phonetic`.
+- Hỗ trợ: `dnsmasq` và `sshd`.
+
+**Image chính thức**
+
+`mariadb:<version>`, `mysql:<version>`, `redis:<version>-alpine`,
+`valkey/valkey:<version>`, `rabbitmq:<version>-management-alpine` và
+`varnish:<version>` được pull trực tiếp từ upstream và không bị đổi theo
+`GOVARD_IMAGE_REPOSITORY`.
 
 ```bash
 # Image PHP tiêu chuẩn

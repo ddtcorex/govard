@@ -52,26 +52,11 @@ func TestLocalBuildSpecPHPMagento2(t *testing.T) {
 	}
 }
 
-func TestLocalBuildSpecVarnishLatest(t *testing.T) {
-	spec, err := engine.ResolveLocalBuildSpecForTest("varnish", "latest", "ddtcorex/govard-")
-	if err != nil {
-		t.Fatalf("local build spec: %v", err)
-	}
-
-	if spec.ContextRel != "varnish" {
-		t.Fatalf("unexpected context %q", spec.ContextRel)
-	}
-	if spec.BuildArgs["VARNISH_VERSION"] != "7.6" {
-		t.Fatalf("expected VARNISH_VERSION=7.6, got %q", spec.BuildArgs["VARNISH_VERSION"])
-	}
-	if spec.BuildArgs["VARNISH_IMAGE_TAG"] != "7.6" {
-		t.Fatalf("expected VARNISH_IMAGE_TAG=7.6, got %q", spec.BuildArgs["VARNISH_IMAGE_TAG"])
-	}
-}
-
 func TestLocalBuildSpecUnsupportedService(t *testing.T) {
-	if _, err := engine.ResolveLocalBuildSpecForTest("unknown", "latest", "ddtcorex/govard-"); err == nil {
-		t.Fatal("expected unsupported service to return error")
+	for _, service := range []string{"unknown", "mariadb", "mysql", "redis", "valkey", "rabbitmq", "varnish"} {
+		if _, err := engine.ResolveLocalBuildSpecForTest(service, "latest", "ddtcorex/govard-"); err == nil {
+			t.Errorf("expected service %q to have no local Govard build spec", service)
+		}
 	}
 }
 
@@ -144,5 +129,42 @@ func TestShouldNotRebuildGovardImageForHostWhenAlreadyArm64(t *testing.T) {
 func TestShouldNotRebuildGovardImageForHostOnLinux(t *testing.T) {
 	if engine.ShouldRebuildGovardImageForHostForTest("amd64", "linux", "arm64") {
 		t.Fatal("did not expect linux host to rebuild existing amd64 Govard image")
+	}
+}
+
+func TestLocalBuildSpecForLegacyMagento2Image(t *testing.T) {
+	spec, err := engine.ResolveLocalBuildSpecForTest("php-magento2", "8.3-legacy", "ddtcorex/govard-")
+	if err != nil {
+		t.Fatalf("local build spec: %v", err)
+	}
+	if spec.DockerfileRel != "php/magento2/Dockerfile" {
+		t.Fatalf("unexpected dockerfile %q", spec.DockerfileRel)
+	}
+	if spec.BuildArgs["PHP_VERSION"] != "8.3" {
+		t.Fatalf("expected PHP_VERSION=8.3, got %q", spec.BuildArgs["PHP_VERSION"])
+	}
+	if spec.BuildArgs["GOVARD_IMAGE_REPOSITORY"] != "ddtcorex/govard-" {
+		t.Fatalf("expected GOVARD_IMAGE_REPOSITORY=ddtcorex/govard-, got %q", spec.BuildArgs["GOVARD_IMAGE_REPOSITORY"])
+	}
+	const dependency = "ddtcorex/govard-php-magento2-base:8.3"
+	if len(spec.Dependencies) == 0 || spec.Dependencies[0] != dependency {
+		t.Fatalf("expected dependency on %s, got %v", dependency, spec.Dependencies)
+	}
+
+	baseSpec, err := engine.ResolveLocalBuildSpecForTest("php-magento2-base", "8.3", "ddtcorex/govard-")
+	if err != nil {
+		t.Fatalf("base local build spec: %v", err)
+	}
+	if baseSpec.ContextRel != "php" {
+		t.Fatalf("unexpected base context %q", baseSpec.ContextRel)
+	}
+	if baseSpec.DockerfileRel != "php/Dockerfile" {
+		t.Fatalf("unexpected base dockerfile %q", baseSpec.DockerfileRel)
+	}
+	if baseSpec.BuildArgs["PHP_VERSION"] != "8.3" {
+		t.Fatalf("expected PHP_VERSION=8.3, got %q", baseSpec.BuildArgs["PHP_VERSION"])
+	}
+	if baseSpec.BuildArgs["PHP_BASE_TAG"] != "8.3-fpm-alpine3.19" {
+		t.Fatalf("expected PHP_BASE_TAG=8.3-fpm-alpine3.19, got %q", baseSpec.BuildArgs["PHP_BASE_TAG"])
 	}
 }

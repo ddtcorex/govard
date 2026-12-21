@@ -11,7 +11,7 @@ services:
             MYSQL_ROOT_PASSWORD: root
             MYSQL_USER: shopware
         hostname: snapshot-shopware-db
-        image: ddtcorex/govard-mariadb:11.4
+        image: mariadb:11.4
         networks:
             - govard-net
             - govard-proxy

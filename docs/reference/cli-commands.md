@@ -491,6 +491,11 @@ hangs, check the credentials first, not the orchestration.
 
 **`govard env pull` behavior:**
 
+`env pull` renders the compose file first, like `env up`, so a stale compose
+file from an older Govard never pulls old image tags. When the rendered compose
+file lists no images, the command fails with `no images found in <path>`
+instead of reporting success.
+
 Images are pulled one by one. If an image cannot be pulled (removed from the
 registry, unsupported tag, network failure), Govard retries the remaining
 images and builds Govard-managed failures locally instead of aborting the
