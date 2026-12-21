@@ -254,12 +254,24 @@ Before declaring work done:
 
 ## CI Quality Gates
 
-| Job | Command | Description |
+`.github/workflows/ci-pipeline.yml` runs on every push and pull request to
+`main`, `master` and `develop`. The four jobs that run every time start
+together; Integration waits for Fast Tests, and Release Snapshot for Quality
+and Fast Tests. `Verify`, the only required check, fails unless each job
+succeeded or was skipped.
+
+| Job | Command | Runs |
 | :--- | :--- | :--- |
-| Quality Checks | `make lint fmt-check vet` | golangci-lint + gofmt + go vet |
-| Full Tests | `make test` | Lint + format + vet + frontend + unit tests |
-| Integration Tests | `make test-integration` | Builds binary + runs Docker tests |
-| Build Binaries | `make build` | Verifies compilation |
+| Quality Checks (Vet + Format) | `make vet lint`, gofmt check, `make generate-check` | Every run |
+| Fast Tests (Frontend + Unit) | `make font-check frontend test-unit test-frontend` | Every run |
+| Build Binaries | `make build` | Every run |
+| Core Contract (no Docker) | `scripts/core-contract.sh` on a host with no Docker | Every run |
+| Integration Tests | `make build-test-binary test-integration-ci` | Nightly, manual dispatch, or `GOVARD_CI_FULL=true` |
+| Release Snapshot | `make bindings-check lint-desktop`, GoReleaser `--snapshot` | `GOVARD_CI_FULL=true` |
+
+Fast Tests runs the unit suite under `-race`. Its Go build cache is saved only
+by a push to `master`, one entry per commit; a pull request restores the newest
+`master` entry by key prefix and recompiles only what it changed.
 
 CI tracks `main`, `master`, and `develop`. Default branch is `master`.
 

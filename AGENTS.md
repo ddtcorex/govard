@@ -187,6 +187,12 @@ tests — the fastest way to see where the clock is actually going.
   parallelising them is not a matter of sprinkling `t.Parallel()` into tests
   that share process-global state.
 
+- CI's race build cache: `fast_tests` restores `go-race-<os>-<go>-<go.sum hash>-`
+  by prefix and saves a key ending in the commit SHA only on a push to `master`.
+  A pull request therefore never writes the cache; its first run after a long
+  gap from `master`, or one touching many packages, recompiles more and is
+  slower. `tests/cli/ci_pipeline_speed_test.go` pins the key and the save rule.
+
 - A test that drives a capability-gated command **out of process** (the
   integration suite runs the real binary) cannot use the in-process stubs: force
   the requirement with `GOVARD_TEST_SATISFIED_CAPABILITIES=<caps>` instead of
