@@ -42,11 +42,6 @@ func AssetsFingerprint(manifestDigest, command string) string {
 	return hex.EncodeToString(hash.Sum(nil))
 }
 
-// AssetsFingerprintForTest exposes AssetsFingerprint to the tests/ package.
-func AssetsFingerprintForTest(manifestDigest, command string) string {
-	return AssetsFingerprint(manifestDigest, command)
-}
-
 // sandboxAssetsEligible reports whether the reuse applies to this step at all.
 func (e *Executor) sandboxAssetsEligible(step Step) bool {
 	if step.ID != TaskAssets || len(step.ReusableOutputs) == 0 || !e.host.Remote.Sandbox {

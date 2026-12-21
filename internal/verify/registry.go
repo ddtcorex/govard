@@ -317,15 +317,6 @@ const (
 	verifyTimeoutDefault  = "auto"
 )
 
-// FlagDefaultsForTest returns the two defaults the audit items read, so a test
-// can pin them to the values the `verify` command actually registers
-// (internal/cmd/verify.go) instead of repeating the literals. A drift between the
-// two would silently stop an untouched flag from meaning "no preference": the
-// item would forward a value the operator never asked for.
-func FlagDefaultsForTest() (lintJobs int, timeout string) {
-	return verifyLintJobsDefault, verifyTimeoutDefault
-}
-
 // p5RelintTimeout is P5-04's own value: the phase-5 re-lint drops the lint
 // result cache and re-analyses everything, so it runs without a deadline. A
 // default is not a request for one, so the item keeps 0.

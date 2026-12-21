@@ -144,7 +144,7 @@ func NewRelease(release, revision, branch string) *Release {
 	}
 }
 
-// NewReleaseForTest exposes NewRelease to the tests/ package.
+// NewReleaseForTest exposes NewRelease to tests in other packages.
 func NewReleaseForTest(release, revision, branch string) *Release {
 	return NewRelease(release, revision, branch)
 }

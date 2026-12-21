@@ -326,16 +326,6 @@ func splitSettingList(value string) []string {
 	return items
 }
 
-// GetConfigValueForTest exposes getConfigValue to the tests/ package.
-func GetConfigValueForTest(config engine.Config, key string) (string, bool) {
-	return getConfigValue(config, key)
-}
-
-// SetConfigValueForTest exposes setConfigValue to the tests/ package.
-func SetConfigValueForTest(config *engine.Config, key string, value string) (bool, error) {
-	return setConfigValue(config, key, value)
-}
-
 func init() {
 	configCmd.AddCommand(configGetCmd)
 	configCmd.AddCommand(configSetCmd)

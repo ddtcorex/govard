@@ -101,9 +101,6 @@ func ResolveProjectSHA(projectRoot string) string {
 	return "unknown"
 }
 
-// ResolveProjectSHAForTest exposes ResolveProjectSHA for tests in /tests.
-func ResolveProjectSHAForTest(projectRoot string) string { return ResolveProjectSHA(projectRoot) }
-
 func legacyRunsDir() string {
 	if d := os.Getenv("GOVARD_HOME_DIR"); d != "" {
 		return filepath.Join(d, "checklist-runs")

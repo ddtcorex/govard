@@ -312,43 +312,6 @@ func externalLintCleanupDuration() time.Duration {
 	return externalLintCleanupTimeout
 }
 
-// SetExternalLintCleanupTimeoutForTest temporarily adjusts the cancellation
-// cleanup bound and returns a restoration function.
-func SetExternalLintCleanupTimeoutForTest(timeout time.Duration) func() {
-	externalLintCleanupTimeoutMu.Lock()
-	previous := externalLintCleanupTimeout
-	externalLintCleanupTimeout = timeout
-	externalLintCleanupTimeoutMu.Unlock()
-	return func() {
-		externalLintCleanupTimeoutMu.Lock()
-		externalLintCleanupTimeout = previous
-		externalLintCleanupTimeoutMu.Unlock()
-	}
-}
-
-// SetExternalLintLifecycleHooksForTest temporarily sets synchronization hooks
-// for this provider only around the pre-run and completion boundaries.
-func (provider *ExternalLintProvider) SetExternalLintLifecycleHooksForTest(beforeRun, afterRun, afterCancellationCheck func()) func() {
-	if provider == nil {
-		return func() {}
-	}
-	provider.hooks.mu.Lock()
-	previousBeforeRun := provider.hooks.beforeRun
-	previousAfterRun := provider.hooks.afterRun
-	previousAfterCancellationCheck := provider.hooks.afterCancellationCheck
-	provider.hooks.beforeRun = beforeRun
-	provider.hooks.afterRun = afterRun
-	provider.hooks.afterCancellationCheck = afterCancellationCheck
-	provider.hooks.mu.Unlock()
-	return func() {
-		provider.hooks.mu.Lock()
-		provider.hooks.beforeRun = previousBeforeRun
-		provider.hooks.afterRun = previousAfterRun
-		provider.hooks.afterCancellationCheck = previousAfterCancellationCheck
-		provider.hooks.mu.Unlock()
-	}
-}
-
 func (provider *ExternalLintProvider) runLifecycleHook(stage externalLintLifecycleStage) {
 	provider.hooks.mu.RLock()
 	configuredHook := provider.hooks.beforeRun

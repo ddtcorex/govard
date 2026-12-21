@@ -586,12 +586,6 @@ func splitElasticsearchTag(tag string) (major string, minor string, rest string,
 	return parts[0], parts[1], strings.TrimPrefix(strings.TrimSpace(tag), base), true
 }
 
-// ResolveElasticsearchBuildVersionForTest exposes Elasticsearch build version
-// resolution for tests.
-func ResolveElasticsearchBuildVersionForTest(tag string) string {
-	return resolveElasticsearchBuildVersion(tag)
-}
-
 func resolveOpensearchBuildVersion(tag string) string {
 	tag = strings.TrimSpace(tag)
 	switch tag {
@@ -752,32 +746,4 @@ func normalizeWriter(writer io.Writer) io.Writer {
 		return io.Discard
 	}
 	return writer
-}
-
-// ParseGovardImageReferenceForTest exposes Govard image parsing for tests.
-func ParseGovardImageReferenceForTest(image string) (string, string, string, bool) {
-	return parseGovardImageReference(image)
-}
-
-// ResolveLocalBuildSpecForTest exposes local build spec resolution for tests.
-func ResolveLocalBuildSpecForTest(service string, tag string, repositoryPrefix string) (LocalBuildSpecForTest, error) {
-	spec, err := localBuildSpecForGovardService(service, tag, repositoryPrefix)
-	if err != nil {
-		return LocalBuildSpecForTest{}, err
-	}
-	buildArgs := make(map[string]string, len(spec.BuildArgs))
-	for _, buildArg := range spec.BuildArgs {
-		buildArgs[buildArg.Name] = buildArg.Value
-	}
-	return LocalBuildSpecForTest{
-		ContextRel:    spec.ContextRel,
-		DockerfileRel: spec.DockerfileRel,
-		BuildArgs:     buildArgs,
-		Dependencies:  spec.Dependencies,
-	}, nil
-}
-
-// ShouldRebuildGovardImageForHostForTest exposes host/image architecture policy for tests.
-func ShouldRebuildGovardImageForHostForTest(imageArchitecture string, goos string, goarch string) bool {
-	return shouldRebuildGovardImageForHostWithRuntime(imageArchitecture, goos, goarch)
 }

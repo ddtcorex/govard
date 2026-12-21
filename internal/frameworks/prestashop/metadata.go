@@ -48,12 +48,6 @@ func ProbeEnvironment(remoteName string, remoteCfg engine.RemoteConfig) (Environ
 	return decodeEnvironmentPayload(encoded)
 }
 
-// DecodePrestaShopEnvironmentPayloadForTest makes the remote payload boundary
-// testable without an SSH server.
-func DecodePrestaShopEnvironmentPayloadForTest(encoded string) (Environment, error) {
-	return decodeEnvironmentPayload(encoded)
-}
-
 func decodeEnvironmentPayload(encoded string) (Environment, error) {
 	trimmed := strings.TrimSpace(encoded)
 	if trimmed == "" {

@@ -61,11 +61,6 @@ func remoteDumpSuccessMessage(environment string, remotePath string) string {
 	return fmt.Sprintf("Database dump written on %s: %s (on the remote, not on this machine). Add --local to save it here instead.", environment, remotePath)
 }
 
-// RemoteDumpSuccessMessageForTest exposes remoteDumpSuccessMessage for tests.
-func RemoteDumpSuccessMessageForTest(environment string, remotePath string) string {
-	return remoteDumpSuccessMessage(environment, remotePath)
-}
-
 // writeDumpFile streams dumpCommand into targetPath through a sibling
 // ".partial" file that is renamed into place only after the dump succeeded and
 // the file (and its gzip trailer) is fully written. A failed dump therefore
@@ -127,11 +122,6 @@ func writeDumpFile(dumpCommand *exec.Cmd, targetPath string, stderr io.Writer) (
 		return fmt.Errorf("move dump into place: %w", err)
 	}
 	return nil
-}
-
-// WriteDumpFileForTest exposes writeDumpFile for tests.
-func WriteDumpFileForTest(dumpCommand *exec.Cmd, targetPath string) error {
-	return writeDumpFile(dumpCommand, targetPath, io.Discard)
 }
 
 // createPrivateDumpFile is the dump-file constructor shared with the snapshot

@@ -50,12 +50,6 @@ func ProbeEnvironment(remoteName string, remoteCfg engine.RemoteConfig) (Environ
 	})
 }
 
-// DecodeEnvironmentPayloadForTest makes the remote payload boundary testable
-// without an SSH server.
-func DecodeEnvironmentPayloadForTest(encoded string) (Environment, error) {
-	return decodeEnvironmentPayload(encoded)
-}
-
 func decodeEnvironmentPayload(encoded string) (Environment, error) {
 	trimmed := strings.TrimSpace(encoded)
 	if trimmed == "" {
@@ -121,6 +115,3 @@ if ($content) {
 $r = ["host" => (string)$dbhost, "username" => (string)$dbuser, "password" => (string)$dbpass, "dbname" => (string)$dbname, "table_prefix" => (string)$dbprefix];
 echo base64_encode(json_encode($r));
 `
-
-// DBProbePHPForTest exposes the remote probe script for contract tests.
-func DBProbePHPForTest() string { return dbProbePHP }

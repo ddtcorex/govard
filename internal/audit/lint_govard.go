@@ -430,11 +430,6 @@ func applyLintRuleIDPrefix(report *LintReport, prefix string) {
 	}
 }
 
-// ApplyLintRuleIDPrefixForTest exposes applyLintRuleIDPrefix for external tests.
-func ApplyLintRuleIDPrefixForTest(report *LintReport, prefix string) {
-	applyLintRuleIDPrefix(report, prefix)
-}
-
 func isGeneratedFindingPath(path string) bool {
 	// Normalize to forward slashes for matching.
 	normalized := filepath.ToSlash(path)
@@ -568,21 +563,6 @@ func reclassifyEmptyFailedPhases(report LintReport) LintReport {
 		}
 	}
 	return report
-}
-
-// ReclassifyEmptyFailedPhasesForTest exposes reclassifyEmptyFailedPhases.
-func ReclassifyEmptyFailedPhasesForTest(report LintReport) LintReport {
-	return reclassifyEmptyFailedPhases(report)
-}
-
-// PartitionToolingLimitationsForTest exposes partitionToolingLimitationFindings for external tests.
-func PartitionToolingLimitationsForTest(findings []LintFinding) (actionable, limited []LintFinding) {
-	return partitionToolingLimitationFindings(findings)
-}
-
-// ApplyToolingLimitationPartitionForTest exposes partitionToolingLimitations for external tests.
-func ApplyToolingLimitationPartitionForTest(report *LintReport) int {
-	return partitionToolingLimitations(*report)
 }
 
 func (backend *GovardLintBackend) containerRequest(request LintRequest, plan govardLintTarget, resolved ResolvedToolchain, toolchainDigest, cacheDir string) ContainerRunRequest {

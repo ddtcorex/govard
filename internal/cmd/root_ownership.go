@@ -22,8 +22,3 @@ func warnRootOwnershipRiskWith(w io.Writer, projectRoot string, euid int, ownerU
 	}
 	_, _ = fmt.Fprintln(w, "WARNING: running as root on a project owned by another user creates root-owned files under .govard/; run Govard as the project owner, and repair existing files with `govard doctor --fix`.")
 }
-
-// WarnRootOwnershipRiskForTest exposes the warning with injected identity.
-func WarnRootOwnershipRiskForTest(w io.Writer, projectRoot string, euid int, ownerUID func(string) (int, error)) {
-	warnRootOwnershipRiskWith(w, projectRoot, euid, ownerUID)
-}

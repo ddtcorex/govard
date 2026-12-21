@@ -23,7 +23,6 @@ import (
 	"github.com/docker/go-units"
 	"github.com/pterm/pterm"
 	"github.com/spf13/cobra"
-	"github.com/spf13/pflag"
 	"golang.org/x/term"
 	"govard/internal/runtime"
 )
@@ -395,14 +394,6 @@ func validateDBCommandOptions(subcommand string, options dbCommandOptions) error
 	return nil
 }
 
-// ResetDBFlagsForTest resets db command flags to defaults for tests.
-func ResetDBFlagsForTest() {
-	dbCmd.Flags().VisitAll(func(flag *pflag.Flag) {
-		_ = flag.Value.Set(flag.DefValue)
-		flag.Changed = false
-	})
-}
-
 func runDBHooks(config engine.Config, pre string, post string, cmd *cobra.Command, action func() error) error {
 	if err := engine.RunHooks(config, pre, cmd.OutOrStdout(), cmd.ErrOrStderr()); err != nil {
 		return fmt.Errorf("%s hooks failed: %w", pre, err)
@@ -558,11 +549,6 @@ func displayPercent(current, total int64) int {
 	return pct
 }
 
-// DisplayPercentForTest exposes displayPercent for tests.
-func DisplayPercentForTest(current, total int64) int {
-	return displayPercent(current, total)
-}
-
 // updateThroughput recomputes the transfer rate (and ETA) from the bytes read
 // since the previous sample, at most once per progressThroughputSampleInterval.
 // totalSize is only an estimate (see GetDatabaseSize), so a rate/ETA that's
@@ -608,11 +594,6 @@ func formatThroughputSuffix(deltaBytes int64, elapsed time.Duration, remaining i
 		suffix += fmt.Sprintf(", ETA ~%s", eta)
 	}
 	return suffix
-}
-
-// FormatThroughputSuffixForTest exposes formatThroughputSuffix for tests.
-func FormatThroughputSuffixForTest(deltaBytes int64, elapsed time.Duration, remaining int64) string {
-	return formatThroughputSuffix(deltaBytes, elapsed, remaining)
 }
 
 func stdinIsTerminal() bool {
@@ -808,15 +789,6 @@ func (p *finalizePoller) size() (int64, error) {
 
 var finalizePollInterval = 5 * time.Second
 
-// SetFinalizePollIntervalForTest overrides the finalize-phase poll interval for tests.
-func SetFinalizePollIntervalForTest(d time.Duration) func() {
-	previous := finalizePollInterval
-	finalizePollInterval = d
-	return func() {
-		finalizePollInterval = previous
-	}
-}
-
 // waitForImportCompletion blocks until importCmd has actually exited, keeping
 // bar's own visual fill/animation going in the meantime instead of replacing
 // it with a separate indicator. Streaming all bytes into the import process's
@@ -836,11 +808,6 @@ func waitForImportCompletion(bar *pterm.ProgressbarPrinter, label string, starte
 	done <- err
 	<-rendered
 	return err
-}
-
-// WaitForImportCompletionForTest exposes waitForImportCompletion for tests.
-func WaitForImportCompletionForTest(bar *pterm.ProgressbarPrinter, label string, startedAt time.Time, importCmd *exec.Cmd, poll func() (int64, error)) error {
-	return waitForImportCompletion(bar, label, startedAt, importCmd, poll)
 }
 
 // renderFinalizeOnBar keeps updating bar - the SAME progress bar used during
@@ -1198,66 +1165,6 @@ func detectGzipReader(r io.Reader) (io.Reader, bool, error) {
 	}
 	return br, false, nil
 }
-
-// SetStdinIsTerminalForTest overrides terminal detection for tests.
-func SetStdinIsTerminalForTest(fn func() bool) func() {
-	previous := stdinIsTerminalFn
-	if fn != nil {
-		stdinIsTerminalFn = fn
-	}
-	return func() {
-		stdinIsTerminalFn = previous
-	}
-}
-
-// ResolveDBImportReaderForTest exposes resolveDBImportReader for tests in /tests.
-func ResolveDBImportReaderForTest(options DBCommandOptions) (io.Reader, io.Closer, int64, error) {
-	return resolveDBImportReader(options)
-}
-
-// BuildDBDumpCommandForTest exposes buildDBDumpCommand args for tests in /tests.
-func BuildDBDumpCommandForTest(config engine.Config, options DBCommandOptions) ([]string, error) {
-	command, _, err := buildDBDumpCommand(config, options)
-	if err != nil {
-		return nil, err
-	}
-	return command.Args, nil
-}
-
-// BuildDBDumpCommandWithScriptForTest exposes the dump command args together with
-// the remote script when it travels on stdin, so a test can assert on both.
-func BuildDBDumpCommandWithScriptForTest(config engine.Config, options DBCommandOptions) ([]string, string, error) {
-	command, _, err := buildDBDumpCommand(config, options)
-	if err != nil {
-		return nil, "", err
-	}
-	script := ""
-	if command.Stdin != nil {
-		contents, readErr := io.ReadAll(command.Stdin)
-		if readErr != nil {
-			return nil, "", readErr
-		}
-		script = string(contents)
-	}
-	return command.Args, script, nil
-}
-
-// BuildDBImportCommandForTest exposes buildDBImportCommand args for tests in /tests.
-func BuildDBImportCommandForTest(config engine.Config, options DBCommandOptions) ([]string, error) {
-	command, _, err := buildDBImportCommand(config, options)
-	if err != nil {
-		return nil, err
-	}
-	return command.Args, nil
-}
-
-// ResolveDBRemoteForTest exposes resolveDBRemote for tests in /tests.
-func ResolveDBRemoteForTest(config engine.Config, name string, forWrite bool) (engine.RemoteConfig, error) {
-	return resolveDBRemote(config, name, forWrite)
-}
-
-// ClassifyCommandErrorForTest exposes classifyCommandError for tests in /tests.
-func ClassifyCommandErrorForTest(err error) string { return classifyCommandError(err) }
 
 func classifyCommandError(err error) string {
 	if err == nil {

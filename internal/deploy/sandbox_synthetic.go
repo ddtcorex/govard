@@ -42,12 +42,6 @@ func ResolveSyntheticSandboxRemote(ctx context.Context, projectName string) (eng
 	return resolveSyntheticSandboxRemote(ctx, NewDockerCLI(), LocalRunner{}, root, projectName)
 }
 
-// ResolveSyntheticSandboxRemoteForTest exposes the injectable core to the
-// tests/ package, so a unit test never shells out to a real docker/git binary.
-func ResolveSyntheticSandboxRemoteForTest(ctx context.Context, runtime SandboxRuntime, git Runner, projectRoot, projectName string) (engine.RemoteConfig, SandboxLiveness, error) {
-	return resolveSyntheticSandboxRemote(ctx, runtime, git, projectRoot, projectName)
-}
-
 // resolveSyntheticSandboxRemoteFn is the seam resolveBaseOptions/HostForConfig/
 // LoadSandboxRemote call through. Production always calls the real
 // ResolveSyntheticSandboxRemote; a test replaces it for the duration of one

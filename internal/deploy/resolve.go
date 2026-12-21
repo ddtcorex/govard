@@ -295,7 +295,7 @@ func resolveBaseOptions(cfg engine.Config, remote string, over Overrides) (Optio
 	return opts, name, nil
 }
 
-// ResolveOptionsForTest exposes ResolveOptions to the tests/ package, which
+// ResolveOptionsForTest exposes ResolveOptions to tests in other packages, which
 // cannot call an unexported production helper across packages.
 func ResolveOptionsForTest(cfg engine.Config, remote string, over Overrides) (Options, error) {
 	return ResolveOptions(cfg, remote, over)
@@ -499,9 +499,4 @@ func WithRecipeDefaults(recipe Recipe, opts Options) Options {
 	opts.Settings = layered
 	opts.RawSettings = raw
 	return opts
-}
-
-// WithRecipeDefaultsForTest exposes WithRecipeDefaults to the tests/ package.
-func WithRecipeDefaultsForTest(recipe Recipe, opts Options) Options {
-	return WithRecipeDefaults(recipe, opts)
 }

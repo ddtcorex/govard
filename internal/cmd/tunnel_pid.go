@@ -391,37 +391,3 @@ func isTerminationExit(err error) bool {
 	}
 	return status.Signaled() && status.Signal() == syscall.SIGTERM
 }
-
-// TunnelPIDFileForTest exposes tunnelPIDFilePath to the tests/ package.
-func TunnelPIDFileForTest(projectName string) string {
-	return tunnelPIDFilePath(projectName)
-}
-
-// RecordTunnelPIDForTest exposes writeTunnelPIDExclusive to the tests/ package.
-func RecordTunnelPIDForTest(projectName string, pid int, argv string) error {
-	return writeTunnelPIDExclusive(projectName, pid, strings.Fields(argv))
-}
-
-// ClearTunnelPIDForTest exposes clearTunnelPID to the tests/ package.
-func ClearTunnelPIDForTest(projectName string) {
-	clearTunnelPID(projectName)
-}
-
-// TunnelPIDRecordForTest exposes readTunnelPIDRecord to the tests/ package.
-func TunnelPIDRecordForTest(projectName string) (TunnelPIDRecord, bool) {
-	record, found, err := readTunnelPIDRecord(projectName)
-	if err != nil {
-		return TunnelPIDRecord{}, false
-	}
-	return record, found
-}
-
-// SignalProcessForTest exposes signalProcess to the tests/ package.
-func SignalProcessForTest(pid int, sig os.Signal) error {
-	return signalProcess(pid, sig)
-}
-
-// TunnelArgvMatchesForTest exposes tunnelArgvMatches to the tests/ package.
-func TunnelArgvMatchesForTest(recorded, observed string) bool {
-	return tunnelArgvMatches(recorded, observed)
-}

@@ -123,11 +123,6 @@ func debugShellInvocation(projectName string, shell string, args []string) (stri
 	return shell, append([]string{"-c", fmt.Sprintf("%s exec %s \"$@\"", exports, shell), shell}, args...)
 }
 
-// DebugShellInvocationForTest exposes debugShellInvocation for tests in /tests.
-func DebugShellInvocationForTest(projectName string, args []string) (string, []string) {
-	return debugShellInvocation(projectName, "bash", args)
-}
-
 func runDebugShell(cmd *cobra.Command, args []string) error {
 	if len(args) > 0 && (args[0] == "-h" || args[0] == "--help" || args[0] == "help") {
 		return cmd.Help()

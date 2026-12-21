@@ -44,12 +44,6 @@ func probeHTTPStatus(ctx context.Context, url string) (int, error) {
 // keep them hermetic through the exec fake alone.
 var probeHTTPFake func(ctx context.Context, url string) (int, []byte, error)
 
-// SetProbeHTTPFakeForTest installs a hermetic probe for tests. Pass nil to
-// clear it.
-func SetProbeHTTPFakeForTest(fn func(ctx context.Context, url string) (int, []byte, error)) {
-	probeHTTPFake = fn
-}
-
 // probeHTTP is the one GET both probes share: bounded by probeTimeout and
 // probeBodyLimit, with TLS verification left on.
 func probeHTTP(ctx context.Context, url string) (int, []byte, error) {
@@ -216,14 +210,6 @@ func probeSearchHealthURL(ctx context.Context, url string) (int, string, error) 
 	return status, health.Status, nil
 }
 
-// ProbeSearchHealthURLForTest exposes probeSearchHealthURL to the tests under
-// tests/, which cannot reach an unexported helper (repo convention: production
-// buildThing, test wrapper BuildThingForTest). The route's port is fixed, so the
-// payload rule can only be driven against a loopback server this way.
-func ProbeSearchHealthURLForTest(ctx context.Context, url string) (int, string, error) {
-	return probeSearchHealthURL(ctx, url)
-}
-
 // sudoProbe is the seam for "can this run use sudo without a prompt". A nil
 // value means the real probe.
 var sudoProbe func(ctx context.Context) bool
@@ -242,6 +228,3 @@ func sudoWithoutPrompt(ctx context.Context) bool {
 	}
 	return exec.CommandContext(ctx, "sudo", "-n", "true").Run() == nil
 }
-
-// SetSudoProbeForTest replaces the sudo probe; nil restores the real one.
-func SetSudoProbeForTest(fn func(ctx context.Context) bool) { sudoProbe = fn }

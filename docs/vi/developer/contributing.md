@@ -167,14 +167,18 @@ http://localhost:34115
 
 ## Cấu trúc và Quy ước kiểm thử (Test Layout & Conventions)
 
-| Thư mục | Mục đích |
+Mỗi kiểm thử mới đặt đúng chỗ bảng dưới đây quy định. Khối unit test gom chung trong `tests/` đã bị bỏ và không được đưa lại: `tests/` chỉ chứa những gì không thuộc riêng một package nào.
+
+| Kiểm thử hoặc helper | Đặt ở đâu |
 | :--- | :--- |
-| `internal/<pkg>/` | Kiểm thử đơn vị đặt cạnh package mà chúng kiểm tra |
-| `tests/cli/` | Kiểm thử CLI black-box đa package và guard hợp đồng |
-| `tests/fixtures/` | Các file fixture dùng chung cho kiểm thử |
-| `tests/testdata/` | Fixture snapshot framework |
-| `tests/integration/` | Các package kiểm thử tích hợp theo miền + harness dùng chung; project fixture ở `tests/integration/testdata/` |
-| `desktop/frontend/tests/` | Bộ kiểm thử Node test runner |
+| Unit test của một package | `internal/<pkg>/*_test.go`, dạng `package <pkg>_test` (hoặc `package <pkg>` khi cần mã unexported và không tạo import cycle) |
+| Truy cập mã unexported chỉ cho kiểm thử | `internal/<pkg>/export_test.go` (`package <pkg>`, không bao giờ vào bản build) |
+| Kiểm thử CLI black-box đa package, guard của repo | `tests/cli/` (`package clitests`) |
+| Kiểm thử chạy binary thật với Docker | `tests/integration/<miền>/` (`//go:build integration`), harness dùng chung ở `tests/integration/harness` |
+| Kiểm tra wiring của entrypoint | `tests/prodwiring/`, `tests/proddesktopwiring/` |
+| Helper kiểm thử dùng chung, harness `TestMain` | `internal/testutil/` (chỉ file test và `tests/` được import) |
+| Fixture | `testdata/` của package; dùng chung ở `tests/testdata/`, `tests/fixtures/`, `tests/integration/testdata/` |
+| Kiểm thử frontend | `desktop/frontend/tests/` |
 
 ### Các quy tắc vệ sinh mã kiểm thử (Test Hygiene Rules)
 
@@ -189,19 +193,21 @@ http://localhost:34115
 Kiểm thử đơn vị đặt cạnh package mà nó kiểm tra trong `internal/<pkg>/`.
 
 1. Ưu tiên test cùng package (`package <pkg>`) khi không tạo import cycle để gọi trực tiếp helper unexported.
-2. Với `package <pkg>_test` bên ngoài, giữ helper production ở phạm vi unexported và chỉ thêm wrapper `ForTest` mỏng khi thực sự cần.
-3. Xoá wrapper `ForTest` khi không còn caller; không thêm wrapper khi chưa có caller.
+2. `package <pkg>_test` bên ngoài truy cập mã unexported qua wrapper `ForTest` khai báo trong `internal/<pkg>/export_test.go`. File này là `package <pkg>` nhưng chỉ được biên dịch khi chạy `go test`, nên wrapper không bao giờ vào bản build.
+3. Wrapper `ForTest` chỉ được nằm trong file production khi có kiểm thử của package khác, hoặc mã production, gọi nó. Nếu không, `TestNoForTestWrapperServesOnlyItsOwnPackage` sẽ fail. Xoá wrapper khi không còn caller.
 
 ```go
-// internal/cmd/thing.go
-func buildThing(...) { ... }  // unexported (nội bộ)
+// internal/cmd/thing.go (production)
+func buildThing(...) { ... }
 
-// Export phục vụ kiểm thử (chỉ thêm khi package test bên ngoài cần)
+// internal/cmd/export_test.go (package cmd, chỉ khi build test)
 func BuildThingForTest(...) { return buildThing(...) }
 
 // internal/cmd/thing_test.go (package cmd_test)
 result := cmd.BuildThingForTest(...)
 ```
+
+Khi chuyển một wrapper, chạy cả `go vet ./...` và `go vet -tags integration ./tests/integration/...`: `go build` không biên dịch kiểm thử, và chỉ lệnh thứ hai thấy được caller trong bộ kiểm thử tích hợp.
 
 ---
 

@@ -114,7 +114,7 @@ func ensureEndpointCapability(endpoint SyncEndpoint, position string, capability
 	)
 }
 
-// ResolveSyncEndpointsForTest exposes resolveSyncEndpoints for tests in /tests.
+// ResolveSyncEndpointsForTest exposes resolveSyncEndpoints for tests in other packages.
 func ResolveSyncEndpointsForTest(source, destination SyncEndpoint) ResolvedSyncEndpoints {
 	return ResolvedSyncEndpoints{
 		Source:      source,

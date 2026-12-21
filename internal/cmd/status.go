@@ -93,8 +93,3 @@ func statusTableData(current string, running []string, entries []engine.ProjectR
 	}
 	return data
 }
-
-// StatusTableDataForTest exposes statusTableData.
-func StatusTableDataForTest(current string, running []string, entries []engine.ProjectRegistryEntry) pterm.TableData {
-	return statusTableData(current, running, entries)
-}

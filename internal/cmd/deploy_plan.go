@@ -304,11 +304,6 @@ func runDeployCheckPreflight(cmd *cobra.Command, remoteIsSandbox, serverBuild bo
 	return err
 }
 
-// RunDeployCheckPreflightForTest exposes runDeployCheckPreflight to the tests/ package.
-func RunDeployCheckPreflightForTest(cmd *cobra.Command, remoteIsSandbox, serverBuild bool, preflight func() error) error {
-	return runDeployCheckPreflight(cmd, remoteIsSandbox, serverBuild, preflight)
-}
-
 func describeLayout(strategy string) string {
 	switch strategy {
 	case deploy.PublishInPlace:

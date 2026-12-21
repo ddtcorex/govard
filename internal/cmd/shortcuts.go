@@ -145,9 +145,3 @@ func flagValue(arg, name string) (string, bool) {
 	}
 	return "", false
 }
-
-// SplitPassthroughGlobalsForTest exposes the splitter so a test can pin the
-// boundary without driving a whole command.
-func SplitPassthroughGlobalsForTest(args []string) passthroughGlobals {
-	return splitPassthroughGlobals(args)
-}

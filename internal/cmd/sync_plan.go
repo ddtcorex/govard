@@ -406,7 +406,7 @@ func isSyncingDirectory(path, sourcePath, destinationPath string, sourceIsLocal,
 	return filepath.Ext(path) == ""
 }
 
-// BuildSyncExecutionPlanForTest exposes buildSyncExecutionPlan for tests in /tests.
+// BuildSyncExecutionPlanForTest exposes buildSyncExecutionPlan for tests in other packages.
 func BuildSyncExecutionPlanForTest(config engine.Config, endpoints ResolvedSyncEndpoints, opts SyncExecutionOptions) (SyncExecutionPlan, error) {
 	return buildSyncExecutionPlan(config, endpoints, opts, os.Stderr)
 }
@@ -420,7 +420,7 @@ func SyncExecutionOptionsForTest(files bool, mediaMode string, db bool) SyncExec
 	}
 }
 
-// BuildSyncPlanSummaryForTest exposes buildSyncPlanSummary for tests in /tests.
+// BuildSyncPlanSummaryForTest exposes buildSyncPlanSummary for tests in other packages.
 func BuildSyncPlanSummaryForTest(endpoints ResolvedSyncEndpoints, execution SyncExecutionPlan, opts SyncExecutionOptions) []string {
 	return buildSyncPlanSummary(endpoints, execution, opts, nil)
 }

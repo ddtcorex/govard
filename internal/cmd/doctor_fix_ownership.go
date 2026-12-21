@@ -70,23 +70,6 @@ func defaultGovardOwnershipFixDeps() govardOwnershipFixDeps {
 	}
 }
 
-// SetGovardOwnershipFixDepsForTest swaps the dependencies and returns a restore.
-func SetGovardOwnershipFixDepsForTest(deps govardOwnershipFixDeps) func() {
-	previous := ownershipFixDeps
-	ownershipFixDeps = deps
-	return func() { ownershipFixDeps = previous }
-}
-
-// FixGovardOwnershipForTest runs the fix handler.
-func FixGovardOwnershipForTest(check engine.DoctorCheck) DoctorFixResult {
-	return fixGovardOwnership(check)
-}
-
-// GovardOwnershipChownScriptForTest exposes the helper container script.
-func GovardOwnershipChownScriptForTest(govardDir string, entries []engine.OwnedPath) (string, error) {
-	return govardOwnershipChownScript(govardDir, entries)
-}
-
 func shellSingleQuote(value string) string {
 	return "'" + strings.ReplaceAll(value, "'", `'\''`) + "'"
 }

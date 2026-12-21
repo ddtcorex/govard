@@ -421,14 +421,6 @@ func (b *cappedBuffer) String() string {
 	return string(b.data)
 }
 
-// NewCappedBufferForTest exposes the capture buffer for tests.
-func NewCappedBufferForTest(limit int) interface {
-	Write([]byte) (int, error)
-	String() string
-} {
-	return &cappedBuffer{limit: limit}
-}
-
 // rsyncReportsMissingRoot reports whether rsync output shows that the source
 // root itself could not be entered (`change_dir "..." failed`). That is exit
 // code 23 like a partial transfer, but nothing was transferred at all.
@@ -464,16 +456,6 @@ func handleRsyncErrorWithOutput(err error, scope string, output string) (bool, e
 		return false, fmt.Errorf("file synchronization failed with partial errors (exit code %d): %w", exitCode, err)
 	}
 	return false, fmt.Errorf("failed to sync: %w", err)
-}
-
-// HandleRsyncErrorForTest is a wrapper for testing internal error handling logic.
-func HandleRsyncErrorForTest(err error, scope string) (bool, error) {
-	return handleRsyncError(err, scope)
-}
-
-// HandleRsyncErrorWithOutputForTest wraps the output-aware classifier for tests.
-func HandleRsyncErrorWithOutputForTest(err error, scope string, output string) (bool, error) {
-	return handleRsyncErrorWithOutput(err, scope, output)
 }
 
 // SyncCommand exposes the sync command for testing.

@@ -122,11 +122,6 @@ func toolExitCode(err error) (int, bool) {
 	return 0, false
 }
 
-// ToolExitCodeForTest exposes toolExitCode to the tests package.
-func ToolExitCodeForTest(err error) (int, bool) {
-	return toolExitCode(err)
-}
-
 // findProjectRootUpward walks up from the current working directory looking
 // for .govard.yml, returning the first directory that contains one.
 func findProjectRootUpward() (string, error) {
@@ -151,9 +146,4 @@ func findProjectRootFrom(start string) (string, error) {
 		}
 		dir = parent
 	}
-}
-
-// FindProjectRootFromForTest exposes findProjectRootFrom to the tests package.
-func FindProjectRootFromForTest(start string) (string, error) {
-	return findProjectRootFrom(start)
 }

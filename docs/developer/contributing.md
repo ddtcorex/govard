@@ -168,14 +168,19 @@ This loads the real backend bridge with live project data.
 
 ## Test Layout and Conventions
 
-| Path | Purpose |
+Put every new test where this table says. The unit-test monolith under `tests/` is gone
+and should not come back: `tests/` holds only what belongs to no single package.
+
+| Test or helper | Where it goes |
 | :--- | :--- |
-| `internal/<pkg>/` | Unit tests beside the package they exercise |
-| `tests/cli/` | Cross-package CLI black-box tests and repository guards |
-| `tests/fixtures/` | Shared fixture files |
-| `tests/testdata/` | Framework snapshot fixtures |
-| `tests/integration/` | Integration test packages per domain + shared harness; fixture projects under `tests/integration/testdata/` |
-| `desktop/frontend/tests/` | Node test runner suite |
+| Unit test of one package | `internal/<pkg>/*_test.go`, as `package <pkg>_test` (or `package <pkg>` when it needs unexported code and creates no import cycle) |
+| Test-only access to unexported code | `internal/<pkg>/export_test.go` (`package <pkg>`, never shipped) |
+| Cross-package CLI black-box test, repository guard | `tests/cli/` (`package clitests`) |
+| Test that runs the real binary against Docker | `tests/integration/<domain>/` (`//go:build integration`), shared harness in `tests/integration/harness` |
+| Entrypoint wiring | `tests/prodwiring/`, `tests/proddesktopwiring/` |
+| Shared test helper, `TestMain` harness | `internal/testutil/` (test files and `tests/` only) |
+| Fixtures | the package's `testdata/`; shared in `tests/testdata/`, `tests/fixtures/`, `tests/integration/testdata/` |
+| Frontend tests | `desktop/frontend/tests/` |
 
 ### Test Hygiene Rules
 
@@ -190,19 +195,21 @@ This loads the real backend bridge with live project data.
 Unit tests live beside the package they exercise under `internal/<pkg>/`.
 
 1. Prefer a same-package test (`package <pkg>`) when it does not create an import cycle, so it can call unexported helpers directly.
-2. For an external `package <pkg>_test`, keep production helpers unexported and add a narrow exported wrapper suffixed with `ForTest` only when needed.
-3. Remove a `ForTest` wrapper once its last caller goes; never add one without a caller.
+2. An external `package <pkg>_test` reaches unexported code through a `ForTest` wrapper declared in `internal/<pkg>/export_test.go`. That file is `package <pkg>` but compiles only under `go test`, so the wrapper never ships.
+3. A `ForTest` wrapper stays in a production file only when a test in another package, or production code, calls it. `TestNoForTestWrapperServesOnlyItsOwnPackage` fails otherwise. Delete a wrapper once its last caller goes.
 
 ```go
-// internal/cmd/thing.go
-func buildThing(...) { ... }  // unexported
+// internal/cmd/thing.go (production)
+func buildThing(...) { ... }
 
-// ForTest export (only add when an external test package needs it)
+// internal/cmd/export_test.go (package cmd, test builds only)
 func BuildThingForTest(...) { return buildThing(...) }
 
 // internal/cmd/thing_test.go (package cmd_test)
 result := cmd.BuildThingForTest(...)
 ```
+
+When moving a wrapper, run `go vet ./...` and `go vet -tags integration ./tests/integration/...`: `go build` does not compile tests, and only the second command sees callers in the integration suite.
 
 ---
 

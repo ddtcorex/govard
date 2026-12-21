@@ -221,23 +221,3 @@ func stringToInt(s string) int {
 	}
 	return result
 }
-
-// ResolveWPCliURLForTest exposes resolveWPCliURL to the external /tests package.
-func ResolveWPCliURLForTest(wpMajor int) string {
-	return resolveWPCliURL(wpMajor)
-}
-
-// RecommendedWPCliVersionForTest exposes recommendedWPCliVersion to the external /tests package.
-func RecommendedWPCliVersionForTest(wpMajor int) string {
-	return recommendedWPCliVersion(wpMajor)
-}
-
-// ParseWPCliVersionForTest exposes parseWPCliVersion to the external /tests package.
-func ParseWPCliVersionForTest(raw string) string {
-	return parseWPCliVersion(raw)
-}
-
-// WPCliVersionMatchesForTest exposes wpVersionMatches to the external /tests package.
-func WPCliVersionMatchesForTest(raw, want string) bool {
-	return wpVersionMatches(raw, want)
-}

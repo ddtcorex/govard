@@ -238,12 +238,3 @@ func resolveLockPathFromFlag(cmd *cobra.Command, cwd string) (string, error) {
 	}
 	return path, nil
 }
-
-// SetLockDependenciesForTest swaps lock dependencies and returns a restore callback.
-func SetLockDependenciesForTest(deps engine.LockDependencies) func() {
-	previous := lockDependencies
-	lockDependencies = deps
-	return func() {
-		lockDependencies = previous
-	}
-}

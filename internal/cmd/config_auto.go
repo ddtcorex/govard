@@ -4,7 +4,6 @@ import (
 	"fmt"
 	"govard/internal/engine"
 	"govard/internal/frameworks"
-	"govard/internal/frameworks/types"
 	"govard/internal/runtime"
 
 	"github.com/pterm/pterm"
@@ -61,22 +60,6 @@ func applyFrameworkAutoConfiguration(cmd *cobra.Command, config engine.Config) e
 		}
 	}
 	return def.AutoConfigure(cmd, config)
-}
-
-// SetFrameworkLookupForAutoConfigureForTest swaps the framework-lookup used
-// by applyFrameworkAutoConfiguration so tests can exercise a fake
-// AutoConfigure closure without registering a throwaway framework in the
-// real, process-global frameworks registry.
-func SetFrameworkLookupForAutoConfigureForTest(fn func(name string) (types.FrameworkDefinition, bool)) func() {
-	previous := frameworkLookupForAutoConfigure
-	frameworkLookupForAutoConfigure = fn
-	return func() {
-		frameworkLookupForAutoConfigure = previous
-	}
-}
-
-func ApplyFrameworkAutoConfigurationForTest(config engine.Config) error {
-	return applyFrameworkAutoConfiguration(nil, config)
 }
 
 func init() {

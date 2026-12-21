@@ -41,14 +41,6 @@ func heartbeatCadence() time.Duration {
 	return heartbeatInterval
 }
 
-// SetHeartbeatForTest shortens the heartbeat for the duration of a test and returns
-// the function that restores it. Passing 0 turns the heartbeat off, as it always
-// could.
-func SetHeartbeatForTest(interval time.Duration) func() {
-	previous := heartbeatOverride.Swap(&interval)
-	return func() { heartbeatOverride.Store(previous) }
-}
-
 // streamTo writes a command's stream to the bounded capture the Result carries
 // and, when a live writer was requested, to the operator watching it. A nil live
 // writer is the captured behaviour exactly, which is what every caller that does

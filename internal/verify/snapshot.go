@@ -135,11 +135,6 @@ func LatestSnapshotName(projectRoot string) (string, bool) {
 	return best, true
 }
 
-// LatestSnapshotNameForTest exposes LatestSnapshotName for tests in /tests.
-func LatestSnapshotNameForTest(projectRoot string) (string, bool) {
-	return LatestSnapshotName(projectRoot)
-}
-
 // GateSatisfyingSnapshot reports the snapshot a phase-5 run may destroy data
 // for, and whether one exists.
 //

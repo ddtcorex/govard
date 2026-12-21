@@ -241,23 +241,3 @@ func waitForOpenDBTunnelExit(tunnelCmd *exec.Cmd) error {
 		}
 	}
 }
-
-func ResolveOpenDBEnvironmentForTest(config engine.Config, requestedEnvironment string) (string, bool, error) {
-	return resolveOpenDBEnvironment(config, requestedEnvironment)
-}
-
-func RedactedOpenDBConnectionURLForTest(username string, password string, database string, localPort int) string {
-	return redactedOpenDBConnectionURL(dbCredentials{
-		Username: username,
-		Password: password,
-		Database: database,
-	}, localPort)
-}
-
-func BuildOpenDBConnectionURLForTest(username string, password string, database string, localPort int) string {
-	return buildOpenDBConnectionURL(dbCredentials{
-		Username: username,
-		Password: password,
-		Database: database,
-	}, localPort)
-}

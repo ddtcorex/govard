@@ -736,11 +736,6 @@ func ComposerAuthCommand(command string) string {
 	return ComposerAuthEnv + `="$(cat)"; export ` + ComposerAuthEnv + `; ` + command
 }
 
-// ComposerAuthCommandForTest exposes ComposerAuthCommand to the tests/ package.
-func ComposerAuthCommandForTest(command string) string {
-	return ComposerAuthCommand(command)
-}
-
 // record appends a result, mirrors it into the release record, and stores the
 // record on the target.
 //

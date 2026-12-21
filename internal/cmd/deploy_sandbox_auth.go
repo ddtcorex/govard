@@ -79,13 +79,3 @@ func withSandboxComposerAuth(cmd *cobra.Command, remoteIsSandbox, serverBuild bo
 	defer restore()
 	run()
 }
-
-// WithSandboxComposerAuthForTest exposes withSandboxComposerAuth to the tests/ package.
-func WithSandboxComposerAuthForTest(cmd *cobra.Command, remoteIsSandbox, serverBuild bool, run func()) {
-	withSandboxComposerAuth(cmd, remoteIsSandbox, serverBuild, run)
-}
-
-// SandboxComposerAuthForTest exposes sandboxComposerAuth to the tests/ package.
-func SandboxComposerAuthForTest(remoteIsSandbox, serverBuild bool, getenv func(string) string, readFile func(string) ([]byte, error), home, cwd string) (string, string) {
-	return sandboxComposerAuth(remoteIsSandbox, serverBuild, getenv, readFile, home, cwd)
-}

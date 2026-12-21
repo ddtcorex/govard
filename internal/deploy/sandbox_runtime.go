@@ -145,12 +145,6 @@ func NewDockerCLIForTest(run SandboxCommandRunner) *DockerCLI {
 	return &DockerCLI{run: run}
 }
 
-// NewSandboxCommandRunnerForTest exposes the production runner for another
-// binary, so a test can drive its stream plumbing without Docker.
-func NewSandboxCommandRunnerForTest(binary string) SandboxCommandRunner {
-	return execSandboxCommand(binary)
-}
-
 // execSandboxCommand runs a binary with an argument array. There is deliberately
 // no shell: a project name or a path never becomes shell syntax.
 func execSandboxCommand(binary string) SandboxCommandRunner {

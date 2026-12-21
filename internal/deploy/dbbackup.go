@@ -60,11 +60,6 @@ func checkDBBackup(ctx context.Context, sc *StepContext) error {
 	return nil
 }
 
-// CheckDBBackupForTest exposes checkDBBackup to the tests/ package.
-func CheckDBBackupForTest(ctx context.Context, sc *StepContext) error {
-	return checkDBBackup(ctx, sc)
-}
-
 // ValidateDBBackup refuses `--db-backup` for a recipe that has no dump command.
 //
 // The executor skips a task carrying neither a command nor a core implementation

@@ -68,7 +68,7 @@ func summarise(out io.Writer, res verify.RunResult) error {
 	return nil
 }
 
-// SummariseForTest exposes summarise for tests in /tests.
+// SummariseForTest exposes summarise for tests in other packages.
 func SummariseForTest(res verify.RunResult) error { return summarise(io.Discard, res) }
 
 // VerifyCommandForTest exposes the verify command so a test can drive it and

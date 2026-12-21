@@ -426,29 +426,6 @@ func DefaultDBCredentialsForFrameworkForTest(framework string) dbCredentials {
 	return defaultDBCredentialsForFramework(framework)
 }
 
-func BuildRemoteDBDumpCommandForFrameworkForTest(framework string, host string, port int, username string, password string, database string, compress bool) string {
-	credentials := defaultDBCredentialsForFramework(framework)
-	credentials.Host = host
-	credentials.Port = port
-	credentials.Username = username
-	credentials.Password = password
-	credentials.Database = database
-	return buildRemoteMySQLDumpCommandString(credentials, false, false, framework, compress)
-}
-
-func BuildLocalDBConnectCommandArgsForFrameworkForTest(framework string, containerName string, username string, database string) []string {
-	credentials := defaultDBCredentialsForFramework(framework)
-	credentials.Username = username
-	credentials.Database = database
-	return buildLocalDBConnectCommand(containerName, credentials).Args
-}
-
-func BuildLocalDBResetScriptForFrameworkForTest(framework string, database string) (string, error) {
-	credentials := defaultDBCredentialsForFramework(framework)
-	credentials.Database = database
-	return buildLocalDBResetScript(credentials)
-}
-
 func buildRemoteMySQLDumpCommandString(credentials dbCredentials, noNoise bool, noPII bool, framework string, compress bool) string {
 	if credentials.Engine == conventions.ServicePostgreSQL {
 		return buildRemotePostgresDumpCommandString(credentials, compress)
@@ -757,78 +734,6 @@ func formatRemoteDBProbeWarning(remoteName string, err error) string {
 	return fmt.Sprintf("Could not auto-detect DB credentials for '%s' by probing the remote project configuration (%v). Falling back to default credentials.", remoteName, err)
 }
 
-func BuildRemoteMySQLDumpCommandForTest(host string, port int, username string, password string, database string, compress bool) string {
-	return buildRemoteMySQLDumpCommandString(dbCredentials{
-		Host:     host,
-		Port:     port,
-		Username: username,
-		Password: password,
-		Database: database,
-	}, false, false, "", compress)
-}
-
-func BuildRemoteMySQLDumpCommandWithPrefixForTest(database string, tablePrefix string, noNoise bool, noPII bool, framework string) string {
-	return buildRemoteMySQLDumpCommandString(dbCredentials{
-		Username:    conventions.DefaultDBUser,
-		Password:    conventions.DefaultDBPass,
-		Database:    database,
-		TablePrefix: tablePrefix,
-	}, noNoise, noPII, framework, false)
-}
-
-func BuildRemoteMySQLConnectCommandForTest(host string, port int, username string, password string, database string) string {
-	return buildRemoteMySQLConnectCommandString(dbCredentials{
-		Host:     host,
-		Port:     port,
-		Username: username,
-		Password: password,
-		Database: database,
-	})
-}
-
-func BuildRemoteMySQLImportCommandForTest(host string, port int, username string, password string, database string) string {
-	return buildRemoteMySQLImportCommandString(dbCredentials{
-		Host:     host,
-		Port:     port,
-		Username: username,
-		Password: password,
-		Database: database,
-	})
-}
-
-func BuildRemoteMySQLQueryCommandForTest(host string, port int, username string, password string, database string, query string) string {
-	return buildRemoteMySQLQueryCommandString(dbCredentials{
-		Host:     host,
-		Port:     port,
-		Username: username,
-		Password: password,
-		Database: database,
-	}, query)
-}
-
-func BuildRemoteMySQLSizeCommandForTest(host string, port int, username string, password string, database string) string {
-	return buildRemoteMySQLSizeCommandString(dbCredentials{
-		Host:     host,
-		Port:     port,
-		Username: username,
-		Password: password,
-		Database: database,
-	}, "SELECT 1")
-}
-
-func BuildLocalDBImportCommandForTest(containerName string, username string, password string, database string) []string {
-	command := buildLocalDBImportCommand(containerName, dbCredentials{
-		Username: username,
-		Password: password,
-		Database: database,
-	})
-	return command.Args
-}
-
-func ParseEnvMapForTest(raw string) map[string]string {
-	return parseEnvMap(raw)
-}
-
 // BuildIgnoredTableArgsForTest exposes buildIgnoredTableArgs for tests.
 func BuildIgnoredTableArgsForTest(dbName string, dbPrefix string, noNoise bool, noPII bool, framework string) []string {
 	return buildIgnoredTableArgs(dbName, dbPrefix, noNoise, noPII, framework)
@@ -947,13 +852,6 @@ func GetDatabaseSize(config engine.Config, remoteName string, remoteCfg engine.R
 	targetSize := int64(float64(logicalSize) * 0.6)
 
 	return targetSize, nil
-}
-
-func BuildLocalMySQLQueryCommandScriptForTest(username string, database string, query string) string {
-	return buildLocalMySQLQueryCommandScript(dbCredentials{
-		Username: username,
-		Database: database,
-	}, query)
 }
 
 // privacyFilterWarning explains why a requested --no-pii/--no-noise filter

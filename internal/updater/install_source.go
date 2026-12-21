@@ -83,8 +83,3 @@ func UpdateCommandHint(source string) string {
 	}
 	return "govard self-update"
 }
-
-// InstallSourceForTest exposes detection with an explicit marker value for tests in /tests.
-func InstallSourceForTest(marker string) string {
-	return normalizeInstallSource(os.Getenv(installSourceEnvVar), marker)
-}

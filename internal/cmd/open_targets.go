@@ -317,26 +317,6 @@ func buildSFTPURL(remoteCfg engine.RemoteConfig) string {
 	return sftpURL.String()
 }
 
-func OpenAdminNoticeForTest(framework string, openedPath string) string {
-	return frameworks.AdminPathNotice(framework, openedPath)
-}
-
-func OpenAdminURLForTest(config engine.Config) string {
-	return openAdminURL(config)
-}
-
-func DetectLocalAdminURLForTest(config engine.Config) string {
-	return detectLocalAdminURL(config)
-}
-
-func ResolveOpenEnvironmentForTest(config engine.Config, requestedEnvironment string) (string, bool, error) {
-	return resolveOpenEnvironment(config, requestedEnvironment)
-}
-
 func BuildRemoteAdminURLForTest(remoteCfg engine.RemoteConfig, adminPath string) string {
 	return buildRemoteAdminURL(remoteCfg, adminPath)
-}
-
-func BuildSFTPURLForTest(remoteCfg engine.RemoteConfig) string {
-	return buildSFTPURL(remoteCfg)
 }

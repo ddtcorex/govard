@@ -361,15 +361,14 @@ func runInPlaceRollbackTail(ctx context.Context, host deploy.Host, options deplo
 	return nil
 }
 
-// RunInPlaceRollbackTailForTest exposes runInPlaceRollbackTail to the tests/
-// package: the ordering it owns — window, then the rewrite — and the verify step
+// RunInPlaceRollbackTailForTest exposes runInPlaceRollbackTail to tests in other packages: the ordering it owns — window, then the rewrite — and the verify step
 // it holds back when a restore follows are the behaviour the tests pin, rather
 // than the plan shape they hand it.
 func RunInPlaceRollbackTailForTest(ctx context.Context, host deploy.Host, options deploy.Options, vars deploy.Vars, plan deploy.Plan, target *deploy.Release, out io.Writer, restoreAfterTail bool) error {
 	return runInPlaceRollbackTail(ctx, host, options, vars, plan, target, out, restoreAfterTail)
 }
 
-// AfterRestoreForTest exposes afterRestore to the tests/ package, so the order it
+// AfterRestoreForTest exposes afterRestore to tests in other packages, so the order it
 // fixes is pinned by a test rather than by reading the caller.
 func AfterRestoreForTest(restore, flush, verify func() error) error {
 	return afterRestore(restore, flush, verify)

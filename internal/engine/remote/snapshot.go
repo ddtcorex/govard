@@ -365,33 +365,3 @@ func ParseRemoteSnapshotListEntries(raw string) ([]RemoteSnapshotEntry, error) {
 	flush()
 	return entries, nil
 }
-
-// ForTest wrappers
-
-func ValidateSnapshotNameForTest(name string) error {
-	return ValidateSnapshotName(name)
-}
-
-func BuildRemoteSnapshotCreateCommandForTest(remoteName string, remoteCfg engine.RemoteConfig, name string, framework string) string {
-	_, mediaPath := engine.ResolveRemotePathsForConfig(framework, remoteCfg)
-	dbDump := "echo 'mock-dump'"
-	return BuildRemoteSnapshotCreateCommand(remoteCfg, name, framework, dbDump, mediaPath)
-}
-
-func BuildRemoteSnapshotListCommandForTest(remoteCfg engine.RemoteConfig) string {
-	return BuildRemoteSnapshotListCommand(remoteCfg)
-}
-
-func BuildRemoteSnapshotDeleteCommandForTest(remoteCfg engine.RemoteConfig, name string) string {
-	return BuildRemoteSnapshotDeleteCommand(remoteCfg, name)
-}
-
-func BuildRemoteSnapshotRestoreCommandForTest(remoteCfg engine.RemoteConfig, name string, framework string, dbOnly bool, mediaOnly bool) string {
-	_, mediaPath := engine.ResolveRemotePathsForConfig(framework, remoteCfg)
-	dbImport := "mysql -u app app"
-	return BuildRemoteSnapshotRestoreCommand(remoteCfg, name, framework, dbImport, mediaPath, dbOnly, mediaOnly)
-}
-
-func ParseRemoteSnapshotListForTest(raw string) ([]engine.SnapshotMetadata, error) {
-	return ParseRemoteSnapshotList(raw)
-}

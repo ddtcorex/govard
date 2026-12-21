@@ -33,14 +33,6 @@ var (
 	deployReadTimeout = defaultDeployReadTimeout
 )
 
-// SetDeployTimeoutsForTest overrides the plan/read ceilings and returns a
-// restore func, so timeout tests run in milliseconds instead of minutes.
-func SetDeployTimeoutsForTest(plan, read time.Duration) func() {
-	previousPlan, previousRead := deployPlanTimeout, deployReadTimeout
-	deployPlanTimeout, deployReadTimeout = plan, read
-	return func() { deployPlanTimeout, deployReadTimeout = previousPlan, previousRead }
-}
-
 // UI text caps for deploy DTO strings.
 const (
 	deployNameMax    = 128
@@ -196,75 +188,6 @@ func defaultDeployCoreCheck(ctx context.Context, host deploy.Host, opts deploy.O
 	return deploy.CoreCheck(ctx, sc)
 }
 
-// RunDeployCoreCheckForTest runs the current preflight seam, so tests can pin
-// the nil-restored behavior without reaching through the service.
-func RunDeployCoreCheckForTest(ctx context.Context, host deploy.Host, opts deploy.Options, workDir string) error {
-	return deployCoreCheckForDesktop(ctx, host, opts, workDir)
-}
-
-// SetDeployHostResolverForTest swaps the host seam and returns its restore func.
-func SetDeployHostResolverForTest(fn func(engine.Config, string, deploy.Options) (deploy.Host, error)) func() {
-	previous := deployHostForDesktop
-	if fn == nil {
-		deployHostForDesktop = func(cfg engine.Config, remote string, opts deploy.Options) (deploy.Host, error) {
-			return deploy.HostForConfig(cfg, remote, opts)
-		}
-	} else {
-		deployHostForDesktop = fn
-	}
-	return func() { deployHostForDesktop = previous }
-}
-
-// SetDeployListReleasesForTest swaps the releases seam and returns its restore func.
-func SetDeployListReleasesForTest(fn func(context.Context, deploy.Host) ([]deploy.ReleaseEntry, error)) func() {
-	previous := deployListReleasesForDesktop
-	if fn == nil {
-		deployListReleasesForDesktop = func(ctx context.Context, host deploy.Host) ([]deploy.ReleaseEntry, error) {
-			return deploy.ListReleases(ctx, host)
-		}
-	} else {
-		deployListReleasesForDesktop = fn
-	}
-	return func() { deployListReleasesForDesktop = previous }
-}
-
-// SetDeployLiveReleaseForTest swaps the live-release seam and returns its restore func.
-func SetDeployLiveReleaseForTest(fn func(context.Context, deploy.Host) (*deploy.Release, error)) func() {
-	previous := deployLiveReleaseForDesktop
-	if fn == nil {
-		deployLiveReleaseForDesktop = func(ctx context.Context, host deploy.Host) (*deploy.Release, error) {
-			return deploy.LiveRelease(ctx, host)
-		}
-	} else {
-		deployLiveReleaseForDesktop = fn
-	}
-	return func() { deployLiveReleaseForDesktop = previous }
-}
-
-// SetDeployPublishStrategyForTest swaps the strategy seam and returns its restore func.
-func SetDeployPublishStrategyForTest(fn func(deploy.Host, deploy.Options) (string, error)) func() {
-	previous := deployPublishStrategyForDesktop
-	if fn == nil {
-		deployPublishStrategyForDesktop = func(host deploy.Host, opts deploy.Options) (string, error) {
-			return deploy.ResolvePublishStrategy(host, opts)
-		}
-	} else {
-		deployPublishStrategyForDesktop = fn
-	}
-	return func() { deployPublishStrategyForDesktop = previous }
-}
-
-// SetDeployCoreCheckForTest swaps the preflight seam and returns its restore func.
-func SetDeployCoreCheckForTest(fn func(context.Context, deploy.Host, deploy.Options, string) error) func() {
-	previous := deployCoreCheckForDesktop
-	if fn == nil {
-		deployCoreCheckForDesktop = defaultDeployCoreCheck
-	} else {
-		deployCoreCheckForDesktop = fn
-	}
-	return func() { deployCoreCheckForDesktop = previous }
-}
-
 // deployRecipeForDesktop resolves the framework recipe the same way the run
 // does: the registry owns framework recipes and anything without one gets the
 // neutral default pipeline.
@@ -403,13 +326,6 @@ func (r *probeObservingRunner) Run(ctx context.Context, command string, opts dep
 	result, err := r.inner.Run(ctx, command, opts)
 	r.ran.Store(true)
 	return result, err
-}
-
-// WrapRunnerWithProbeObserverForTest exposes the probe observer for tests: it
-// returns the wrapped runner and a reader for the observed flag.
-func WrapRunnerWithProbeObserverForTest(inner deploy.Runner) (deploy.Runner, func() bool) {
-	var ran atomic.Bool
-	return &probeObservingRunner{inner: inner, ran: &ran}, ran.Load
 }
 
 // DeployPlan returns the structured deploy plan for one remote. It reads the
@@ -713,18 +629,6 @@ const defaultDeployMutateTimeout = 15 * time.Minute
 // deployMutateTimeout is the live ceiling, overridable in tests.
 var deployMutateTimeout = defaultDeployMutateTimeout
 
-// SetDeployMutateTimeoutForTest overrides the mutation ceiling and returns a
-// restore func.
-func SetDeployMutateTimeoutForTest(timeout time.Duration) func() {
-	previous := deployMutateTimeout
-	if timeout > 0 {
-		deployMutateTimeout = timeout
-	} else {
-		deployMutateTimeout = defaultDeployMutateTimeout
-	}
-	return func() { deployMutateTimeout = previous }
-}
-
 // Mutating action names bound into preview tokens.
 const (
 	deployPreviewRollback    = "rollback"
@@ -754,18 +658,6 @@ const defaultDeployPreviewTTL = 15 * time.Minute
 // deployPreviewTTL is the live token lifetime, overridable in tests.
 var deployPreviewTTL = defaultDeployPreviewTTL
 
-// SetDeployPreviewTTLForTest overrides the token lifetime and returns its
-// restore func. Non-positive values restore the default.
-func SetDeployPreviewTTLForTest(ttl time.Duration) func() {
-	previous := deployPreviewTTL
-	if ttl > 0 {
-		deployPreviewTTL = ttl
-	} else {
-		deployPreviewTTL = defaultDeployPreviewTTL
-	}
-	return func() { deployPreviewTTL = previous }
-}
-
 // deployPreviewTokenCap bounds the token map: previews are authorisations,
 // not history, and a long-lived desktop must not accumulate them.
 const deployPreviewTokenCap = 128
@@ -778,18 +670,6 @@ var deployPreviewTokens = struct {
 // deployPreviewRandRead draws token randomness. It is a seam so tests can
 // fail it without touching global randomness.
 var deployPreviewRandRead = rand.Read
-
-// SetDeployPreviewRandForTest swaps the token randomness seam and returns
-// its restore func. Nil restores crypto/rand.
-func SetDeployPreviewRandForTest(fn func([]byte) (int, error)) func() {
-	previous := deployPreviewRandRead
-	if fn == nil {
-		deployPreviewRandRead = rand.Read
-	} else {
-		deployPreviewRandRead = fn
-	}
-	return func() { deployPreviewRandRead = previous }
-}
 
 // mintDeployPreviewToken stores a preview authorisation and returns its
 // token. Tokens are random hex, never derived from parameters; a randomness
@@ -888,13 +768,6 @@ func lookupDeployPreviewToken(token, action, project string, markUsed bool) (*de
 	return preview, nil
 }
 
-// DeployPreviewTokenCountForTest reports how many tokens the map holds.
-func DeployPreviewTokenCountForTest() int {
-	deployPreviewTokens.Lock()
-	defer deployPreviewTokens.Unlock()
-	return len(deployPreviewTokens.byToken)
-}
-
 // resetDeployPreviewTokens clears minted tokens. Tests only; ResetStateForTest
 // calls it so previews never leak between tests.
 func resetDeployPreviewTokens() {
@@ -915,76 +788,6 @@ var (
 	deploySandboxProbeForDesktop deploy.SandboxPortProbe
 	launchInTerminalForDesktop   = LaunchInTerminal
 )
-
-// SetDeploySelectRollbackTargetForTest swaps the rollback-target seam and
-// returns its restore func.
-func SetDeploySelectRollbackTargetForTest(fn func(context.Context, deploy.Host, string) (*deploy.Release, error)) func() {
-	previous := deploySelectRollbackTargetForDesktop
-	if fn == nil {
-		deploySelectRollbackTargetForDesktop = deploy.SelectRollbackTarget
-	} else {
-		deploySelectRollbackTargetForDesktop = fn
-	}
-	return func() { deploySelectRollbackTargetForDesktop = previous }
-}
-
-// SetDeployRunStepForTest swaps the rollback step seam and returns its
-// restore func.
-func SetDeployRunStepForTest(fn func(context.Context, deploy.Host, deploy.Options, deploy.Vars, deploy.Step, *deploy.Release, io.Writer) error) func() {
-	previous := deployRunStepForDesktop
-	if fn == nil {
-		deployRunStepForDesktop = deploy.RunStep
-	} else {
-		deployRunStepForDesktop = fn
-	}
-	return func() { deployRunStepForDesktop = previous }
-}
-
-// SetDeployExecutorRunForTest swaps the in-place tail seam and returns its
-// restore func.
-func SetDeployExecutorRunForTest(fn func(context.Context, deploy.Host, deploy.Options, io.Writer, deploy.Plan, deploy.Vars, *deploy.Release) (deploy.Outcome, error)) func() {
-	previous := deployExecutorRunForDesktop
-	if fn == nil {
-		deployExecutorRunForDesktop = func(ctx context.Context, host deploy.Host, opts deploy.Options, out io.Writer, plan deploy.Plan, vars deploy.Vars, release *deploy.Release) (deploy.Outcome, error) {
-			return deploy.NewExecutor(host, opts, out).Run(ctx, plan, vars, release)
-		}
-	} else {
-		deployExecutorRunForDesktop = fn
-	}
-	return func() { deployExecutorRunForDesktop = previous }
-}
-
-// SetDeploySandboxRuntimeForTest swaps the sandbox runtime seam and returns
-// its restore func.
-func SetDeploySandboxRuntimeForTest(fn func() deploy.SandboxRuntime) func() {
-	previous := deploySandboxRuntimeForDesktop
-	if fn == nil {
-		deploySandboxRuntimeForDesktop = func() deploy.SandboxRuntime { return deploy.NewDockerCLI() }
-	} else {
-		deploySandboxRuntimeForDesktop = fn
-	}
-	return func() { deploySandboxRuntimeForDesktop = previous }
-}
-
-// SetDeploySandboxProbeForTest swaps the sandbox SSH probe seam and returns
-// its restore func. Nil restores the engine default.
-func SetDeploySandboxProbeForTest(fn deploy.SandboxPortProbe) func() {
-	previous := deploySandboxProbeForDesktop
-	deploySandboxProbeForDesktop = fn
-	return func() { deploySandboxProbeForDesktop = previous }
-}
-
-// SetLaunchInTerminalForTest swaps the OS terminal launcher seam and returns
-// its restore func.
-func SetLaunchInTerminalForTest(fn func(string, string) error) func() {
-	previous := launchInTerminalForDesktop
-	if fn == nil {
-		launchInTerminalForDesktop = LaunchInTerminal
-	} else {
-		launchInTerminalForDesktop = fn
-	}
-	return func() { launchInTerminalForDesktop = previous }
-}
 
 // rollbackFingerprint binds a token to the exact swap it authorises: the
 // release, its revision, and the strategy the swap runs with.

@@ -305,12 +305,3 @@ func (s *ToolService) GetToolHistory(project string) (res []ToolHistoryEntry, er
 	defer RecoverPanic(&err, "GetToolHistory")
 	return GetToolHistory(project)
 }
-
-// ToolHistoryPathForTest exposes the history file location for tests.
-func ToolHistoryPathForTest(project string) string {
-	root, _, err := resolveProjectRootForRemotes(project)
-	if err != nil {
-		return ""
-	}
-	return toolHistoryPathForRoot(root)
-}

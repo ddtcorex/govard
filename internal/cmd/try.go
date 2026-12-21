@@ -116,15 +116,3 @@ func resolveTryFramework(arg string) (string, error) {
 
 	return def.Name, nil
 }
-
-// ResolveTryOptionsForTest exposes the flag-to-options mapping to the tests
-// package, which cannot reach the command's unexported internals.
-func ResolveTryOptionsForTest(args []string) (try.Options, error) {
-	return resolveTryOptions(args)
-}
-
-// TryCommandForTest exposes the command so tests can read its annotations and
-// flip its flags.
-func TryCommandForTest() *cobra.Command {
-	return tryCmd
-}

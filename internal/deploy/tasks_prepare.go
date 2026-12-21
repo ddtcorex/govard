@@ -341,12 +341,6 @@ func qualifyRef(prefix, name string) string {
 	return prefix + name
 }
 
-// CheckRepositoryReachableForTest exposes checkRepositoryReachable to the
-// tests/ package.
-func CheckRepositoryReachableForTest(ctx context.Context, sc *StepContext) error {
-	return checkRepositoryReachable(ctx, sc)
-}
-
 // probeAtomicRename verifies the target's mv supports the atomic rename the
 // symlink swap depends on.
 //
@@ -553,18 +547,6 @@ func noteComposerPlatform(ctx context.Context, sc *StepContext) {
 			"resolves against a PHP the lock does not allow, so build:vendors on a server build runs on the wrong series. "+
 			"Build on a target that runs PHP %s or newer, or resolve the lock against the PHP the target has.\n",
 		constraint, source, actual, floor))
-}
-
-// ComposerPHPFloorForTest exposes composerPHPFloor to the tests/ package, which
-// cannot reach it through CoreCheck without a preflight per constraint shape.
-func ComposerPHPFloorForTest(constraint string) (string, bool) {
-	return composerPHPFloor(constraint)
-}
-
-// ComposerPlatformRequirementForTest exposes composerPlatformRequirement to the
-// tests/ package.
-func ComposerPlatformRequirementForTest(workDir string) (string, string) {
-	return composerPlatformRequirement(workDir)
 }
 
 // composerPHPFloor returns the version a constraint's floor names, and whether
@@ -843,12 +825,6 @@ func DescribeLockOwner(ctx context.Context, host Host) (string, time.Duration) {
 	return describeLockOwner(ctx, host, time.Now())
 }
 
-// DescribeLockOwnerForTest pins the clock so a test can assert the held-for
-// duration.
-func DescribeLockOwnerForTest(ctx context.Context, host Host, now time.Time) (string, time.Duration) {
-	return describeLockOwner(ctx, host, now)
-}
-
 func describeLockOwner(ctx context.Context, host Host, now time.Time) (string, time.Duration) {
 	result, err := host.Runner().Run(ctx, "cat "+Shell(host.LockOwnerPath()), RunOptions{Timeout: shortCommandTimeout})
 	if err != nil {
@@ -915,11 +891,6 @@ func NextReleaseNumber(ctx context.Context, host Host) (string, error) {
 		}
 	}
 	return strconv.Itoa(highest + 1), nil
-}
-
-// NextReleaseNumberForTest exposes NextReleaseNumber to the tests/ package.
-func NextReleaseNumberForTest(ctx context.Context, host Host) (string, error) {
-	return NextReleaseNumber(ctx, host)
 }
 
 // CoreRelease creates the release directory. The number is taken from the
@@ -1294,12 +1265,6 @@ func checkWritableMode(ctx context.Context, sc *StepContext) error {
 	return nil
 }
 
-// CheckWritableModeForTest exposes the writable-mode preflight to the tests/
-// package.
-func CheckWritableModeForTest(ctx context.Context, sc *StepContext) error {
-	return checkWritableMode(ctx, sc)
-}
-
 func releasePathOf(sc *StepContext) string {
 	if sc.Release != nil && sc.Release.Path != "" {
 		return sc.Release.Path
@@ -1411,11 +1376,6 @@ func noteInPlaceSyncPaths(ctx context.Context, sc *StepContext) error {
 	return nil
 }
 
-// NoteInPlaceSyncPathsForTest exposes the in-place warning to the tests/ package.
-func NoteInPlaceSyncPathsForTest(ctx context.Context, sc *StepContext) error {
-	return noteInPlaceSyncPaths(ctx, sc)
-}
-
 func noteComposerCredentials(ctx context.Context, sc *StepContext) error {
 	if sc.Opts.Build == BuildArtifact {
 		// Dependencies were installed where the artifact was built.
@@ -1460,13 +1420,6 @@ func noteComposerCredentials(ctx context.Context, sc *StepContext) error {
 		"  ! this project declares private composer repositories (%s) and the target builds the release, but no credentials are available: set %s in the environment, or provide %s on the target\n",
 		strings.Join(repositories, ", "), ComposerAuthEnv, path.Join(sc.Host.SharedPath(), "auth.json")))
 	return nil
-}
-
-// NoteComposerCredentialsForTest exposes noteComposerCredentials to the tests/
-// package, which cannot reach the artifact-mode branch through CoreCheck without
-// a real manifest and a PHP on the target.
-func NoteComposerCredentialsForTest(ctx context.Context, sc *StepContext) error {
-	return noteComposerCredentials(ctx, sc)
 }
 
 // privateComposerRepositories reads the `repositories` URLs a checkout declares

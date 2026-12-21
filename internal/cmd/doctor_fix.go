@@ -779,23 +779,6 @@ func summarizeDoctorFixResults(results []DoctorFixResult) []string {
 	return lines
 }
 
-// SetDoctorDependenciesForTest overrides doctor diagnostics dependencies for tests.
-func SetDoctorDependenciesForTest(dependencies engine.DoctorDependencies) func() {
-	previous := doctorDependencies
-	doctorDependencies = dependencies
-	return func() {
-		doctorDependencies = previous
-	}
-}
-
-// ApplyDoctorSafeFixesForTest exposes doctor fix planning/execution for tests.
-func ApplyDoctorSafeFixesForTest(report engine.DoctorReport, skippedCheckIDs map[string]bool) []DoctorFixResult {
-	if skippedCheckIDs == nil {
-		skippedCheckIDs = make(map[string]bool)
-	}
-	return applyDoctorSafeFixes(report, skippedCheckIDs)
-}
-
 func confirmAction(message string) bool {
 	// --dry-run must never block on an interactive prompt. In non-TTY contexts
 	// (CI, automation, redirected stdout) pterm's interactive confirm waits on

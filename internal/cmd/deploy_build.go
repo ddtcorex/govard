@@ -142,11 +142,6 @@ func deployBuildRunner(ctx context.Context, config engine.Config, name, workDir,
 	}
 }
 
-// DeployBuildRunnerForTest exposes the runner resolution for tests.
-func DeployBuildRunnerForTest(config engine.Config, name, workDir, outputDir string) (deploy.Runner, error) {
-	return deployBuildRunner(context.Background(), config, name, workDir, outputDir)
-}
-
 // containerRunnerHint is the way out of every refusal that means "there is no
 // container to build in".
 const containerRunnerHint = "run `govard env up` first, or build with --runner host"

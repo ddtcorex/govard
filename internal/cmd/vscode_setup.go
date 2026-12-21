@@ -341,16 +341,6 @@ func ensureVSCodeExtension(extensionID, settingLabel string) bool {
 	return false
 }
 
-// EnsureVSCodeExtensionForTest exposes ensureVSCodeExtension to the tests package.
-func EnsureVSCodeExtensionForTest(extensionID, settingLabel string) bool {
-	return ensureVSCodeExtension(extensionID, settingLabel)
-}
-
-// SetVSCodeSetupYesForTest overrides the --yes flag value for tests.
-func SetVSCodeSetupYesForTest(value bool) {
-	vscodeSetupYes = value
-}
-
 // joinWithLeadingComma formats extra wrapper paths for the "Wrote ..." success
 // message, e.g. ", /a, and /b" or "" if empty.
 func joinWithLeadingComma(paths []string) string {
@@ -421,11 +411,6 @@ func extensionInstalledInDirs(extensionID string, dirs []string) bool {
 		}
 	}
 	return false
-}
-
-// ExtensionInstalledInDirsForTest exposes extensionInstalledInDirs to the tests package.
-func ExtensionInstalledInDirsForTest(extensionID string, dirs []string) bool {
-	return extensionInstalledInDirs(extensionID, dirs)
 }
 
 // vscodeGlobalSettingsPath returns the path to VSCode's user settings.json,
@@ -526,16 +511,6 @@ func phpstanDefaultOptions(framework string) []string {
 	return append(options, phpstanDefaultPaths(framework)...)
 }
 
-// HasPHPStanConfigForTest exposes hasPHPStanConfig to the tests package.
-func HasPHPStanConfigForTest(root string) bool {
-	return hasPHPStanConfig(root)
-}
-
-// PhpstanDefaultOptionsForTest exposes phpstanDefaultOptions to the tests package.
-func PhpstanDefaultOptionsForTest(framework string) []string {
-	return phpstanDefaultOptions(framework)
-}
-
 // phpunitAvailable reports whether the project at root has phpunit installed
 // via Composer.
 func phpunitAvailable(root string) bool {
@@ -575,36 +550,6 @@ func detectPHPCSStandard(root string) string {
 		}
 	}
 	return fallback
-}
-
-// DetectPHPCSStandardForTest exposes detectPHPCSStandard to the tests package.
-func DetectPHPCSStandardForTest(root string) string {
-	return detectPHPCSStandard(root)
-}
-
-// NormalizeIntelephensePHPVersionForTest exposes normalizeIntelephensePHPVersion to the tests package.
-func NormalizeIntelephensePHPVersionForTest(version string) string {
-	return normalizeIntelephensePHPVersion(version)
-}
-
-// ExtGangwayForTest exposes the Gangway VSCode extension ID to the tests package.
-func ExtGangwayForTest() string {
-	return extGangway
-}
-
-// GangwayImportHintForTest exposes gangwayImportHint to the tests package.
-func GangwayImportHintForTest() string {
-	return gangwayImportHint()
-}
-
-// MergeJSONObjectFileForTest exposes mergeJSONObjectFile to the tests package.
-func MergeJSONObjectFileForTest(path string, set map[string]interface{}, unset []string) error {
-	return mergeJSONObjectFile(path, set, unset)
-}
-
-// MergeLaunchConfigForTest exposes mergeLaunchConfig to the tests package.
-func MergeLaunchConfigForTest(path, workdir string) error {
-	return mergeLaunchConfig(path, workdir)
 }
 
 // ensureWrapperScript writes an executable one-line wrapper that delegates to
@@ -825,16 +770,6 @@ func mergeSettingValue(existing, incoming interface{}) interface{} {
 	}
 }
 
-// VSCodeIndexSettingsForTest exposes vscodeIndexSettings to the tests package.
-func VSCodeIndexSettingsForTest(framework string) map[string]interface{} {
-	return vscodeIndexSettings(framework)
-}
-
-// MergeJSONObjectFileMergingForTest exposes mergeJSONObjectFileMerging to the tests package.
-func MergeJSONObjectFileMergingForTest(path string, set map[string]interface{}, unset []string, mergeKeys []string) error {
-	return mergeJSONObjectFileMerging(path, set, unset, mergeKeys)
-}
-
 // vendorExcludeSettings are the settings whose entries hide files from search
 // and quick open. files.watcherExclude is deliberately absent: it only affects
 // change notifications, and dropping vendor/ from it is a valid user choice.
@@ -895,9 +830,4 @@ func pruneVendorExcludes(path string) ([]string, error) {
 		return nil, err
 	}
 	return removed, nil
-}
-
-// PruneVendorExcludesForTest exposes pruneVendorExcludes to the tests package.
-func PruneVendorExcludesForTest(path string) ([]string, error) {
-	return pruneVendorExcludes(path)
 }
