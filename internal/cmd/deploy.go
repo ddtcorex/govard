@@ -358,12 +358,6 @@ func reconcileResumeBuildMode(release *deploy.Release, options deploy.Options, e
 	return options, nil
 }
 
-// ReconcileResumeBuildModeForTest exposes reconcileResumeBuildMode to the tests/
-// package.
-func ReconcileResumeBuildModeForTest(release *deploy.Release, options deploy.Options, explicitBuild string) (deploy.Options, error) {
-	return reconcileResumeBuildMode(release, options, explicitBuild)
-}
-
 // PrepareResumeForTest exposes prepareResume to the tests/ package. The
 // invariant it pins — that a resume continues the stored record whole — is the
 // whole reason the function exists, so it is tested through this rather than

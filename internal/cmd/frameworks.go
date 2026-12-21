@@ -140,12 +140,6 @@ func frameworkToolCommands() []FrameworkCommand {
 	return commands
 }
 
-// FrameworkToolCommandsForTest exposes only framework-owned commands; generic
-// Composer/PHP/Node tools deliberately remain outside the registry.
-func FrameworkToolCommandsForTest() []FrameworkCommand {
-	return frameworkToolCommands()
-}
-
 func initFrameworkCommands() {
 	for _, fc := range frameworkCommands {
 		usage := fmt.Sprintf("%s [args]", fc.Name)
@@ -316,47 +310,4 @@ func resolveToolExecution(config engine.Config, binary string, defaultUser strin
 		Workdir:       workdir,
 		User:          user,
 	}
-}
-
-func ResolveToolExecutionForTest(config engine.Config, binary string) (string, string, string) {
-	target := resolveToolExecution(config, binary, "")
-	return target.ContainerName, target.Workdir, target.User
-}
-
-func ValidateFrameworkForCommandForTest(commandName string, config engine.Config) error {
-	var target FrameworkCommand
-	found := false
-	for _, tc := range frameworkCommands {
-		if tc.Name == commandName {
-			target = tc
-			found = true
-			break
-		}
-		for _, alias := range tc.Aliases {
-			if alias == commandName {
-				target = tc
-				found = true
-				break
-			}
-		}
-	}
-
-	if !found {
-		return fmt.Errorf("command not found")
-	}
-
-	if len(target.Frameworks) > 0 {
-		frameworkFound := false
-		for _, f := range target.Frameworks {
-			if f == config.Framework {
-				frameworkFound = true
-				break
-			}
-		}
-		if !frameworkFound {
-			return fmt.Errorf("the '%s' command is only available for %s projects (current: %s)", commandName, strings.Join(target.Frameworks, "/"), config.Framework)
-		}
-	}
-
-	return nil
 }

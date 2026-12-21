@@ -28,12 +28,6 @@ func DiscoverDeployPath(ctx context.Context, host Host) (string, error) {
 	return discoverDeployPath(ctx, host, deployPathCandidates)
 }
 
-// DiscoverDeployPathForTest exposes the candidate list so a test can point the
-// probe at a temporary directory instead of the real home directory.
-func DiscoverDeployPathForTest(ctx context.Context, host Host, candidates []string) (string, error) {
-	return discoverDeployPath(ctx, host, candidates)
-}
-
 func discoverDeployPath(ctx context.Context, host Host, candidates []string) (string, error) {
 	if strings.TrimSpace(host.DeployPath) != "" {
 		return host.DeployPath, nil

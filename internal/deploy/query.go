@@ -103,16 +103,6 @@ func LiveRelease(ctx context.Context, host Host) (*Release, error) {
 	return record, nil
 }
 
-// LiveReleaseForTest exposes LiveRelease to the tests/ package.
-func LiveReleaseForTest(ctx context.Context, host Host) (*Release, error) {
-	return LiveRelease(ctx, host)
-}
-
-// ListReleasesForTest exposes ListReleases to the tests/ package.
-func ListReleasesForTest(ctx context.Context, host Host) ([]ReleaseEntry, error) {
-	return ListReleases(ctx, host)
-}
-
 // liveReleaseName resolves which release directory the target is serving, for
 // either publish strategy. An empty answer means "not determinable", which every
 // caller must treat as a refusal rather than as "nothing is live".
@@ -144,11 +134,6 @@ func liveReleaseName(ctx context.Context, host Host) string {
 		}
 	}
 	return ""
-}
-
-// LiveReleaseNameForTest exposes liveReleaseName to the tests/ package.
-func LiveReleaseNameForTest(ctx context.Context, host Host) string {
-	return liveReleaseName(ctx, host)
 }
 
 // SelectRollbackTarget resolves which release a rollback goes back to.
@@ -204,11 +189,6 @@ func SelectRollbackTarget(ctx context.Context, host Host, to string) (*Release, 
 		}
 	}
 	return nil, fmt.Errorf("no release of %s matches %q", host.Name, to)
-}
-
-// SelectRollbackTargetForTest exposes SelectRollbackTarget to the tests/ package.
-func SelectRollbackTargetForTest(ctx context.Context, host Host, to string) (*Release, error) {
-	return SelectRollbackTarget(ctx, host, to)
 }
 
 func numberFor(entries []ReleaseEntry, release string) int {

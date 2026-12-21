@@ -99,10 +99,6 @@ func buildBootstrapRemotePlan(config engine.Config, opts BootstrapRuntimeOptions
 	return plan, nil
 }
 
-func BuildBootstrapRemotePlanForTest(config engine.Config, opts BootstrapRuntimeOptions) (bootstrapExecutionPlan, error) {
-	return buildBootstrapRemotePlan(config, opts)
-}
-
 func buildBootstrapPlanSummary(config engine.Config, source string, execution bootstrapExecutionPlan) []string {
 	var lines []string
 
@@ -227,15 +223,6 @@ func buildBootstrapFreshPlanSummary(config engine.Config, def types.FrameworkDef
 	}
 
 	return lines
-}
-
-// BuildBootstrapFreshPlanForTest exposes the fresh plan for tests in /tests.
-func BuildBootstrapFreshPlanForTest(config engine.Config, framework string, opts BootstrapRuntimeOptions) ([]string, error) {
-	def, ok := frameworks.Get(strings.ToLower(strings.TrimSpace(framework)))
-	if !ok {
-		return nil, fmt.Errorf("fresh install not supported for framework: %s", framework)
-	}
-	return buildBootstrapFreshPlanSummary(config, def, opts, buildBootstrapFreshPlan(config, def, opts)), nil
 }
 
 // describeBootstrapMetaVersion says which version a fresh install uses and where

@@ -69,9 +69,6 @@ func buildRsyncForEndpoints(
 // outside the synced tree copies whatever that link names on the remote.
 var syncResolveSymlinks bool
 
-// SetSyncResolveSymlinksForTest sets the opt-in for tests.
-func SetSyncResolveSymlinksForTest(v bool) { syncResolveSymlinks = v }
-
 // withPullSymlinkPolicy decides how a pull treats symlinks that point outside
 // the transferred tree (for example a release file linked into a shared
 // directory).
@@ -98,11 +95,6 @@ func withPullSymlinkPolicy(cmd *exec.Cmd) {
 	args := append([]string{}, cmd.Args[:2]...)
 	args = append(args, flag)
 	cmd.Args = append(args, cmd.Args[2:]...)
-}
-
-// BuildRsyncForEndpointsForTest exposes the rsync builder for tests.
-func BuildRsyncForEndpointsForTest(source SyncEndpoint, destination SyncEndpoint, sourcePath string, destinationPath string, isDir bool) (*exec.Cmd, string, error) {
-	return buildRsyncForEndpoints(source, destination, sourcePath, destinationPath, isDir, false, false, false, nil, nil)
 }
 
 func ensureTrailingSlash(path string) string {

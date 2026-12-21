@@ -103,22 +103,3 @@ func normalizeProjectName(projectName string, projectRoot string) string {
 	}
 	return filepath.Base(root)
 }
-
-// TrackProjectRegistryForTest exposes project registry tracking for tests.
-func TrackProjectRegistryForTest(config engine.Config, cwd string, command string) error {
-	return trackProjectRegistry(config, cwd, command)
-}
-
-// WriteOperationEventForTest exposes operation event writing for tests.
-func WriteOperationEventForTest(
-	operation string,
-	status engine.OperationStatus,
-	config engine.Config,
-	source string,
-	destination string,
-	message string,
-	category string,
-	duration time.Duration,
-) error {
-	return writeOperationEvent(operation, status, config, source, destination, message, category, duration)
-}

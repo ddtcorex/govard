@@ -378,23 +378,3 @@ func dbDriverCategoryPHPArray() string {
 func phpSingleQuote(s string) string {
 	return "'" + strings.ReplaceAll(s, "'", "\\'") + "'"
 }
-
-func ActiveProjectNamesFromContainersForTest(containers []container.Summary) []string {
-	return activeProjectNamesFromContainers(containers)
-}
-
-// AbsolutizeGatewayMountForTest exposes absolutizeGatewayMount to the tests/
-// package.
-func AbsolutizeGatewayMountForTest(content []byte) []byte {
-	return absolutizeGatewayMount(content)
-}
-
-// EnsureGatewayMountDirForTest exposes ensureGatewayMountDir to the tests/
-// package.
-func EnsureGatewayMountDirForTest() error {
-	return ensureGatewayMountDir()
-}
-
-func BuildPMAConfigContentForTest() string {
-	return buildPMAConfigContent()
-}

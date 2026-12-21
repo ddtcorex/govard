@@ -345,10 +345,6 @@ func mergeComposerMapKeys(current map[string]interface{}, target map[string]inte
 	}
 }
 
-func MergeComposerMapKeysForTest(current map[string]interface{}, target map[string]interface{}, key string) {
-	mergeComposerMapKeys(current, target, key, "magento/")
-}
-
 // MergeComposerMapKeysWithPrefixForTest exposes mergeComposerMapKeys with an
 // explicit stale-package prefix, for tests exercising non-magento/ prefixes.
 func MergeComposerMapKeysWithPrefixForTest(current map[string]interface{}, target map[string]interface{}, key string, packagePrefix string) {
@@ -448,9 +444,4 @@ func checkDatabaseReady(ctx context.Context, config engine.Config, containerName
 		time.Sleep(2 * time.Second)
 	}
 	pterm.Warning.Println("Database may not be ready, continuing anyway...")
-}
-
-// UpgradeVariantForTest exposes Magento 2's own UpgradeVariant for tests.
-func UpgradeVariantForTest() UpgradeVariant {
-	return defaultUpgradeVariant
 }

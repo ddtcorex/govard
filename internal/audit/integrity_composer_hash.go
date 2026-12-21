@@ -77,11 +77,6 @@ func composerContentHash(manifest []byte) (string, error) {
 	return hex.EncodeToString(digest[:]), nil
 }
 
-// ComposerContentHashForTest exposes composerContentHash to the tests/ package.
-func ComposerContentHashForTest(manifest []byte) (string, error) {
-	return composerContentHash(manifest)
-}
-
 // phpObject is a JSON object that remembers the order of its keys, because the
 // digest depends on the order the manifest's nested values are written in.
 type phpObject struct {

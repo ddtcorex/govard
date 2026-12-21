@@ -152,11 +152,6 @@ func resolveBootstrapMetaVersion(framework, flagVersion, configVersion string, f
 	return configVersion, BootstrapVersionSourceConfig, "", nil
 }
 
-// ResolveBootstrapMetaVersionForTest exposes resolveBootstrapMetaVersion for tests in /tests.
-func ResolveBootstrapMetaVersionForTest(framework, flagVersion, configVersion string, fresh bool) (string, string, string, error) {
-	return resolveBootstrapMetaVersion(framework, flagVersion, configVersion, fresh)
-}
-
 // plainNumericVersion reports whether raw is digits separated by dots, with no
 // constraint operator, wildcard or suffix.
 func plainNumericVersion(raw string) bool {
@@ -197,19 +192,6 @@ func validateBootstrapFrameworkVersion(framework string, version string) error {
 
 func normalizeBootstrapSource(raw string) string {
 	return strings.ToLower(strings.TrimSpace(raw))
-}
-
-func DefaultBootstrapRuntimeOptionsForTest() BootstrapRuntimeOptions {
-	return BootstrapRuntimeOptions{
-		Source:          "",
-		DBImport:        true,
-		MediaSync:       MediaSyncOptimized,
-		ComposerInstall: true,
-		AdminCreate:     true,
-		StreamDB:        true,
-		MetaPackage:     defaultBootstrapMetaPackage,
-		HyvaToken:       defaultBootstrapHyvaToken,
-	}
 }
 
 // ResetBootstrapFlags resets all package-level bootstrap flag variables.

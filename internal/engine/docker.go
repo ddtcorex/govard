@@ -364,7 +364,3 @@ func isGovardProjectService(serviceName string) bool {
 		return false
 	}
 }
-
-func GetRunningProjectNamesFromContainersForTest(containers []container.Summary) []string {
-	return runningProjectNamesFromContainers(containers)
-}

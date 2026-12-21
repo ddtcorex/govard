@@ -3,7 +3,6 @@ package cmd
 import (
 	"fmt"
 	"github.com/spf13/cobra"
-	"strings"
 )
 
 func runBootstrapHyvaInstall(cmd *cobra.Command, opts BootstrapRuntimeOptions) error {
@@ -33,11 +32,4 @@ func runBootstrapHyvaInstall(cmd *cobra.Command, opts BootstrapRuntimeOptions) e
 		return fmt.Errorf("failed to install Hyva package: %w", err)
 	}
 	return nil
-}
-
-// RunBootstrapHyvaInstallForTest exposes runBootstrapHyvaInstall for tests in /tests.
-func RunBootstrapHyvaInstallForTest(cmd *cobra.Command, hyvaToken string) error {
-	return runBootstrapHyvaInstall(cmd, BootstrapRuntimeOptions{
-		HyvaToken: strings.TrimSpace(hyvaToken),
-	})
 }

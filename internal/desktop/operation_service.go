@@ -49,17 +49,6 @@ func RegisterOpRetryHandler(kind string, handler OpRetryFunc) {
 	opRetryHandlers.handlers[key] = handler
 }
 
-// ResetOpRetryHandlersForTest drops registered replay handlers and clears
-// in-progress retry marks so retry tests stay hermetic. Tests only.
-func ResetOpRetryHandlersForTest() {
-	opRetryHandlers.Lock()
-	defer opRetryHandlers.Unlock()
-	opRetryHandlers.handlers = map[string]OpRetryFunc{}
-	opRetryInflight.Lock()
-	defer opRetryInflight.Unlock()
-	opRetryInflight.ids = map[string]bool{}
-}
-
 // opRetryInflight marks record IDs with a dispatched retry still running, so
 // a concurrent RetryOp for the same record is refused instead of dispatching
 // a second run. It has its own mutex: the mark is taken while holding the

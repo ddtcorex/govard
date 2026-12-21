@@ -138,11 +138,6 @@ func withSandboxClient(ctx context.Context, runtime SandboxRuntime, sandbox stri
 	return spec, nil
 }
 
-// ResolveDumpBinaryForTest exposes resolveDumpBinary to the tests/ package.
-func ResolveDumpBinaryForTest(ctx context.Context, runtime SandboxRuntime, container string) (string, error) {
-	return resolveDumpBinary(ctx, runtime, container, []string{"mariadb-dump", "mysqldump"})
-}
-
 var definerRe = regexp.MustCompile(`(?i)/\*!50013 DEFINER=` + "`[^`]+`@`[^`]+`" + ` SQL SECURITY DEFINER \*/`)
 
 // StripDefiner removes foreign DEFINER clauses from a dump: they name users
@@ -166,12 +161,6 @@ const seedStripLineLimit = 64 << 20
 // with bounded memory.
 func StripDefinerStream(source io.Reader, target io.Writer) error {
 	return stripDefinerStream(source, target, seedStripLineLimit)
-}
-
-// StripDefinerStreamForTest runs the streaming stripper with a small line limit,
-// so the refusal is exercised without a 64 MiB fixture.
-func StripDefinerStreamForTest(source io.Reader, target io.Writer, lineLimit int) error {
-	return stripDefinerStream(source, target, lineLimit)
 }
 
 func stripDefinerStream(source io.Reader, target io.Writer, lineLimit int) error {
@@ -268,13 +257,6 @@ func mysqlPasswordEnv(password string) []string {
 // truncated stream.
 func streamDatabaseDump(ctx context.Context, runtime SandboxRuntime, from, to string, env []string, dumpArgs, importArgs []string) error {
 	return streamDatabaseDumpWithLimit(ctx, runtime, from, to, env, dumpArgs, importArgs, seedStripLineLimit)
-}
-
-// StreamDatabaseDumpForTest runs the streaming seed with a small line cap, so the
-// cap's refusal is exercised through the wiring that runs rather than only
-// through the stripper helper it is easy to test in isolation.
-func StreamDatabaseDumpForTest(ctx context.Context, runtime SandboxRuntime, from, to string, env, dumpArgs, importArgs []string, lineLimit int) error {
-	return streamDatabaseDumpWithLimit(ctx, runtime, from, to, env, dumpArgs, importArgs, lineLimit)
 }
 
 func streamDatabaseDumpWithLimit(ctx context.Context, runtime SandboxRuntime, from, to string, env []string, dumpArgs, importArgs []string, lineLimit int) error {

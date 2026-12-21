@@ -205,11 +205,6 @@ func flagWords(flag string, words []string) string {
 	return strings.TrimSpace(flag + " " + strings.Join(words, " "))
 }
 
-// RenderSettingArgsForTest exposes RenderSettingArgs to the tests/ package.
-func RenderSettingArgsForTest(spec ArgsSpec, value any) string {
-	return RenderSettingArgs(spec, value)
-}
-
 // argWordsAll flattens any supported shape into the words it names: a string
 // splits on whitespace, a list contributes its elements, and a map contributes
 // each key followed by its values.

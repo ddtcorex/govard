@@ -158,17 +158,6 @@ func shouldNotifyUpdate(currentVersion, latestTag string) bool {
 	return latest != "v"+current
 }
 
-// SetUpdateCheckHTTPClientForTest overrides the HTTP client used by update checks.
-func SetUpdateCheckHTTPClientForTest(client *http.Client) func() {
-	previous := updateCheckHTTPClient
-	if client != nil {
-		updateCheckHTTPClient = client
-	}
-	return func() {
-		updateCheckHTTPClient = previous
-	}
-}
-
 // SetUpdateCheckNotifierForTest overrides update notification side effects.
 func SetUpdateCheckNotifierForTest(fn func(latestTag, currentVersion string)) func() {
 	previous := updateCheckNotifier
@@ -178,11 +167,6 @@ func SetUpdateCheckNotifierForTest(fn func(latestTag, currentVersion string)) fu
 	return func() {
 		updateCheckNotifier = previous
 	}
-}
-
-// ShouldNotifyUpdateForTest exposes update comparison logic for tests in /tests.
-func ShouldNotifyUpdateForTest(currentVersion, latestTag string) bool {
-	return shouldNotifyUpdate(currentVersion, latestTag)
 }
 
 const updateCheckListURLEnvVar = "GOVARD_UPDATE_CHECK_LIST_URL"

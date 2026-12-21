@@ -242,10 +242,6 @@ func runPHPOneLiner(projectDir string, runner func(command string) error, code s
 	return cmd.Run()
 }
 
-func RunStagedCreateProjectForTest(projectDir string, runner func(command string) error, createInStage func(stageDir string) error, runnerCommand string) error {
-	return runStagedCreateProject(projectDir, runner, createInStage, runnerCommand, conventions.DefaultWorkDir)
-}
-
 // RunStagedCreateProject exposes runStagedCreateProject for framework
 // packages outside this package (e.g. internal/frameworks/cakephp) whose
 // FrameworkBootstrap implementation has moved out of package bootstrap as

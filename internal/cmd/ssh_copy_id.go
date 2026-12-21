@@ -101,21 +101,6 @@ func sshKeyCopyConfirmPrinter() *pterm.InteractiveConfirmPrinter {
 	return pterm.DefaultInteractiveConfirm.WithDefaultValue(false)
 }
 
-// ShouldOfferSSHKeyCopyForTest exposes shouldOfferSSHKeyCopy for tests.
-func ShouldOfferSSHKeyCopyForTest(remoteName string, remoteCfg engine.RemoteConfig, interactive bool, pubKeyPath string) bool {
-	return shouldOfferSSHKeyCopy(remoteName, remoteCfg, interactive, pubKeyPath)
-}
-
-// SSHKeyCopyConfirmPrinterForTest exposes sshKeyCopyConfirmPrinter for tests.
-func SSHKeyCopyConfirmPrinterForTest() *pterm.InteractiveConfirmPrinter {
-	return sshKeyCopyConfirmPrinter()
-}
-
-// OfferSSHKeyCopyOnAuthFailureForTest exposes offerSSHKeyCopyOnAuthFailure for tests.
-func OfferSSHKeyCopyOnAuthFailureForTest(remoteName string, remoteCfg engine.RemoteConfig) error {
-	return offerSSHKeyCopyOnAuthFailure(remoteName, remoteCfg)
-}
-
 // offerSSHKeyCopyOnAuthFailure probes SSH auth for the given remote and, if
 // key-based authentication fails, interactively offers to copy the local
 // SSH public key before the caller proceeds to the full SSH connection.

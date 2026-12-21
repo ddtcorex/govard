@@ -869,11 +869,6 @@ func RefreshSandboxMirror(ctx context.Context, git Runner, repository, mirror st
 	return nil
 }
 
-// RefreshSandboxMirrorForTest exposes RefreshSandboxMirror to the tests/ package.
-func RefreshSandboxMirrorForTest(ctx context.Context, git Runner, repository, mirror string) error {
-	return RefreshSandboxMirror(ctx, git, repository, mirror)
-}
-
 // SandboxStatus reports what the sandbox is, without changing it.
 func SandboxStatus(ctx context.Context, runtime SandboxRuntime, request SandboxRequest) (*SandboxState, error) {
 	config, err := LoadSandboxRemote(request.ProjectRoot, request.remoteName())

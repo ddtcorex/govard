@@ -196,11 +196,6 @@ func canAllocateResources(budget, allocated, request Resources) bool {
 	return request.CPU <= budget.CPU-allocated.CPU && request.MemoryMB <= budget.MemoryMB-allocated.MemoryMB
 }
 
-// CanAllocateResourcesForTest exposes scheduler admission for external tests.
-func CanAllocateResourcesForTest(budget, allocated, request Resources) bool {
-	return canAllocateResources(budget, allocated, request)
-}
-
 func hasDependencyCycle(jobs []Job, indices map[string]int) bool {
 	const (
 		unvisited = iota

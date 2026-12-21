@@ -324,11 +324,6 @@ func builderTools(ctx context.Context, runner deploy.Runner) string {
 	return hex.EncodeToString(sum[:])
 }
 
-// BuilderToolsForTest exposes builderTools to the tests/ package.
-func BuilderToolsForTest(ctx context.Context, runner deploy.Runner) string {
-	return builderTools(ctx, runner)
-}
-
 // executableIdentity is the running binary's path, size and modification time.
 func executableIdentity() string {
 	path, err := os.Executable()
@@ -340,11 +335,6 @@ func executableIdentity() string {
 		return path
 	}
 	return fmt.Sprintf("%s:%d:%d", path, info.Size(), info.ModTime().UnixNano())
-}
-
-// BuildInputsDigestForTest exposes buildInputsDigest to the tests/ package.
-func BuildInputsDigestForTest(recipe deploy.Recipe, hooks []deploy.Hook, options deploy.Options) string {
-	return buildInputsDigest(recipe, hooks, options)
 }
 
 func buildCacheGit(ctx context.Context, workDir string, args ...string) (string, error) {
@@ -407,29 +397,3 @@ type BuildCacheKeyForTest = buildCacheKey
 
 // BuildCacheKeepForTest exposes how many entries the cache keeps.
 const BuildCacheKeepForTest = buildCacheKeep
-
-// BuildCacheIDForTest exposes the entry name of a key.
-func BuildCacheIDForTest(key buildCacheKey) string { return key.ID() }
-
-// BuildCacheLookupForTest exposes lookupBuildCache.
-func BuildCacheLookupForTest(dir string, key buildCacheKey) (string, bool) {
-	return lookupBuildCache(dir, key)
-}
-
-// BuildCacheStoreForTest exposes storeBuildCache.
-func BuildCacheStoreForTest(dir string, key buildCacheKey, built string) error {
-	return storeBuildCache(dir, key, built)
-}
-
-// BuildCacheRestoreForTest exposes restoreFromCache.
-func BuildCacheRestoreForTest(tree, output string, force bool) error {
-	return restoreFromCache(tree, output, force)
-}
-
-// BuildCacheSetCopyForTest replaces the tree copy for one test and returns the
-// function that puts the real one back.
-func BuildCacheSetCopyForTest(fn func(src, dst string) error) func() {
-	original := copyBuildTree
-	copyBuildTree = fn
-	return func() { copyBuildTree = original }
-}

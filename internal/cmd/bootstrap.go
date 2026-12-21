@@ -329,11 +329,6 @@ func bootstrapAdminLines(framework, domain string, adminApplied bool) []string {
 	return append(lines, fmt.Sprintf("Login:     %s / %s", conventions.DefaultAdminUser, conventions.DefaultAdminPassword))
 }
 
-// BootstrapAdminLinesForTest exposes bootstrapAdminLines for tests in /tests.
-func BootstrapAdminLinesForTest(framework, domain string, adminApplied bool) []string {
-	return bootstrapAdminLines(framework, domain, adminApplied)
-}
-
 // bootstrapHasProjectConfig reports whether the directory already has a
 // .govard.yml.
 func bootstrapHasProjectConfig(cwd string) bool {
@@ -364,30 +359,9 @@ func loadBootstrapConfig(cmd *cobra.Command, cwd string, opts BootstrapRuntimeOp
 // so a test can prove --plan never creates .govard.yml or renders compose config.
 var bootstrapEnsureInit = ensureBootstrapInit
 
-// SetBootstrapEnsureInitForTest replaces the init step and returns a restore
-// function.
-func SetBootstrapEnsureInitForTest(fn func(*cobra.Command, string) error) func() {
-	original := bootstrapEnsureInit
-	bootstrapEnsureInit = fn
-	return func() { bootstrapEnsureInit = original }
-}
-
 // bootstrapFreshInstall is the seam the fresh path runs through, so a test can
 // prove --plan never reaches it.
 var bootstrapFreshInstall = runBootstrapFrameworkFreshInstall
-
-// SetBootstrapFreshInstallForTest replaces the fresh-install step and returns a
-// restore function.
-func SetBootstrapFreshInstallForTest(fn func(*cobra.Command, engine.Config, BootstrapRuntimeOptions) error) func() {
-	original := bootstrapFreshInstall
-	bootstrapFreshInstall = fn
-	return func() { bootstrapFreshInstall = original }
-}
-
-// RunBootstrapFreshForTest exposes runBootstrapFresh for tests in /tests.
-func RunBootstrapFreshForTest(cmd *cobra.Command, config engine.Config, opts BootstrapRuntimeOptions) (bool, error) {
-	return runBootstrapFresh(cmd, config, opts)
-}
 
 // runBootstrapFresh performs a fresh install, or prints the plan and returns
 // planned=true without touching anything when opts.Plan is set.
@@ -512,16 +486,6 @@ func runNodeCreateProjectContainer(config engine.Config, projectDir string, comm
 	return nodeCreateProjectRunner(config, projectDir, commandLine)
 }
 
-// SetNodeCreateProjectRunnerForTest overrides the throwaway Node container
-// runner used by Next.js's fresh-install, returning a restore function.
-func SetNodeCreateProjectRunnerForTest(fn func(config engine.Config, projectDir string, commandLine string) error) func() {
-	previous := nodeCreateProjectRunner
-	nodeCreateProjectRunner = fn
-	return func() {
-		nodeCreateProjectRunner = previous
-	}
-}
-
 // pythonCreateProjectRunner runs commandLine in a throwaway `docker run --rm`
 // container (not the compose-managed "web" service, which may not be
 // running yet - or, if started early just to host this exec, would need to
@@ -549,23 +513,6 @@ var pythonCreateProjectRunner = func(config engine.Config, projectDir string, co
 
 func runPythonCreateProjectContainer(config engine.Config, projectDir string, commandLine string) error {
 	return pythonCreateProjectRunner(config, projectDir, commandLine)
-}
-
-// SetPythonCreateProjectRunnerForTest overrides the throwaway Python container
-// runner used by Django's fresh-install, returning a restore function.
-func SetPythonCreateProjectRunnerForTest(fn func(config engine.Config, projectDir string, commandLine string) error) func() {
-	previous := pythonCreateProjectRunner
-	if fn != nil {
-		pythonCreateProjectRunner = fn
-	}
-	return func() {
-		pythonCreateProjectRunner = previous
-	}
-}
-
-// RunPythonCreateProjectContainerForTest exposes runPythonCreateProjectContainer for tests in /tests.
-func RunPythonCreateProjectContainerForTest(config engine.Config, projectDir string, commandLine string) error {
-	return runPythonCreateProjectContainer(config, projectDir, commandLine)
 }
 
 func govardComposerSubcommandArgs(args ...string) []string {
@@ -687,45 +634,6 @@ func shouldSkipBootstrapMediaSync(config engine.Config, opts BootstrapRuntimeOpt
 
 	return false, ""
 }
-
-func ShouldRunFrameworkPostCloneForTest(framework string, composerInstall bool) bool {
-	return shouldRunFrameworkPostClone(engine.Config{Framework: framework}, BootstrapRuntimeOptions{ComposerInstall: composerInstall})
-}
-
-func ShouldIgnoreFrameworkPostCloneErrorForTest(framework string, err error, cwd string) bool {
-	return shouldIgnoreFrameworkPostCloneError(engine.Config{Framework: framework}, err, cwd)
-}
-func ShouldSkipBootstrapMediaSyncForTest(config engine.Config, source string, mediaMode string, clone bool, codeOnly bool) (bool, string) {
-	return shouldSkipBootstrapMediaSync(config, BootstrapRuntimeOptions{
-		Source:    source,
-		MediaSync: mediaMode,
-		Clone:     clone,
-		CodeOnly:  codeOnly,
-	})
-}
-
-func SetGovardSubcommandRunnerForTest(fn func(cmd *cobra.Command, args ...string) error) func() {
-	previous := govardSubcommandRunner
-	govardSubcommandRunner = fn
-	return func() {
-		govardSubcommandRunner = previous
-	}
-}
-
-func SetPHPContainerShellRunnerForTest(fn func(config engine.Config, commandLine string) error) func() {
-	previous := phpContainerShellRunner
-	if fn != nil {
-		phpContainerShellRunner = fn
-	}
-	return func() {
-		phpContainerShellRunner = previous
-	}
-}
-
-func BuildPHPContainerShellCommandForTest(commandLine string) string {
-	return buildPHPContainerShellCommand(commandLine)
-}
-
 func init() {
 	bootstrapCmd.Flags().SortFlags = false
 
@@ -774,8 +682,4 @@ func init() {
 	bootstrapCmd.Flags().BoolVar(&bootstrapFixDeps, "fix-deps", false, "Run project custom fix-deps command before bootstrap")
 	bootstrapCmd.Flags().BoolVar(&bootstrapSkipUp, "no-up", false, "Skip starting local containers before bootstrap steps")
 	bootstrapCmd.Flags().BoolVar(&bootstrapPlan, "plan", false, "Print the bootstrap plan and exit")
-}
-
-func NeedsRemoteEnvironmentForTest(opts BootstrapRuntimeOptions) bool {
-	return needsRemoteEnvironment(opts)
 }

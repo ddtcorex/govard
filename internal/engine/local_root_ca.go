@@ -16,14 +16,6 @@ var rootCAExporter = func() (string, error) {
 	return info.Path, err
 }
 
-// SetRootCAExporterForTest overrides how LocalRootCAPool extracts the CA from
-// the proxy when the exported copy is unusable. It returns a restore func.
-func SetRootCAExporterForTest(fn func() (string, error)) func() {
-	previous := rootCAExporter
-	rootCAExporter = fn
-	return func() { rootCAExporter = previous }
-}
-
 // LocalRootCAPool returns a pool holding only the Govard local root CA, the
 // authority the Govard proxy issues every project certificate from.
 //

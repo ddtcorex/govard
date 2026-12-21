@@ -86,23 +86,6 @@ func operationInflightPath() string {
 	return filepath.Join(operationHistoryDir(), "operation-inflight.json")
 }
 
-// OperationHistoryPathForTest exposes the history file location for tests.
-func OperationHistoryPathForTest() string {
-	return operationHistoryPath()
-}
-
-// OperationInflightPathForTest exposes the crash-recovery sidecar location
-// for tests.
-func OperationInflightPathForTest() string {
-	return operationInflightPath()
-}
-
-// OpArgsContainScrubMarkerForTest exposes scrub-placeholder detection for
-// tests: RetryOp must refuse records whose args carry "***".
-func OpArgsContainScrubMarkerForTest(args []string) bool {
-	return opArgsContainScrubMarker(args)
-}
-
 // RegisterOpWithArgs records a cancellable op like RegisterOp and keeps a
 // scrubbed copy of args for history replay. The project is stored under
 // its Docker-free canonical registry ID (see
@@ -270,15 +253,6 @@ func quarantineInflightFile(cause error) {
 		return
 	}
 	log.Printf("warning: unreadable op inflight sidecar (%v); moved aside to %s", cause, backup)
-}
-
-// ClearOperationRegistryMemoryForTest drops running state without recording
-// terminal states, simulating a process restart where the on-disk
-// in-flight set survives but memory does not.
-func ClearOperationRegistryMemoryForTest() {
-	operationRegistry.Lock()
-	defer operationRegistry.Unlock()
-	operationRegistry.running = map[string]operationEntry{}
 }
 
 // scrubToolHistoryArgv copies CLI argv with every secret scrubbed through

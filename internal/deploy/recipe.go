@@ -337,22 +337,6 @@ func wireCoreTasks(recipe *Recipe) {
 	}
 }
 
-// RecipeForTest builds a recipe from an explicit task list. Tests use it to
-// exercise the executor without a framework recipe.
-func RecipeForTest(id string, tasks []Task) Recipe {
-	resolved := make([]Task, 0, len(tasks))
-	for _, task := range tasks {
-		if task.Stage == "" {
-			task.Stage = taskStages[task.ID]
-		}
-		if task.RunOn == "" {
-			task.RunOn = RunRemote
-		}
-		resolved = append(resolved, task)
-	}
-	return Recipe{ID: id, Tasks: resolved}
-}
-
 // OverrideTaskForTest replaces one task in a recipe. Tests use it to inject a
 // deliberate failure at a chosen point in the pipeline.
 func OverrideTaskForTest(recipe *Recipe, id string, task Task) {

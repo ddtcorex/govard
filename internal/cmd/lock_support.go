@@ -79,13 +79,3 @@ func buildUpLockWarnings(expected engine.LockFile, current engine.LockFile, igno
 	}
 	return warnings
 }
-
-// BuildUpLockWarningsForTest exposes lock warning rendering for tests.
-func BuildUpLockWarningsForTest(expected engine.LockFile, current engine.LockFile, ignoreFields []string) []string {
-	return buildUpLockWarnings(expected, current, ignoreFields)
-}
-
-// EvaluateUpLockPolicyForTest exposes lock policy evaluation for tests.
-func EvaluateUpLockPolicyForTest(cwd string, config engine.Config, update bool) ([]string, error) {
-	return evaluateUpLockPolicy(cwd, config, update)
-}

@@ -348,11 +348,6 @@ func confirmSnapshotRestore(assumeYes bool, interactive bool, ask func() bool, n
 	return nil
 }
 
-// ConfirmSnapshotRestoreForTest exposes confirmSnapshotRestore for tests.
-func ConfirmSnapshotRestoreForTest(assumeYes bool, interactive bool, answer bool, name string) error {
-	return confirmSnapshotRestore(assumeYes, interactive, func() bool { return answer }, name)
-}
-
 func runRemoteSnapshotRestore(cmd *cobra.Command, config engine.Config, envName string, name string, dbOnly, mediaOnly bool) (err error) {
 	startedAt := time.Now()
 	operationStatus := engine.OperationStatusFailure

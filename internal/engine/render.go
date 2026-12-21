@@ -723,11 +723,6 @@ func buildXdebugSessionPattern(raw string) string {
 	return "(" + strings.Join(clean, "|") + ")"
 }
 
-// BuildXdebugSessionPatternForTest exposes the session pattern builder for tests.
-func BuildXdebugSessionPatternForTest(raw string) string {
-	return buildXdebugSessionPattern(raw)
-}
-
 func prepareSafeSSHConfig(hostSSHDir string) string {
 	configPath := filepath.Join(hostSSHDir, "config")
 	info, err := os.Stat(configPath)

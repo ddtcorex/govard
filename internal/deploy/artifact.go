@@ -650,11 +650,6 @@ func artifactUploadCommand(sc *StepContext, artifactDir, releasePath string) str
 	return ArtifactUploadCommand(sc.Host, artifactDir, releasePath, len(progressArgs(sc)) > 0, sharedPaths(sc.Opts.Settings))
 }
 
-// ArtifactUploadCommandForContextForTest exposes the seam above to the tests/ package.
-func ArtifactUploadCommandForContextForTest(sc *StepContext, artifactDir, releasePath string) string {
-	return artifactUploadCommand(sc, artifactDir, releasePath)
-}
-
 // ArtifactUploadCommand returns the command that copies an artifact root onto a
 // target path.
 //
@@ -696,11 +691,6 @@ func ArtifactUploadCommand(host Host, source, destination string, progress bool,
 		conventions.ShellQuote(remote.RsyncSSHCommand(sshArgs)),
 		conventions.ShellQuote(root+"/"),
 		conventions.ShellQuote(target))
-}
-
-// ArtifactUploadCommandForTest exposes ArtifactUploadCommand to the tests/ package.
-func ArtifactUploadCommandForTest(host Host, source, destination string, progress bool, exclude []string) string {
-	return ArtifactUploadCommand(host, source, destination, progress, exclude)
 }
 
 // writeTargetFile writes a file on the target atomically: a heredoc into a

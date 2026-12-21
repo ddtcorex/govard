@@ -495,11 +495,6 @@ func splitConfigPHPModules(content string) (modules []string, rest []string, ok 
 	return modules, rest, !inBlock && !unrecognised
 }
 
-// RunPreservingUnchangedConfigPHPForTest exposes runPreservingUnchangedConfigPHP for tests.
-func RunPreservingUnchangedConfigPHPForTest(projectRoot string, run func() error) error {
-	return runPreservingUnchangedConfigPHP(projectRoot, run)
-}
-
 func runMagentoComposerDumpAutoload(containerName string, config engine.Config) error {
 	args := magentoDockerExecArgs(containerName, config, "composer", "dump-autoload")
 	output, err := exec.Command("docker", args...).CombinedOutput()
@@ -992,16 +987,6 @@ func FixProjectPermissions(projectName string, config engine.Config) error {
 	return nil
 }
 
-// IsMagentoElasticsuiteProjectForTest exposes isMagentoElasticsuiteProject for testing in /tests.
-func IsMagentoElasticsuiteProjectForTest() bool {
-	return isMagentoElasticsuiteProject()
-}
-
-// IsMagentoConfigPathUnavailableForTest exposes isMagentoConfigPathUnavailable for testing in /tests.
-func IsMagentoConfigPathUnavailableForTest(output string) bool {
-	return isMagentoConfigPathUnavailable(output)
-}
-
 // CheckMagentoEnvPHPLockedKeys inspects app/etc/env.php for keys that are hardcoded (locked).
 func CheckMagentoEnvPHPLockedKeys(containerName string, config engine.Config) (map[string]bool, error) {
 	// PHP snippet to check for locked keys in env.php
@@ -1059,21 +1044,6 @@ func wipeMagentoGeneratedCaches(projectName string, config engine.Config) error 
 // runMagentoComposerInstallFn is a package-level indirection so tests can observe/stub
 // composer-install invocations without shelling out to docker.
 var runMagentoComposerInstallFn = runMagentoComposerInstall
-
-// SetMagentoComposerInstallRunnerForTest overrides the composer-install runner used by
-// maybeRunMagentoComposerInstall for tests.
-func SetMagentoComposerInstallRunnerForTest(fn func(projectName string, config engine.Config, stdout, stderr io.Writer) error) func() {
-	prev := runMagentoComposerInstallFn
-	runMagentoComposerInstallFn = fn
-	return func() {
-		runMagentoComposerInstallFn = prev
-	}
-}
-
-// MaybeRunMagentoComposerInstallForTest exposes maybeRunMagentoComposerInstall for tests in /tests.
-func MaybeRunMagentoComposerInstallForTest(projectName string, config engine.Config) {
-	maybeRunMagentoComposerInstall(projectName, config)
-}
 
 // maybeRunMagentoComposerInstall runs composer install for the given project unless the
 // current working directory's vendor/ already satisfies composer.lock, in which case it is

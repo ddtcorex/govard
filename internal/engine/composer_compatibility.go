@@ -78,12 +78,6 @@ func composerHomeOwnershipScript() string {
 	fi`, conventions.UserWWWData)
 }
 
-// ComposerHomeOwnershipScriptForTest exposes composerHomeOwnershipScript for
-// tests in /tests.
-func ComposerHomeOwnershipScriptForTest() string {
-	return composerHomeOwnershipScript()
-}
-
 func ensureSpecificComposerVersion(config Config, version string) error {
 	pterm.Info.Printf("Ensuring Composer version %s is installed in container...\n", version)
 
@@ -150,11 +144,6 @@ func buildComposerEnsureScript(version, downloadUrl string) string {
 		echo "Ensuring Composer version %[1]s (downloading from %[2]s)..."
 		curl -sSfL %[2]s -o /tmp/composer.phar && chmod +x /tmp/composer.phar && mv /tmp/composer.phar $(which composer)
 	`, version, downloadUrl)
-}
-
-// BuildComposerEnsureScriptForTest exposes buildComposerEnsureScript for tests.
-func BuildComposerEnsureScriptForTest(version, downloadUrl string) string {
-	return buildComposerEnsureScript(version, downloadUrl)
 }
 
 func isMinorComposerVersion(version string) bool {

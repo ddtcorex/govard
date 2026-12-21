@@ -90,8 +90,3 @@ func printMaintenanceHint(ctx context.Context, host deploy.Host, remote string, 
 	fmt.Fprintf(out, "note: release %s enabled maintenance mode and never disabled it, so the site may still answer 503; the lock does not control that. End it with `govard deploy --remote %s --resume --from %s`, which re-runs the recipe's disable step and everything after it\n",
 		incomplete.Release, remote, deploy.TaskMaintenanceDisable)
 }
-
-// UnlockForTest exposes unlockDeploy to the tests/ package.
-func UnlockForTest(ctx context.Context, host deploy.Host, remote string, options deploy.Options, force bool, out io.Writer) error {
-	return unlockDeploy(ctx, host, remote, options, force, out)
-}

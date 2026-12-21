@@ -205,11 +205,3 @@ func writeHostsLines(lines []string) error {
 	}
 	return nil
 }
-
-func SetHostsFilePathForTest(path string) func() {
-	previous := hostsFilePath
-	hostsFilePath = path
-	return func() {
-		hostsFilePath = previous
-	}
-}

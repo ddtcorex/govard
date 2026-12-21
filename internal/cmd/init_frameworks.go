@@ -27,9 +27,3 @@ func frameworkSelectionOptions() []FrameworkSelectionOption {
 	})
 	return options
 }
-
-// InitFrameworkOptionsForTest exposes the picker data for a registry-parity
-// test without coupling that test to interactive terminal input.
-func InitFrameworkOptionsForTest() []FrameworkSelectionOption {
-	return frameworkSelectionOptions()
-}

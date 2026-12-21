@@ -26,11 +26,6 @@ const EnvBinaryOverride = "GOVARD_VERIFY_BIN"
 // execGovardFake is a test hook: when set, execGovard returns this value without spawning a process.
 var execGovardFake func(ctx context.Context, cfg engine.Config, opts VerifyOpts, args ...string) (Evidence, bool)
 
-// SetExecGovardFakeForTest installs a fake for hermetic tests.
-func SetExecGovardFakeForTest(fn func(ctx context.Context, cfg engine.Config, opts VerifyOpts, args ...string) (Evidence, bool)) {
-	execGovardFake = fn
-}
-
 // ProjectRoot is set by cmd/verify.go via VerifyOpts.ProjectRoot.
 func execGovard(ctx context.Context, cfg engine.Config, opts VerifyOpts, args ...string) Evidence {
 	if execGovardFake != nil {
@@ -115,22 +110,11 @@ func govardBinary() string {
 	return "govard"
 }
 
-// GovardBinaryForTest exposes govardBinary for tests in /tests.
-func GovardBinaryForTest() string { return govardBinary() }
-
 // isTestBinary reports whether bin is a go test binary. Only the basename
 // counts: a directory such as govard.test/ or a name such as x.testing must not
 // match, or a real install path would fake every result.
 func isTestBinary(bin string) bool {
 	return strings.HasSuffix(filepath.Base(bin), ".test")
-}
-
-// IsTestBinaryForTest exposes isTestBinary for tests in /tests.
-func IsTestBinaryForTest(bin string) bool { return isTestBinary(bin) }
-
-// ExecGovardForTest exposes execGovard for tests in /tests.
-func ExecGovardForTest(ctx context.Context, cfg engine.Config, opts VerifyOpts, args ...string) Evidence {
-	return execGovard(ctx, cfg, opts, args...)
 }
 
 // excerptLimit bounds the evidence kept per item.
@@ -182,6 +166,3 @@ func tailOnRuneBoundary(s string, n int) string {
 	}
 	return s[start:]
 }
-
-// ExcerptForTest exposes excerptOf to the tests package.
-func ExcerptForTest(out string, exitCode int) string { return excerptOf(out, exitCode) }

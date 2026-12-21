@@ -160,25 +160,8 @@ func runResilientImagePulls(ctx context.Context, images []string, pull func(cont
 	return result
 }
 
-// RunResilientImagePullsForTest exposes the resilient pull core for tests.
-func RunResilientImagePullsForTest(
-	images []string,
-	pull func(context.Context, string) error,
-	build func(string) error,
-	inspect func(string) (string, error),
-	out io.Writer,
-	errOut io.Writer,
-) ResilientPullResult {
-	return runResilientImagePulls(context.Background(), images, pull, build, inspect, out, errOut)
-}
-
 // canUseExistingLocalImageOnPullFailureWithRuntime reports whether an image
 // that failed to pull can be satisfied by the image already present locally.
 func canUseExistingLocalImageOnPullFailureWithRuntime(exists bool, imageArchitecture string, goos string, goarch string) bool {
 	return exists && !shouldRebuildGovardImageForHostWithRuntime(imageArchitecture, goos, goarch)
-}
-
-// CanUseExistingLocalImageOnPullFailureForTest exposes the local reuse decision for tests.
-func CanUseExistingLocalImageOnPullFailureForTest(exists bool, imageArchitecture string, goos string, goarch string) bool {
-	return canUseExistingLocalImageOnPullFailureWithRuntime(exists, imageArchitecture, goos, goarch)
 }

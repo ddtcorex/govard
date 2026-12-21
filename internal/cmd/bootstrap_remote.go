@@ -34,33 +34,12 @@ func prepareFrameworkComposer(config engine.Config) error {
 	return definition.PrepareComposer(config)
 }
 
-// SetFrameworkLookupForBootstrapForTest swaps the registry lookup used by the
-// clone-bootstrap capabilities. It lets tests exercise a hook without running
-// an external framework command.
-func SetFrameworkLookupForBootstrapForTest(fn func(name string) (types.FrameworkDefinition, bool)) func() {
-	previous := frameworkLookupForBootstrap
-	frameworkLookupForBootstrap = fn
-	return func() { frameworkLookupForBootstrap = previous }
-}
-
-// PrepareFrameworkComposerForTest exposes the generic composer preparation
-// dispatch for a focused capability test.
-func PrepareFrameworkComposerForTest(config engine.Config) error {
-	return prepareFrameworkComposer(config)
-}
-
 func shouldRunComposerDumpAutoload(framework string, composerJSONExists bool) bool {
 	if composerJSONExists {
 		return true
 	}
 	definition, ok := frameworkLookupForBootstrap(framework)
 	return !ok || !definition.RequiresComposerManifestForDumpAutoload
-}
-
-// ShouldRunComposerDumpAutoloadForTest exposes the registry-driven policy for
-// a focused regression test.
-func ShouldRunComposerDumpAutoloadForTest(framework string, composerJSONExists bool) bool {
-	return shouldRunComposerDumpAutoload(framework, composerJSONExists)
 }
 
 // bootstrapPostCloneDefinition returns framework's registry entry if it
@@ -474,24 +453,4 @@ func bootstrapFrameworkCloneExcludes(framework string) []string {
 // "Sandbox" is the same remote, not a second one that happens to be addable.
 func bootstrapOffersToAddRemote(source string) bool {
 	return !strings.EqualFold(strings.TrimSpace(source), deploy.SandboxRemoteName)
-}
-
-// BootstrapOffersToAddRemoteForTest exposes bootstrapOffersToAddRemote to the
-// tests/ package. The interactive branch it guards cannot be driven from a
-// non-terminal test run, so the decision is pinned where it is made.
-func BootstrapOffersToAddRemoteForTest(source string) bool {
-	return bootstrapOffersToAddRemote(source)
-}
-
-func SetBootstrapRemoteDirExistsForTest(fn func(remoteName string, remoteCfg engine.RemoteConfig, remotePath string) bool) func() {
-	previous := bootstrapRemoteDirExists
-	bootstrapRemoteDirExists = fn
-	return func() {
-		bootstrapRemoteDirExists = previous
-	}
-}
-
-// RunBootstrapRemoteForTest exposes runBootstrapRemote for tests in /tests.
-func RunBootstrapRemoteForTest(cmd *cobra.Command, config engine.Config, opts BootstrapRuntimeOptions) error {
-	return runBootstrapRemote(cmd, config, opts)
 }

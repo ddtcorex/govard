@@ -1624,12 +1624,6 @@ func (s *RemoteService) GetRemotes(project string) (res RemoteSnapshot, err erro
 	return snapshot, nil
 }
 
-// ResolveProjectRootForRemotesForTest matches the project identifier to its root path.
-func ResolveProjectRootForRemotesForTest(project string) (string, error) {
-	root, _, err := resolveProjectRootForRemotes(project)
-	return root, err
-}
-
 func (s *RemoteService) TestRemote(project string, remoteName string) (res string, err error) {
 	defer RecoverPanic(&err, "TestRemote")
 	message, err := testRemote(project, remoteName)

@@ -226,12 +226,6 @@ func frameworkTestCommand(framework string, suite string) (types.TestCommand, bo
 	return command, ok && command.Binary != ""
 }
 
-// FrameworkTestCommandForTest resolves one command without starting a
-// container, so tests cover registry ownership of suite availability.
-func FrameworkTestCommandForTest(framework string, suite string) (types.TestCommand, bool) {
-	return frameworkTestCommand(framework, suite)
-}
-
 func runInPHPContainer(config engine.Config, binary string, args []string) error {
 	containerName := fmt.Sprintf("%s%s", config.ProjectName, conventions.PHPSuffix)
 	if err := ensureContainerReadyForExec(containerName, "PHP"); err != nil {

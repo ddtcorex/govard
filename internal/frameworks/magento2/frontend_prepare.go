@@ -97,19 +97,3 @@ func defaultFrontendPrepareDockerExec(ctx context.Context, args []string) error 
 	}
 	return nil
 }
-
-// SetFrontendPrepareComposeRunnerForTest replaces the Compose runner that reads
-// the Luma theme map.
-func SetFrontendPrepareComposeRunnerForTest(fn func(ctx context.Context, root string, config engine.Config, composePath string) (string, error)) func() {
-	previous := frontendPrepareRunCompose
-	frontendPrepareRunCompose = fn
-	return func() { frontendPrepareRunCompose = previous }
-}
-
-// SetFrontendPrepareDockerExecForTest replaces the docker exec runner used to
-// deploy Luma theme sources.
-func SetFrontendPrepareDockerExecForTest(fn func(ctx context.Context, args []string) error) func() {
-	previous := frontendPrepareDockerExec
-	frontendPrepareDockerExec = fn
-	return func() { frontendPrepareDockerExec = previous }
-}

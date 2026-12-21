@@ -379,24 +379,6 @@ func parseSnapshotEnvMap(raw string) map[string]string {
 	}
 	return result
 }
-
-func BuildSnapshotDumpCommandForTest(containerName string, username string, password string, database string) []string {
-	command := buildSnapshotDumpCommand(containerName, snapshotDBCredentials{
-		Username: username,
-		Password: password,
-		Database: database,
-	})
-	return command.Args
-}
-
-func BuildSnapshotImportCommandForTest(containerName string, username string, password string, database string) []string {
-	command := buildSnapshotImportCommand(containerName, snapshotDBCredentials{
-		Username: username,
-		Password: password,
-		Database: database,
-	})
-	return command.Args
-}
 func DeleteSnapshot(projectRoot string, name string) error {
 	snapshotDir := filepath.Join(SnapshotRoot(projectRoot), name)
 	if _, err := os.Stat(snapshotDir); err != nil {
@@ -460,14 +442,6 @@ var (
 	privateDumpChmod              = func(file *os.File, mode os.FileMode) error { return file.Chmod(mode) }
 	privateDumpWarnings io.Writer = os.Stderr
 )
-
-// SetPrivateDumpHooksForTest swaps the chmod call and the warning sink of
-// CreatePrivateDumpFile and returns a restore function.
-func SetPrivateDumpHooksForTest(chmod func(*os.File, os.FileMode) error, warnings io.Writer) func() {
-	previousChmod, previousWarnings := privateDumpChmod, privateDumpWarnings
-	privateDumpChmod, privateDumpWarnings = chmod, warnings
-	return func() { privateDumpChmod, privateDumpWarnings = previousChmod, previousWarnings }
-}
 
 // CreatePrivateDumpFile creates (or truncates) a file that only its owner can
 // read. A database dump, or an archive containing one, is created 0600 instead

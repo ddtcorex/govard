@@ -403,11 +403,6 @@ func fetchChannelReleaseTag(client *http.Client, repo, channel string) (string, 
 	return validateReleaseTag(newestTag)
 }
 
-// FetchChannelReleaseTagForTest exposes fetchChannelReleaseTag for tests in /tests.
-func FetchChannelReleaseTagForTest(client *http.Client, repo, channel string) (string, error) {
-	return fetchChannelReleaseTag(client, repo, channel)
-}
-
 func buildReleaseAssetName(binaryName, releaseTag, goos, goarch string) (string, string, error) {
 	if goarch != "amd64" && goarch != "arm64" {
 		return "", "", fmt.Errorf("unsupported architecture: %s", goarch)
@@ -785,22 +780,6 @@ func decideDesktopUpdate(goos string, desktopTargets []string) desktopUpdateDeci
 	return desktopUpdateAdded
 }
 
-// DesktopReleaseShipsForTest exposes desktopReleaseShipsFor for tests in /tests.
-func DesktopReleaseShipsForTest(goos string) bool { return desktopReleaseShipsFor(goos) }
-
-// DecideDesktopUpdateForTest exposes decideDesktopUpdate as a stable string for
-// tests in /tests.
-func DecideDesktopUpdateForTest(goos string, desktopTargets []string) string {
-	switch decideDesktopUpdate(goos, desktopTargets) {
-	case desktopUpdateAdded:
-		return "added"
-	case desktopUpdateNoBinary:
-		return "no-desktop-binary"
-	default:
-		return "unsupported"
-	}
-}
-
 func resolveDesktopUpdateTargets(cliExecutablePath string) []string {
 	candidates := resolveDesktopUpdateTargetCandidates(cliExecutablePath)
 	targets := normalizeDesktopUpdateTargets(candidates)
@@ -1023,11 +1002,6 @@ func missingSystemDependencies(hasCertutil bool, ldconfigOut string, fileExists 
 	return missing
 }
 
-// MissingSystemDependenciesForTest exposes missingSystemDependencies for tests in /tests.
-func MissingSystemDependenciesForTest(hasCertutil bool, ldconfigOut string, fileExists func(string) bool, desktopInstalled bool) []string {
-	return missingSystemDependencies(hasCertutil, ldconfigOut, fileExists, desktopInstalled)
-}
-
 func runPostUpdateHooks(govardBin string, assumeYes bool) {
 	pterm.Info.Println("Running post-update automation...")
 
@@ -1095,20 +1069,6 @@ func debPackagesToInstall(releaseTag, goarch string, desktopInstalled, desktopRu
 	return packages, skipped, nil
 }
 
-// DebPackagesToInstallForTest exposes debPackagesToInstall for tests in /tests.
-func DebPackagesToInstallForTest(releaseTag, goarch string, desktopInstalled, desktopRuntimeReady bool, checksumsBody string) ([]string, []string, error) {
-	packages, skipped, err := debPackagesToInstall(releaseTag, goarch, desktopInstalled, desktopRuntimeReady, checksumsBody)
-	assets := make([]string, 0, len(packages))
-	for _, p := range packages {
-		assets = append(assets, p.assetName)
-	}
-	var skippedAssets []string
-	for _, s := range skipped {
-		skippedAssets = append(skippedAssets, s.assetName)
-	}
-	return assets, skippedAssets, err
-}
-
 func installViaDeb(client *http.Client, checksumsBody, baseURL, releaseTag, workDir string, desktopInstalled bool) error {
 	ldconfigOut := ""
 	if out, err := exec.Command("ldconfig", "-p").Output(); err == nil {
@@ -1163,42 +1123,7 @@ func installViaDeb(client *http.Client, checksumsBody, baseURL, releaseTag, work
 	return nil
 }
 
-// NormalizeReleaseTagForTest exposes normalizeReleaseTag for tests in /tests.
-func NormalizeReleaseTagForTest(tag string) string {
-	return normalizeReleaseTag(tag)
-}
-
-// ValidateReleaseTagForTest exposes validateReleaseTag for tests in /tests.
-func ValidateReleaseTagForTest(tag string) (string, error) {
-	return validateReleaseTag(tag)
-}
-
 // BuildReleaseAssetNameForTest exposes buildReleaseAssetName for tests in /tests.
 func BuildReleaseAssetNameForTest(binaryName, releaseTag, goos, goarch string) (string, string, error) {
 	return buildReleaseAssetName(binaryName, releaseTag, goos, goarch)
-}
-
-// ChecksumForAssetForTest exposes checksumForAsset for tests in /tests.
-func ChecksumForAssetForTest(checksumsBody, assetName string) (string, error) {
-	return checksumForAsset(checksumsBody, assetName)
-}
-
-// SelfUpdateLatestReleaseURLForTest exposes selfUpdateLatestReleaseURL for tests in /tests.
-func SelfUpdateLatestReleaseURLForTest(repo string) string {
-	return selfUpdateLatestReleaseURL(repo)
-}
-
-// SelfUpdateReleaseBaseURLForTest exposes selfUpdateReleaseBaseURL for tests in /tests.
-func SelfUpdateReleaseBaseURLForTest(repo, releaseTag string) string {
-	return selfUpdateReleaseBaseURL(repo, releaseTag)
-}
-
-// ResolveDesktopUpdateTargetsForTest exposes desktop update target discovery for tests in /tests.
-func ResolveDesktopUpdateTargetsForTest(cliExecutablePath string) []string {
-	return resolveDesktopUpdateTargets(cliExecutablePath)
-}
-
-// DetectMixedInstallChannelPairsForTest exposes mixed channel detection for tests in /tests.
-func DetectMixedInstallChannelPairsForTest(binaryNames []string, localBinDir, systemBinDir string) [][2]string {
-	return detectMixedInstallChannelPairs(binaryNames, localBinDir, systemBinDir)
 }

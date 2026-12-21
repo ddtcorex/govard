@@ -205,10 +205,6 @@ func buildLocalDBResetScript(credentials dbCredentials) (string, error) {
 	}, " && "), nil
 }
 
-func BuildLocalDBResetScriptForTest(database string) (string, error) {
-	return buildLocalDBResetScript(dbCredentials{Database: database})
-}
-
 func runDirectDBImport(cmd *cobra.Command, config engine.Config, options dbCommandOptions) error {
 	// The write-protection gate answers before anything destructive runs. The
 	// --drop block below resets the LOCAL database, so a protected remote has to

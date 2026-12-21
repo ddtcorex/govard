@@ -500,8 +500,3 @@ func WithRecipeDefaults(recipe Recipe, opts Options) Options {
 	opts.RawSettings = raw
 	return opts
 }
-
-// WithRecipeDefaultsForTest exposes WithRecipeDefaults to the tests/ package.
-func WithRecipeDefaultsForTest(recipe Recipe, opts Options) Options {
-	return WithRecipeDefaults(recipe, opts)
-}

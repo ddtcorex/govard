@@ -118,34 +118,6 @@ func versionChannelNotice(channel string) string {
 	return fmt.Sprintf("Update channel: %s", channel)
 }
 
-// VersionChannelNoticeForTest exposes versionChannelNotice for tests in /tests.
-func VersionChannelNoticeForTest(channel string) string {
-	return versionChannelNotice(channel)
-}
-
-// GenCompletionForTest exposes cobra completion generation for tests
-// and release packaging.
-func GenCompletionForTest(shell string) (string, error) {
-	var buf strings.Builder
-	var err error
-	switch shell {
-	case "bash":
-		err = rootCmd.GenBashCompletion(&buf)
-	case "zsh":
-		err = rootCmd.GenZshCompletion(&buf)
-	case "fish":
-		err = rootCmd.GenFishCompletion(&buf, true)
-	case "powershell":
-		err = rootCmd.GenPowerShellCompletion(&buf)
-	default:
-		return "", fmt.Errorf("unsupported shell: %s", shell)
-	}
-	if err != nil {
-		return "", err
-	}
-	return buf.String(), nil
-}
-
 func Execute() {
 	// A Ctrl-C has to reach the command rather than kill the process under it.
 	// The deploy's own failure path is what releases a pre-publish lock, keeps a
@@ -203,9 +175,6 @@ func humanErrorMessage(err error) string {
 	}
 	return message
 }
-
-// HumanErrorMessageForTest exposes humanErrorMessage for tests in /tests.
-func HumanErrorMessageForTest(err error) string { return humanErrorMessage(err) }
 
 // humanStream is where human-facing lines go: banners, the blank lines that frame
 // them, hints. It is a package variable because helpers that print those lines

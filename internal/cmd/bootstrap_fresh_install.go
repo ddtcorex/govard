@@ -5,7 +5,6 @@ import (
 	"errors"
 	"fmt"
 	"os"
-	"strings"
 
 	"govard/internal/conventions"
 	"govard/internal/engine"
@@ -117,22 +116,6 @@ func runBootstrapRegistryFreshInstall(cmd *cobra.Command, config engine.Config, 
 	return nil
 }
 
-// RunBootstrapFrameworkFreshInstallForTest exposes runBootstrapFrameworkFreshInstall for tests in /tests.
-func RunBootstrapFrameworkFreshInstallForTest(cmd *cobra.Command, config engine.Config, source, metaVersion string) error {
-	return runBootstrapFrameworkFreshInstall(cmd, config, BootstrapRuntimeOptions{
-		Source:      strings.TrimSpace(source),
-		MetaVersion: strings.TrimSpace(metaVersion),
-	})
-}
-
-// RunBootstrapFrameworkFreshInstallWithOptionsForTest exposes
-// runBootstrapFrameworkFreshInstall for tests in /tests that need to set
-// fields RunBootstrapFrameworkFreshInstallForTest doesn't forward (e.g.
-// SkipUp).
-func RunBootstrapFrameworkFreshInstallWithOptionsForTest(cmd *cobra.Command, config engine.Config, opts BootstrapRuntimeOptions) error {
-	return runBootstrapFrameworkFreshInstall(cmd, config, opts)
-}
-
 // frameworkFreshInstallManagesOwnEnvUp reports whether the framework's
 // fresh-install function already calls `env up` itself (and, if needed,
 // runs Install()/migrate against the running containers) - so the generic
@@ -141,9 +124,4 @@ func RunBootstrapFrameworkFreshInstallWithOptionsForTest(cmd *cobra.Command, con
 func frameworkFreshInstallManagesOwnEnvUp(framework string) bool {
 	def, ok := frameworks.Get(framework)
 	return ok && def.FreshInstallManagesOwnEnvUp
-}
-
-// FrameworkFreshInstallManagesOwnEnvUpForTest exposes frameworkFreshInstallManagesOwnEnvUp for tests in /tests.
-func FrameworkFreshInstallManagesOwnEnvUpForTest(framework string) bool {
-	return frameworkFreshInstallManagesOwnEnvUp(framework)
 }

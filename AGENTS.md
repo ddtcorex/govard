@@ -201,21 +201,37 @@ tests — the fastest way to see where the clock is actually going.
   test actually needs, and note that an empty value disables the override.
 ### Test layout
 
-- Unit tests live beside the package they exercise under `internal/<pkg>` as `package <pkg>_test` by default; a file may use `package <pkg>` when it needs unexported helpers and creates no import cycle. Each test package gets its own `TestMain` through `internal/testutil.Main`.
-- Cross-package CLI black-box tests and repository contract guards live in `tests/cli` as `package clitests`.
-- Shared test-only helpers and the `TestMain` harness live in `internal/testutil`; only `_test.go` files and packages under `tests/` may import it.
-- Integration tests live in `tests/integration/<domain>` packages with the shared `tests/integration/harness`; fixtures live under `tests/integration/testdata`.
-- Frontend tests live in `desktop/frontend/tests` and resolve repository files through `desktop/frontend/tests/support/paths.mjs`.
-- Prefer calling unexported helpers from a same-package test. Keep an exported `*ForTest` wrapper only while a caller remains (an external test package or another package); delete it when its last caller goes.
+This is the confirmed layout; put every new test where this table says, and do not
+reintroduce a root `package tests` or a `tests/<domain>` unit package.
+
+| Test or helper | Where it goes | Package |
+| :--- | :--- | :--- |
+| Unit test of one package | `internal/<pkg>/*_test.go`, beside the code | `<pkg>_test` by default; `<pkg>` when it needs unexported code and creates no import cycle |
+| Test-only access to unexported code from `<pkg>_test` | `internal/<pkg>/export_test.go` | `<pkg>`, so it never ships |
+| `*ForTest` wrapper in a production file | only when a test in another directory, or production code, calls it | - |
+| Cross-package CLI black-box test, repository contract guard | `tests/cli/` | `clitests` |
+| Test that runs the real binary against Docker | `tests/integration/<domain>/`, shared `tests/integration/harness` | `//go:build integration` |
+| Entrypoint wiring (init-time registration) | `tests/prodwiring/`, `tests/proddesktopwiring/` | their own |
+| Shared test helper, `TestMain` harness | `internal/testutil/` (each test package calls `testutil.Main`) | imported by `_test.go` files and `tests/` only |
+| Fixtures | the package's own `testdata/`; shared ones in `tests/testdata/` and `tests/fixtures/`, integration projects in `tests/integration/testdata/` | - |
+| Frontend tests | `desktop/frontend/tests/`, paths through `desktop/frontend/tests/support/paths.mjs` | - |
+
+The guards that fail when a rule is broken:
+
+- `TestNoProductionFileImportsTestutil`: a non-test file imports `internal/testutil`.
+- `TestNoForTestWrapperServesOnlyItsOwnPackage` (`tests/cli/fortest_guard_test.go`): an exported `*ForTest` in a production file that only its own directory's tests call. Move it, byte for byte with its doc comment, into that package's `export_test.go`; delete it when its last caller goes.
+- `TestEveryDeployTestDeclaresParallelism`: an `internal/deploy` test without `t.Parallel()` or a `// serial: <reason>` line.
+
+Verifying a move: `go build ./...` does not compile tests, and `go vet ./...` skips the `integration` tag, so a wrapper still called from `tests/integration` only breaks under `go vet -tags integration ./tests/integration/...`. Run both vets.
 
 - A framework's test functions for a given subject live in the owning package: framework behaviour under `internal/frameworks/<name>/<subject>_<framework>_test.go` and bootstrap behaviour under `internal/engine/bootstrap/<subject>_<framework>_test.go` (e.g. `bootstrap_dagster_test.go`, `table_prefix_prestashop_test.go`) — never inside a shared/grab-bag file alongside other frameworks' tests. A test that genuinely compares/depends on ≥2 specific frameworks (priority ordering, package aliasing) stays in the framework-generic `internal/frameworks/<subject>_test.go`, written table-driven with framework names only in test data/`t.Run` labels, never in the Go function name.
 
 **Test pattern for internal packages:**
 ```go
-// Production: buildThing(...)
-// Test: internal/<pkg>/thing_test.go beside the package
-// Same-package tests call buildThing directly; an external package_test uses
-// BuildThingForTest only when it cannot live in-package without an import cycle.
+// internal/<pkg>/thing.go          production: func buildThing(...) {...}
+// internal/<pkg>/export_test.go    package <pkg>: func BuildThingForTest(...) { return buildThing(...) }
+// internal/<pkg>/thing_test.go     package <pkg>_test: <pkg>.BuildThingForTest(...)
+// A same-package thing_test.go calls buildThing directly and needs no wrapper.
 ```
 
 **`package main` tools (e.g. `go:generate` helpers under `internal/**/gen/`):** this pattern cannot apply directly — Go does not allow importing a `package main` from another package (`go test` fails with "is a program, not an importable package"). Putting `_test.go` files alongside a `main.go` and testing unexported functions in-package is the wrong fix; it violates the beside-the-package test convention above and has already shipped once by mistake. Instead, extract the testable logic into a small importable library package (e.g. `internal/frameworks/gen/generator/`) with exported functions, leave `main.go` as a thin wrapper that just calls into it, and test the library package from its own package directory.

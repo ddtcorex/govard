@@ -24,12 +24,6 @@ func ForeignOwnedGovardPaths(projectRoot string, uid int) ([]OwnedPath, error) {
 	return foreignOwnedGovardPaths(projectRoot, uid, FileOwnership)
 }
 
-// ForeignOwnedGovardPathsForTest injects the ownership lookup, since tests
-// cannot chown files to another user.
-func ForeignOwnedGovardPathsForTest(projectRoot string, uid int, owner func(string) (int, int, error)) ([]OwnedPath, error) {
-	return foreignOwnedGovardPaths(projectRoot, uid, owner)
-}
-
 func foreignOwnedGovardPaths(projectRoot string, uid int, owner func(string) (int, int, error)) ([]OwnedPath, error) {
 	govardDir := filepath.Join(projectRoot, ".govard")
 	if _, err := os.Lstat(govardDir); errors.Is(err, fs.ErrNotExist) {

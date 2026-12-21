@@ -46,23 +46,3 @@ func resolvePositionalPathArg(cmd *cobra.Command, currentPath string, args []str
 	}
 	return candidate
 }
-
-// ResolvePositionalPathArgForTest exposes resolvePositionalPathArg's precedence
-// rules for testing without needing a full cobra.Command. pathFlagChanged
-// simulates cmd.Flags().Changed("path").
-func ResolvePositionalPathArgForTest(pathFlagChanged bool, currentPath string, args []string) string {
-	if pathFlagChanged || currentPath != "" {
-		return currentPath
-	}
-	if len(args) == 0 {
-		return currentPath
-	}
-	candidate := strings.TrimSpace(args[0])
-	if candidate == "" {
-		return currentPath
-	}
-	if _, consumedByMedia := normalizeExplicitMediaModeArg(args); consumedByMedia {
-		return currentPath
-	}
-	return candidate
-}

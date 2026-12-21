@@ -173,18 +173,6 @@ func validateDeployFlagCombination(over deploy.Overrides) error {
 	}
 }
 
-// DeployOverridesForTest parses a deploy flag list and returns the resolved
-// overrides. Tests use it instead of cobra's Execute(), which re-targets a
-// subcommand through the root command and never reaches RunE.
-func DeployOverridesForTest(args []string) (deploy.Overrides, error) {
-	command := &cobra.Command{Use: "deploy", RunE: func(*cobra.Command, []string) error { return nil }}
-	bindDeployFlags(command)
-	if err := command.ParseFlags(args); err != nil {
-		return deploy.Overrides{}, &cli.UsageError{Err: err}
-	}
-	return overridesFromFlags(command)
-}
-
 // deployRemoteName resolves the target remote from the positional argument or
 // the flag, so a remote whose name collides with a subcommand is still usable.
 func deployRemoteName(command *cobra.Command, args []string) (string, error) {

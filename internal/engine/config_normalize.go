@@ -413,16 +413,6 @@ func CollectConfigDrift(cfg Config, meta ProjectMetadata) []string {
 	return warnings
 }
 
-// CollectConfigDriftWarningsForTest loads the raw config from dir and reports drift vs detected metadata.
-func CollectConfigDriftWarningsForTest(dir string) []string {
-	cfg, err := LoadRawConfigFromDir(dir, false)
-	if err != nil {
-		return nil
-	}
-	meta := DetectFramework(dir)
-	return CollectConfigDrift(cfg, meta)
-}
-
 // CollectConfigDriftWarningsForTestWithConfig reports drift for an in-memory config and metadata pair.
 func CollectConfigDriftWarningsForTestWithConfig(cfg Config, meta ProjectMetadata) []string {
 	return CollectConfigDrift(cfg, meta)

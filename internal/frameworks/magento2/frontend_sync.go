@@ -295,11 +295,6 @@ func resolveFrontendSyncLumaThemesFile(root string) (string, error) {
 	return "", nil
 }
 
-// ResolveFrontendSyncLumaThemesFileForTest exposes resolveFrontendSyncLumaThemesFile for tests.
-func ResolveFrontendSyncLumaThemesFileForTest(root string) (string, error) {
-	return resolveFrontendSyncLumaThemesFile(root)
-}
-
 func frontendSyncRegularFile(path string) (bool, error) {
 	info, err := os.Stat(path)
 	if err != nil {

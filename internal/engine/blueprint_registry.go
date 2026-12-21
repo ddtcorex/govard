@@ -549,11 +549,6 @@ func sha256HexBytes(payload []byte) string {
 	return hex.EncodeToString(sum[:])
 }
 
-// ResolveBlueprintRegistryForTest exposes registry cache resolution for tests.
-func ResolveBlueprintRegistryForTest(cfg BlueprintRegistryConfig) (string, error) {
-	return resolveBlueprintRegistryBlueprintsDir(cfg)
-}
-
 type BlueprintCacheEntry struct {
 	Key      string
 	Path     string

@@ -134,11 +134,6 @@ func registryNameForPath(path string) string {
 	return ""
 }
 
-// CanonicalProjectIDForTest exposes canonicalProjectID for tests in /tests.
-func CanonicalProjectIDForTest(input string) string {
-	return canonicalProjectID(input)
-}
-
 // TryRegisterSyncingProject atomically checks the sync guard and registers
 // the in-flight sync under one mutex hold: it reports false (leaving any
 // existing entry untouched) when the canonical project already has a sync
@@ -200,26 +195,4 @@ func unregisterSyncingProjectByID(id string) {
 			delete(syncingAliases, alias)
 		}
 	}
-}
-
-// ResetSyncingProjectsForTest clears the in-flight sync maps so guard tests
-// stay hermetic.
-func ResetSyncingProjectsForTest() {
-	syncingProjectsMu.Lock()
-	defer syncingProjectsMu.Unlock()
-	syncingProjects = make(map[string]string)
-	syncingAliases = make(map[string]string)
-}
-
-// SyncingAliasesForTest returns a copy of the alias map so tests can
-// pin alias hygiene (a release must sweep its own aliases) through the
-// tests/ package without exposing the live maps to mutation.
-func SyncingAliasesForTest() map[string]string {
-	syncingProjectsMu.Lock()
-	defer syncingProjectsMu.Unlock()
-	out := make(map[string]string, len(syncingAliases))
-	for alias, primary := range syncingAliases {
-		out[alias] = primary
-	}
-	return out
 }

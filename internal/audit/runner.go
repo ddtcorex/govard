@@ -513,11 +513,6 @@ func lastNonEmptyLine(text string) string {
 	return ""
 }
 
-// LintInfrastructureReasonForTest exposes lintInfrastructureReason.
-func LintInfrastructureReasonForTest(report LintReport) string {
-	return lintInfrastructureReason(report)
-}
-
 func infrastructureError(jobs []JobResult) (string, error) {
 	for _, job := range jobs {
 		if message, ok := job.Evidence["infrastructure_error"].(string); ok && message != "" {
