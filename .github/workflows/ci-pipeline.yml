@@ -198,6 +198,21 @@ jobs:
       - name: Download dependencies
         run: go mod download
 
+      - name: Set up Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: "24"
+
+      # The committed JS bindings must match the Go services, doc comments
+      # included: a renamed method with no `make bindings` fails at runtime in
+      # the webview, and a comment-only edit still makes them stale. The
+      # generator only type-checks the desktop packages, so it needs no GTK
+      # headers with cgo off; the output is identical either way.
+      - name: Bindings are up to date
+        env:
+          CGO_ENABLED: "0"
+        run: make bindings-check
+
       - name: Build release binaries
         run: make build
 
@@ -243,12 +258,6 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y libgtk-4-dev libwebkitgtk-6.0-dev
-
-      # The committed JS bindings must match the Go services: a renamed or added
-      # method with no `make bindings` fails at runtime in the webview, so it is
-      # caught here instead of by a user.
-      - name: Bindings are up to date
-        run: make bindings-check
 
       - name: Vet and lint desktop-tagged code
         run: make lint-desktop

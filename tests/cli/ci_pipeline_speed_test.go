@@ -182,3 +182,28 @@ func TestFastTestsRestoresTheRaceBuildCache(t *testing.T) {
 		t.Errorf("step race-cache-save if = %v, want %q", got, saveIf)
 	}
 }
+
+// The bindings embed the Go doc comments, so a comment-only edit in
+// internal/desktop makes them stale. Release Snapshot only runs when
+// GOVARD_CI_FULL is on, which is how stale bindings reached master once.
+func TestBuildBinariesChecksTheDesktopBindingsOnEveryRun(t *testing.T) {
+	pipeline := loadCIPipeline(t)
+	build := pipelineJob(t, pipeline, "build_binaries")
+	if _, gated := build["if"]; gated {
+		t.Fatalf("jobs.build_binaries must run on every pull request, got if: %v", build["if"])
+	}
+	steps := pipelineSteps(t, build)
+	check := stepRunIndex(t, steps, "make bindings-check")
+	if env, _ := steps[check]["env"].(map[string]any); env["CGO_ENABLED"] != "0" {
+		t.Errorf("the bindings-check step must set CGO_ENABLED=0 (the runner has no GTK headers), got env %v", steps[check]["env"])
+	}
+	node := -1
+	for i, step := range steps {
+		if uses, _ := step["uses"].(string); strings.HasPrefix(uses, "actions/setup-node@") {
+			node = i
+		}
+	}
+	if node < 0 || node > check {
+		t.Errorf("build_binaries must set up Node before make bindings-check (setup-node at %d, check at %d)", node, check)
+	}
+}
