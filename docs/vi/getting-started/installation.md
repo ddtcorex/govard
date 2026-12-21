@@ -33,7 +33,7 @@ wget -qO- https://raw.githubusercontent.com/ddtcorex/govard/master/install.sh | 
 # Cài vào ~/.local/bin (không cần sudo)
 curl -fsSL https://raw.githubusercontent.com/ddtcorex/govard/master/install.sh | bash -s -- --local
 
-# Build từ source (tự động cài Go 1.27.4 nếu cần)
+# Build từ source (tự động cài Go 1.27.5 nếu cần)
 curl -fsSL https://raw.githubusercontent.com/ddtcorex/govard/master/install.sh | bash -s -- --source
 
 # Chỉ cài CLI (bắt buộc với Ubuntu 20.04)
@@ -102,7 +102,7 @@ sudo installer -pkg govard_<version>_Darwin_arm64.pkg -target /
 
 | Công cụ | Phiên bản yêu cầu |
 | :--- | :--- |
-| Go | `1.27.4+` |
+| Go | `1.27.5+` |
 | Node.js | `20+` |
 | pnpm | 11.x (chỉ cho frontend desktop) |
 | golangci-lint | v2.15+ |
@@ -119,7 +119,7 @@ cd govard
 
 ### Thiết lập cho local development
 
-1. **Cài đặt Go 1.27.4+** từ [go.dev](https://go.dev/dl/)
+1. **Cài đặt Go 1.27.5+** từ [go.dev](https://go.dev/dl/)
 
 2. **Kích hoạt pnpm** qua Corepack:
    ```bash

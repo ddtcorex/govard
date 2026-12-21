@@ -1,6 +1,6 @@
 module govard
 
-go 1.27.4
+go 1.27.5
 
 require (
 	github.com/docker/go-units v0.5.0
