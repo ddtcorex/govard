@@ -88,10 +88,25 @@ jobs:
           pnpm --version
 
       - name: Set up Go
+        id: setup-go
         uses: actions/setup-go@v7
         with:
           go-version: ${{ env.GO_VERSION }}
-          cache: true
+          cache: false
+
+      # setup-go's cache key only sees go.sum, so a race build written once is
+      # never refreshed. Restore the entry each master commit saves; the Go
+      # version in the key makes a Go upgrade miss instead of restoring stale
+      # artifacts.
+      - name: Restore race build cache
+        id: race-cache-restore
+        uses: actions/cache/restore@v6
+        with:
+          path: |
+            ~/.cache/go-build
+            ~/go/pkg/mod
+          key: go-race-${{ runner.os }}-${{ steps.setup-go.outputs.go-version }}-${{ hashFiles('go.sum') }}-${{ github.sha }}
+          restore-keys: go-race-${{ runner.os }}-${{ steps.setup-go.outputs.go-version }}-${{ hashFiles('go.sum') }}-
 
       - name: Download dependencies
         run: go mod download
@@ -116,6 +131,19 @@ jobs:
           # jumps by an order of magnitude still trips it) without flagging
           # ordinary hardware variance as a regression. Local runs stay strict.
           GOVARD_TEST_TIME_SCALE: "2"
+
+      # Only master pushes and the nightly schedule seed the cache; pull request
+      # entries would crowd the repository cache and never be read by another
+      # pull request.
+      - name: Save race build cache
+        id: race-cache-save
+        if: github.ref == 'refs/heads/master' && github.event_name != 'pull_request'
+        uses: actions/cache/save@v6
+        with:
+          path: |
+            ~/.cache/go-build
+            ~/go/pkg/mod
+          key: go-race-${{ runner.os }}-${{ steps.setup-go.outputs.go-version }}-${{ hashFiles('go.sum') }}-${{ github.sha }}
 
       # Raw-CDP scenarios against preview.html; ubuntu-latest ships google-chrome.
       - name: Frontend behaviour tests (raw CDP)
