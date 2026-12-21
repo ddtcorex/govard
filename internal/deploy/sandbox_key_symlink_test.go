@@ -12,6 +12,7 @@ import (
 // make govard chmod or overwrite a file outside the state directory.
 
 func TestSandboxKeyNeverChmodsTheTargetOfASymlinkedPrivateKey(t *testing.T) {
+	t.Parallel()
 	root := t.TempDir()
 	dir := filepath.Join(root, "state")
 	if err := os.MkdirAll(dir, 0o700); err != nil {
@@ -40,6 +41,7 @@ func TestSandboxKeyNeverChmodsTheTargetOfASymlinkedPrivateKey(t *testing.T) {
 }
 
 func TestSandboxKeyNeverWritesThroughASymlinkWhenGenerating(t *testing.T) {
+	t.Parallel()
 	root := t.TempDir()
 	dir := filepath.Join(root, "state")
 	if err := os.MkdirAll(dir, 0o700); err != nil {
@@ -77,6 +79,7 @@ func TestSandboxKeyNeverWritesThroughASymlinkWhenGenerating(t *testing.T) {
 }
 
 func TestSandboxStateDirThatIsASymlinkIsRefused(t *testing.T) {
+	t.Parallel()
 	root := t.TempDir()
 	elsewhere := filepath.Join(root, "elsewhere")
 	if err := os.MkdirAll(elsewhere, 0o755); err != nil {
@@ -95,6 +98,7 @@ func TestSandboxStateDirThatIsASymlinkIsRefused(t *testing.T) {
 }
 
 func TestSandboxKeyIsCreatedPrivateAndRegular(t *testing.T) {
+	t.Parallel()
 	dir := filepath.Join(t.TempDir(), "state")
 	pair, err := deploy.EnsureSandboxKey(dir)
 	if err != nil {

@@ -18,6 +18,7 @@ import (
 // quoting every word turns that tilde into a literal directory name, which fails
 // with "Could not open input file" at the first command the deploy runs.
 func TestCommandWordsExpandsALeadingTilde(t *testing.T) {
+	t.Parallel()
 	home := t.TempDir()
 	stub := filepath.Join(home, "bin", "php")
 	if err := os.MkdirAll(filepath.Dir(stub), 0o755); err != nil {
@@ -43,6 +44,7 @@ func TestCommandWordsExpandsALeadingTilde(t *testing.T) {
 // A wrapper of several words keeps working, which is the other half of the same
 // contract: quoting must not weld `-d memory_limit=-1` into the command name.
 func TestCommandWordsKeepsAWrapperOfSeveralWords(t *testing.T) {
+	t.Parallel()
 	home := t.TempDir()
 	stub := filepath.Join(home, "php")
 	testutil.WriteFile(t, stub, "#!/bin/sh\nprintf '%s\\n' \"$@\"\n")
@@ -65,6 +67,7 @@ func TestCommandWordsKeepsAWrapperOfSeveralWords(t *testing.T) {
 // stays inert, because the value came from the project and a deploy target is not
 // the place to evaluate it. A leading tilde is the single exception, and it is
 // expanded by the shell rather than by govard, so the value never becomes code.
+// serial: uses testutil.HermeticPHP (t.Setenv)
 func TestCommandWordsKeepsShellSyntaxInert(t *testing.T) {
 	testutil.HermeticPHP(t)
 	for _, value := range []string{"php; echo pwned", "php $(echo pwned)", "php `echo pwned`", "php && echo pwned"} {

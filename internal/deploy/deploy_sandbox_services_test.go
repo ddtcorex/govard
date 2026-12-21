@@ -16,6 +16,7 @@ import (
 // on the rendered script. The end-to-end half (PostgreSQL actually answering)
 // is rehearsal evidence, not a unit test.
 func TestSandboxEntrypointReportsAServiceItCannotStart(t *testing.T) {
+	t.Parallel()
 	dockerfile, err := deploy.SandboxDockerfile(deploy.SandboxSpec{
 		Profile:      deploy.SandboxProfileFull,
 		PHP:          "8.2",
@@ -35,6 +36,7 @@ func TestSandboxEntrypointReportsAServiceItCannotStart(t *testing.T) {
 // Debian bookworm ships PostgreSQL through systemd only, so the image has to
 // write the init script the entrypoint looks for.
 func TestSandboxWritesTheInitScriptForAServiceThatHasNone(t *testing.T) {
+	t.Parallel()
 	dockerfile, err := deploy.SandboxDockerfile(deploy.SandboxSpec{
 		Profile:      deploy.SandboxProfileFull,
 		PHP:          "8.2",
@@ -58,6 +60,7 @@ func TestSandboxWritesTheInitScriptForAServiceThatHasNone(t *testing.T) {
 // A service named without its package is a service that never starts, so the
 // name carries the package.
 func TestSandboxInstallsThePackageAServiceNeeds(t *testing.T) {
+	t.Parallel()
 	dockerfile, err := deploy.SandboxDockerfile(deploy.SandboxSpec{
 		Profile:      deploy.SandboxProfileFull,
 		PHP:          "8.2",
@@ -74,6 +77,7 @@ func TestSandboxInstallsThePackageAServiceNeeds(t *testing.T) {
 // The default requirements must not grow an init script: a profile that provides
 // its own services renders no write, which keeps every existing image unchanged.
 func TestSandboxWithoutTableServicesWritesNoInitScript(t *testing.T) {
+	t.Parallel()
 	dockerfile, err := deploy.SandboxDockerfile(deploy.SandboxSpec{
 		Profile:      deploy.SandboxProfileFull,
 		PHP:          "8.2",
@@ -92,6 +96,7 @@ func TestSandboxWithoutTableServicesWritesNoInitScript(t *testing.T) {
 // `--profile php` on a Magento project is a documented, weaker rehearsal rather
 // than a configuration error. What changed is that it is no longer silent.
 func TestSandboxRendersAServiceTheProfileCannotStart(t *testing.T) {
+	t.Parallel()
 	dockerfile, err := deploy.SandboxDockerfile(deploy.SandboxSpec{
 		Profile:      deploy.SandboxProfilePHP,
 		PHP:          "8.2",
@@ -139,6 +144,7 @@ func sandboxServicesEnv(t *testing.T, dockerfile string) string {
 // sandbox services (the default recipe) carried
 // GOVARD_SANDBOX_SERVICES="govard-sandbox-web" in a full-profile build.
 func TestSandboxFullProfileStartsTheDatabaseAndCacheItInstalls(t *testing.T) {
+	t.Parallel()
 	dockerfile, err := deploy.SandboxDockerfile(deploy.SandboxSpec{
 		Profile: deploy.SandboxProfileFull,
 		PHP:     "8.2",
@@ -157,6 +163,7 @@ func TestSandboxFullProfileStartsTheDatabaseAndCacheItInstalls(t *testing.T) {
 // A project that sets `sandbox_services` itself, including to an empty list,
 // has said what to start; the profile adds nothing on top.
 func TestSandboxExplicitServiceListIsNotExtendedByTheProfile(t *testing.T) {
+	t.Parallel()
 	dockerfile, err := deploy.SandboxDockerfile(deploy.SandboxSpec{
 		Profile:      deploy.SandboxProfileFull,
 		PHP:          "8.2",
@@ -176,6 +183,7 @@ func TestSandboxExplicitServiceListIsNotExtendedByTheProfile(t *testing.T) {
 // The settings layer is what knows a list was set by the project rather than
 // defaulted by the recipe.
 func TestSandboxSettingsMarkAnExplicitServiceList(t *testing.T) {
+	t.Parallel()
 	withKey := deploy.SandboxRequirementsWithSettings(deploy.SandboxRequirements{}, map[string]any{"sandbox_services": []any{}})
 	if !withKey.ServicesExplicit {
 		t.Error("sandbox_services present as an empty list must count as explicit")

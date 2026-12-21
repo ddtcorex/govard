@@ -23,6 +23,7 @@ func conditionalPlanStepByID(t *testing.T, plan deploy.Plan, id string) deploy.S
 }
 
 func TestConditionalMigratePlanCarriesProbeAndFlag(t *testing.T) {
+	t.Parallel()
 	recipe := deploy.DefaultRecipe()
 	recipe.ID = "sample-project"
 	recipe.MigrationProbe = &deploy.MigrationProbe{
@@ -134,6 +135,7 @@ func markerIndex(ran []string, marker string) int {
 }
 
 func TestConditionalMigrateExecutorGatesOnProbeExit(t *testing.T) {
+	t.Parallel()
 	rows := []struct {
 		name      string
 		probeExit int
@@ -173,6 +175,7 @@ func TestConditionalMigrateExecutorGatesOnProbeExit(t *testing.T) {
 }
 
 func TestConditionalMigrateUninterpretableProbeFails(t *testing.T) {
+	t.Parallel()
 	stub := &probeStubRunner{inner: deploy.LocalRunner{}, probeExit: 3}
 	plan := conditionalMigrateTestPlan(t)
 	opts := deploy.Options{CommandTimeout: time.Minute}
@@ -218,6 +221,7 @@ func resumeOpts() deploy.Options {
 // left enabled, workers left paused). Found live: a manually completed
 // setup:upgrade flipped the re-probe to exit 0 and stranded the window.
 func TestResumeAdoptsStoredMigrateVerdict(t *testing.T) {
+	t.Parallel()
 	stub := &probeStubRunner{inner: deploy.LocalRunner{}, probeExit: 2, failOn: "db-migrate-marker"}
 	plan := conditionalMigrateTestPlan(t)
 	opts := deploy.Options{CommandTimeout: time.Minute}
@@ -245,6 +249,7 @@ func TestResumeAdoptsStoredMigrateVerdict(t *testing.T) {
 // after the first run, and adopting an old skip would publish code over a
 // drifted database. A resume with no recorded migrate verdict re-probes.
 func TestResumeReprobesAfterStoredSkip(t *testing.T) {
+	t.Parallel()
 	stub := &probeStubRunner{inner: deploy.LocalRunner{}, probeExit: 0, failOn: "cache-flush-marker"}
 	plan := conditionalMigrateTestPlan(t)
 	opts := deploy.Options{CommandTimeout: time.Minute}
@@ -266,6 +271,7 @@ func TestResumeReprobesAfterStoredSkip(t *testing.T) {
 // `publish:activate` runs `git reset --hard` and the sync paths' `rsync --delete`
 // against the live docroot.
 func TestInPlaceProbeExitZeroStillOpensTheWindow(t *testing.T) {
+	t.Parallel()
 	stub := &probeStubRunner{inner: deploy.LocalRunner{}, probeExit: 0}
 	plan := conditionalMigrateTestPlan(t).ForPublishStrategy(deploy.PublishInPlace)
 	if _, err := runConditionalMigratePlan(t, stub, plan, deploy.Options{CommandTimeout: time.Minute}); err != nil {
@@ -286,6 +292,7 @@ func TestInPlaceProbeExitZeroStillOpensTheWindow(t *testing.T) {
 // The symlink counterpart, as a regression pin: nothing serving the site is
 // rewritten by an atomic swap, so a current schema needs no window there.
 func TestSymlinkProbeExitZeroStillSkipsTheWindow(t *testing.T) {
+	t.Parallel()
 	stub := &probeStubRunner{inner: deploy.LocalRunner{}, probeExit: 0}
 	plan := conditionalMigrateTestPlan(t).ForPublishStrategy(deploy.PublishSymlink)
 	if _, err := runConditionalMigratePlan(t, stub, plan, deploy.Options{CommandTimeout: time.Minute}); err != nil {
@@ -312,6 +319,7 @@ func timeoutForMarker(r *probeStubRunner, marker string) time.Duration {
 // used to lift it, which is exactly backwards — the activation that resets the
 // docroot is the step that must be bounded by how long the site may stay down.
 func TestInPlaceWindowKeepsTheMaintenanceTimeoutAfterAProbeSkip(t *testing.T) {
+	t.Parallel()
 	stub := &probeStubRunner{inner: deploy.LocalRunner{}, probeExit: 0}
 	plan := conditionalMigrateTestPlan(t).ForPublishStrategy(deploy.PublishInPlace)
 	opts := deploy.Options{MaintenanceTimeout: 2 * time.Minute, CommandTimeout: time.Hour}
@@ -329,6 +337,7 @@ func TestInPlaceWindowKeepsTheMaintenanceTimeoutAfterAProbeSkip(t *testing.T) {
 // The symlink counterpart: with a current schema no window opens, so the command
 // bound applies again.
 func TestSymlinkProbeExitZeroUsesTheCommandTimeout(t *testing.T) {
+	t.Parallel()
 	stub := &probeStubRunner{inner: deploy.LocalRunner{}, probeExit: 0}
 	plan := conditionalMigrateTestPlan(t).ForPublishStrategy(deploy.PublishSymlink)
 	opts := deploy.Options{MaintenanceTimeout: 2 * time.Minute, CommandTimeout: time.Hour}

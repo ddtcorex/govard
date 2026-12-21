@@ -18,6 +18,7 @@ import (
 )
 
 func TestSymlinkActivationIsAnAtomicRenameAndKeepsTheOldReleaseUntilThen(t *testing.T) {
+	t.Parallel()
 	root := t.TempDir()
 	host := deploy.HostForTest(root, deploy.LocalRunner{})
 	ctx := context.Background()
@@ -55,6 +56,7 @@ func TestSymlinkActivationIsAnAtomicRenameAndKeepsTheOldReleaseUntilThen(t *test
 }
 
 func TestAutoPublishStrategyFollowsTheExistingLayout(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 
 	absent := deploy.HostForTest(t.TempDir(), deploy.LocalRunner{})
@@ -80,6 +82,7 @@ func TestAutoPublishStrategyFollowsTheExistingLayout(t *testing.T) {
 }
 
 func TestInPlaceActivationResetsToTheExactRevisionAndSyncsConfiguredPaths(t *testing.T) {
+	t.Parallel()
 	origin, revision := testutil.SeedGitRepo(t)
 	root := t.TempDir()
 	host := deploy.HostForTest(root, deploy.LocalRunner{})
@@ -137,6 +140,7 @@ func TestInPlaceActivationResetsToTheExactRevisionAndSyncsConfiguredPaths(t *tes
 // configuration becomes the shared state, and the release that was built for this
 // deploy links the same file.
 func TestInPlaceActivationAdoptsTheDocrootsConfigurationIntoShared(t *testing.T) {
+	t.Parallel()
 	origin, revision := testutil.SeedGitRepo(t)
 	root := t.TempDir()
 	host := deploy.HostForTest(root, deploy.LocalRunner{})
@@ -194,6 +198,7 @@ func TestInPlaceActivationAdoptsTheDocrootsConfigurationIntoShared(t *testing.T)
 // placeholder a checkout or a reset leaves. The shared file is canonical, so the
 // docroot reads it again once the deploy is activated.
 func TestInPlaceActivationRestoresTheDocrootsSharedLinks(t *testing.T) {
+	t.Parallel()
 	origin, revision := testutil.SeedGitRepo(t)
 	root := t.TempDir()
 	host := deploy.HostForTest(root, deploy.LocalRunner{})
@@ -233,6 +238,7 @@ func TestInPlaceActivationRestoresTheDocrootsSharedLinks(t *testing.T) {
 // shared one: media that exists in both places is somebody's data, and losing it
 // is worse than not sharing it.
 func TestInPlaceActivationKeepsADocrootDirectoryItWouldHaveToDelete(t *testing.T) {
+	t.Parallel()
 	origin, revision := testutil.SeedGitRepo(t)
 	root := t.TempDir()
 	host := deploy.HostForTest(root, deploy.LocalRunner{})
@@ -264,6 +270,7 @@ func TestInPlaceActivationKeepsADocrootDirectoryItWouldHaveToDelete(t *testing.T
 }
 
 func TestInPlaceActivationRefusesADocrootThatIsNotAGitCheckout(t *testing.T) {
+	t.Parallel()
 	root := t.TempDir()
 	host := deploy.HostForTest(root, deploy.LocalRunner{})
 	ctx := context.Background()
@@ -299,6 +306,7 @@ func pushingToOrigin(t *testing.T, origin string) string {
 // placeholder from the archive has no database connection — the deploy then dies
 // minutes later at `db:migrate`, for a reason that reads like a target fault.
 func TestInPlaceCodePrepAdoptsTheDocrootsConfigurationBeforeTheBuild(t *testing.T) {
+	t.Parallel()
 	origin, revision := testutil.SeedGitRepo(t)
 	root := t.TempDir()
 	host := deploy.HostForTest(root, deploy.LocalRunner{})
@@ -347,6 +355,7 @@ func TestInPlaceCodePrepAdoptsTheDocrootsConfigurationBeforeTheBuild(t *testing.
 // Spec 7.3/9.2 put it in prepare, before any maintenance window exists: a fetch
 // that stalls while the site is down is how a deploy becomes an outage.
 func TestInPlaceCodePrepFetchesTheDocrootDuringPrepare(t *testing.T) {
+	t.Parallel()
 	origin, _ := testutil.SeedGitRepo(t)
 	root := t.TempDir()
 	host := deploy.HostForTest(root, deploy.LocalRunner{})
@@ -383,6 +392,7 @@ func TestInPlaceCodePrepFetchesTheDocrootDuringPrepare(t *testing.T) {
 }
 
 func TestInPlaceCodePrepRefusesANonGitDocrootBeforeBuildingAnything(t *testing.T) {
+	t.Parallel()
 	origin, revision := testutil.SeedGitRepo(t)
 	root := t.TempDir()
 	host := deploy.HostForTest(root, deploy.LocalRunner{})
@@ -406,6 +416,7 @@ func TestInPlaceCodePrepRefusesANonGitDocrootBeforeBuildingAnything(t *testing.T
 }
 
 func TestCodePrepLeavesASymlinkTargetWithoutADocroot(t *testing.T) {
+	t.Parallel()
 	origin, revision := testutil.SeedGitRepo(t)
 	root := t.TempDir()
 	host := deploy.HostForTest(root, deploy.LocalRunner{})
@@ -434,6 +445,7 @@ func TestCodePrepLeavesASymlinkTargetWithoutADocroot(t *testing.T) {
 }
 
 func TestVerifyChecksTheLiveRevision(t *testing.T) {
+	t.Parallel()
 	origin, revision := testutil.SeedGitRepo(t)
 	root := t.TempDir()
 	host := deploy.HostForTest(root, deploy.LocalRunner{})
@@ -468,6 +480,7 @@ func TestVerifyChecksTheLiveRevision(t *testing.T) {
 }
 
 func TestVerifyIsSkippedWhenDisabled(t *testing.T) {
+	t.Parallel()
 	host := deploy.HostForTest(t.TempDir(), deploy.LocalRunner{})
 	sc := deploy.StepContextForTest(host, deploy.Options{Verify: false})
 	sc.Release = deploy.NewReleaseForTest("1", "abc", "main")
@@ -477,6 +490,7 @@ func TestVerifyIsSkippedWhenDisabled(t *testing.T) {
 }
 
 func TestVerifyURLChecksTheStatusCode(t *testing.T) {
+	t.Parallel()
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.WriteHeader(http.StatusTeapot)
 	}))
@@ -495,6 +509,7 @@ func TestVerifyURLChecksTheStatusCode(t *testing.T) {
 }
 
 func TestCleanupKeepsTheNewestReleasesAndNeverTouchesForeignOnes(t *testing.T) {
+	t.Parallel()
 	root := t.TempDir()
 	host := deploy.HostForTest(root, deploy.LocalRunner{})
 	ctx := context.Background()
@@ -528,6 +543,7 @@ func TestCleanupKeepsTheNewestReleasesAndNeverTouchesForeignOnes(t *testing.T) {
 }
 
 func TestRecordWritesTheReleaseAndTheHistory(t *testing.T) {
+	t.Parallel()
 	host := deploy.HostForTest(t.TempDir(), deploy.LocalRunner{})
 	ctx := context.Background()
 	release := deploy.NewReleaseForTest("5", "abc", "main")
@@ -558,6 +574,7 @@ func TestRecordWritesTheReleaseAndTheHistory(t *testing.T) {
 // `Release.Publish.Strategy` with no default, so a release reconstructed from a
 // few stored fields verified nothing and still recorded status "ok".
 func TestVerifyFailsWhenTheRecordDoesNotNameAPublishStrategy(t *testing.T) {
+	t.Parallel()
 	for _, strategy := range []string{"", "by-hand"} {
 		t.Run("strategy="+strategy, func(t *testing.T) {
 			host := deploy.HostForTest(t.TempDir(), deploy.LocalRunner{})
@@ -600,6 +617,7 @@ func verifiedRelease(t *testing.T, host deploy.Host) *deploy.Release {
 // check". The core cannot know how to touch a framework's real dependencies, so
 // the recipe supplies the command and the engine runs it in the verify stage.
 func TestVerifyRunsTheRecipeProvidedChecks(t *testing.T) {
+	t.Parallel()
 	host := deploy.HostForTest(t.TempDir(), deploy.LocalRunner{})
 	marker := filepath.Join(t.TempDir(), "app-check-ran")
 	release := verifiedRelease(t, host)
@@ -626,6 +644,7 @@ func TestVerifyRunsTheRecipeProvidedChecks(t *testing.T) {
 }
 
 func TestVerifyFailsWhenARecipeCheckFails(t *testing.T) {
+	t.Parallel()
 	host := deploy.HostForTest(t.TempDir(), deploy.LocalRunner{})
 	release := verifiedRelease(t, host)
 
@@ -649,6 +668,7 @@ func TestVerifyFailsWhenARecipeCheckFails(t *testing.T) {
 // in-place check is not run against a symlink target where it cannot mean
 // anything.
 func TestVerifySkipsARecipeCheckThatDoesNotApplyToTheStrategy(t *testing.T) {
+	t.Parallel()
 	host := deploy.HostForTest(t.TempDir(), deploy.LocalRunner{})
 	marker := filepath.Join(t.TempDir(), "in-place-only")
 	release := verifiedRelease(t, host)
@@ -671,6 +691,7 @@ func TestVerifySkipsARecipeCheckThatDoesNotApplyToTheStrategy(t *testing.T) {
 // as releases. A dump exists to roll that release back, so keeping more dumps
 // than releases keeps nothing useful and fills the disk instead.
 func TestCleanupPrunesBackupsOnTheSameWindowAsReleases(t *testing.T) {
+	t.Parallel()
 	host := deploy.HostForTest(t.TempDir(), deploy.LocalRunner{})
 	ctx := context.Background()
 	runner := host.Runner()
@@ -705,6 +726,7 @@ func TestCleanupPrunesBackupsOnTheSameWindowAsReleases(t *testing.T) {
 // newest, so a stray directory survived while a real dump — the one a rollback
 // would restore — was deleted to make room for it.
 func TestCleanupKeepsForeignBackupDirectoriesOutOfTheWindow(t *testing.T) {
+	t.Parallel()
 	host := deploy.HostForTest(t.TempDir(), deploy.LocalRunner{})
 	ctx := context.Background()
 	runner := host.Runner()
@@ -741,6 +763,7 @@ func TestCleanupKeepsForeignBackupDirectoriesOutOfTheWindow(t *testing.T) {
 // A deploy that never used --db-backup has no backup directory at all, and
 // cleanup must not turn that into a failure.
 func TestCleanupToleratesAMissingBackupRoot(t *testing.T) {
+	t.Parallel()
 	host := deploy.HostForTest(t.TempDir(), deploy.LocalRunner{})
 	sc := deploy.StepContextForTest(host, deploy.Options{KeepReleases: 2})
 	sc.Release = deploy.NewReleaseForTest("1", "abc", "local")
@@ -755,6 +778,7 @@ func TestCleanupToleratesAMissingBackupRoot(t *testing.T) {
 // recipe whose defaults name a file the project has not created yet failed AFTER
 // activating the release.
 func TestVerifyToleratesASharedFileWithNoSharedCopyYet(t *testing.T) {
+	t.Parallel()
 	host := deploy.HostForTest(t.TempDir(), deploy.LocalRunner{})
 	ctx := context.Background()
 	release := verifiedRelease(t, host)
@@ -796,6 +820,7 @@ func TestVerifyToleratesASharedFileWithNoSharedCopyYet(t *testing.T) {
 // vendor/, generated/ and pub/static/ and reports success — the warning has to
 // arrive before anything runs.
 func TestInPlaceActivationWarnsWhenNothingIsConfiguredToSync(t *testing.T) {
+	t.Parallel()
 	host := deploy.HostForTest(t.TempDir(), deploy.LocalRunner{})
 	docroot := filepath.Join(host.DeployPath, "public_html")
 	if err := os.MkdirAll(docroot, 0o755); err != nil {
@@ -846,6 +871,7 @@ func TestInPlaceActivationWarnsWhenNothingIsConfiguredToSync(t *testing.T) {
 // not fail the activation — the shipped default lists paths that some projects
 // never build.
 func TestInPlaceActivationSkipsPathsTheReleaseDidNotBuild(t *testing.T) {
+	t.Parallel()
 	origin, revision := testutil.SeedGitRepo(t)
 	host := deploy.HostForTest(t.TempDir(), deploy.LocalRunner{})
 	ctx := context.Background()
@@ -885,6 +911,7 @@ func TestInPlaceActivationSkipsPathsTheReleaseDidNotBuild(t *testing.T) {
 // an entry that is shared is not synced at all, and a shared path *inside* a synced
 // entry is excluded from it.
 func TestInPlaceActivationNeverPublishesASharedLink(t *testing.T) {
+	t.Parallel()
 	origin, revision := testutil.SeedGitRepo(t)
 	host := deploy.HostForTest(t.TempDir(), deploy.LocalRunner{})
 	ctx := context.Background()
@@ -971,6 +998,7 @@ func TestInPlaceActivationNeverPublishesASharedLink(t *testing.T) {
 // *built*, and none of them shared (a shared path is a relative symlink, and
 // syncing it into a docroot at another depth points it elsewhere).
 func TestMagento2RecipeShipsTheInPlaceSyncPaths(t *testing.T) {
+	t.Parallel()
 	recipe := magento2.DeployRecipe()
 	raw, ok := recipe.Defaults["sync_paths"].([]string)
 	if !ok || len(raw) == 0 {
@@ -1019,6 +1047,7 @@ func defaultsStringList(recipe deploy.Recipe, key string) []string {
 // a shared path is a relative symlink in the release, and a shared path inside an
 // entry is excluded rather than deleted.
 func TestInPlacePreflightNamesTheSharedPathsInSyncPaths(t *testing.T) {
+	t.Parallel()
 	host := deploy.HostForTest(t.TempDir(), deploy.LocalRunner{})
 	docroot := filepath.Join(host.DeployPath, "public_html")
 	if err := os.MkdirAll(docroot, 0o755); err != nil {
@@ -1056,6 +1085,7 @@ func TestInPlacePreflightNamesTheSharedPathsInSyncPaths(t *testing.T) {
 // Magento's installer while the check passed. By default the first response is
 // the answer.
 func TestVerifyURLRefusesARedirect(t *testing.T) {
+	t.Parallel()
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if r.URL.Path == "/setup/" {
 			w.WriteHeader(http.StatusOK)
@@ -1080,6 +1110,7 @@ func TestVerifyURLRefusesARedirect(t *testing.T) {
 // within the host that serves the site, and a recipe's never-healthy landing path
 // still fails.
 func TestVerifyURLFollowsSameHostRedirectsWhenAllowed(t *testing.T) {
+	t.Parallel()
 	sameHost := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if r.URL.Path == "/home" {
 			w.WriteHeader(http.StatusOK)
@@ -1108,6 +1139,7 @@ func TestVerifyURLFollowsSameHostRedirectsWhenAllowed(t *testing.T) {
 }
 
 func TestVerifyURLRejectsARecipeDeclaredLandingPath(t *testing.T) {
+	t.Parallel()
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if r.URL.Path == "/setup/" {
 			w.WriteHeader(http.StatusOK)
@@ -1127,6 +1159,7 @@ func TestVerifyURLRejectsARecipeDeclaredLandingPath(t *testing.T) {
 // shared file linked into the release while missing from the docroot is a broken
 // site — and the check has to look where the site reads.
 func TestVerifySharedFileIsCheckedInTheDocrootInPlace(t *testing.T) {
+	t.Parallel()
 	root := t.TempDir()
 	host := deploy.HostForTest(root, deploy.LocalRunner{})
 
@@ -1170,6 +1203,7 @@ func TestVerifySharedFileIsCheckedInTheDocrootInPlace(t *testing.T) {
 // link inside it (`pub/media/media`) and exiting 0, so the deploy verified green
 // while the release read its own media tree.
 func TestVerifySharedDirectoryMustBeLinkedInTheRelease(t *testing.T) {
+	t.Parallel()
 	host := deploy.HostForTest(t.TempDir(), deploy.LocalRunner{})
 	release := verifiedRelease(t, host)
 
@@ -1201,6 +1235,7 @@ func TestVerifySharedDirectoryMustBeLinkedInTheRelease(t *testing.T) {
 // reads an empty path, so the check has to prove both halves — that the entry is a
 // link, and that it resolves. `test -L` alone passes a dangling link.
 func TestVerifyRejectsASharedDirectoryLinkedToNothing(t *testing.T) {
+	t.Parallel()
 	host := deploy.HostForTest(t.TempDir(), deploy.LocalRunner{})
 	release := verifiedRelease(t, host)
 
@@ -1236,6 +1271,7 @@ func TestVerifyRejectsASharedDirectoryLinkedToNothing(t *testing.T) {
 // rather than the served path: an in-place docroot that owns its own copy of a
 // shared directory keeps it, and that is a correct target, not a broken one.
 func TestVerifyAcceptsASharedDirectoryLinkedInTheRelease(t *testing.T) {
+	t.Parallel()
 	host := deploy.HostForTest(t.TempDir(), deploy.LocalRunner{})
 	release := inPlaceReleaseAtTheDocrootRevision(t, host)
 
@@ -1270,6 +1306,7 @@ func TestVerifyAcceptsASharedDirectoryLinkedInTheRelease(t *testing.T) {
 // A nested shared directory is read through its parent's link, so it is not a
 // link of its own in the release, and that is correct rather than broken.
 func TestVerifyAcceptsANestedSharedDirectoryReachedThroughItsParent(t *testing.T) {
+	t.Parallel()
 	host := deploy.HostForTest(t.TempDir(), deploy.LocalRunner{})
 	release := verifiedRelease(t, host)
 
@@ -1301,6 +1338,7 @@ func TestVerifyAcceptsANestedSharedDirectoryReachedThroughItsParent(t *testing.T
 // switched, and the verify stage keeps the lock, so the deploy stayed failed with
 // the release live.
 func TestVerifySymlinkAcceptsASymlinkedDeployPath(t *testing.T) {
+	t.Parallel()
 	real := t.TempDir()
 	link := filepath.Join(t.TempDir(), "link")
 	if err := os.Symlink(real, link); err != nil {
@@ -1354,6 +1392,7 @@ func inPlaceReleaseAtTheDocrootRevision(t *testing.T, host deploy.Host) *deploy.
 // static-content version file, which is the scenario the recipe's removed
 // artifact check used to cover as a tautology.
 func TestVerifyInPlaceCatchesADocrootThatDiffersFromTheRelease(t *testing.T) {
+	t.Parallel()
 	host := deploy.HostForTest(t.TempDir(), deploy.LocalRunner{})
 	release := inPlaceReleaseAtTheDocrootRevision(t, host)
 	settings := map[string]any{"sync_paths": []string{"generated", "pub/static"}}
@@ -1416,6 +1455,7 @@ func TestVerifyInPlaceCatchesADocrootThatDiffersFromTheRelease(t *testing.T) {
 // the lock held; it is reported instead, so an operator sees it without losing the
 // deploy.
 func TestVerifyInPlaceToleratesAFileTheApplicationCreated(t *testing.T) {
+	t.Parallel()
 	host := deploy.HostForTest(t.TempDir(), deploy.LocalRunner{})
 	release := inPlaceReleaseAtTheDocrootRevision(t, host)
 	settings := map[string]any{"sync_paths": []string{"generated"}}

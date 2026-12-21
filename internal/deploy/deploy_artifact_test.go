@@ -27,6 +27,7 @@ func writeArtifactTree(t *testing.T, root string) {
 }
 
 func TestArtifactManifestRoundTrips(t *testing.T) {
+	t.Parallel()
 	root := t.TempDir()
 	writeArtifactTree(t, root)
 
@@ -63,6 +64,7 @@ func TestArtifactManifestRoundTrips(t *testing.T) {
 }
 
 func TestArtifactManifestIsDeterministicAndSorted(t *testing.T) {
+	t.Parallel()
 	root := t.TempDir()
 	writeArtifactTree(t, root)
 
@@ -90,6 +92,7 @@ func TestArtifactManifestIsDeterministicAndSorted(t *testing.T) {
 }
 
 func TestArtifactManifestVerifyAcceptsAnUntouchedArtifact(t *testing.T) {
+	t.Parallel()
 	root := t.TempDir()
 	writeArtifactTree(t, root)
 	manifest, err := deploy.BuildManifest(root, "abc123", "")
@@ -102,6 +105,7 @@ func TestArtifactManifestVerifyAcceptsAnUntouchedArtifact(t *testing.T) {
 }
 
 func TestArtifactManifestVerifyCatchesCorruption(t *testing.T) {
+	t.Parallel()
 	cases := []struct {
 		name   string
 		damage func(t *testing.T, root string)
@@ -143,6 +147,7 @@ func TestArtifactManifestVerifyCatchesCorruption(t *testing.T) {
 }
 
 func TestArtifactManifestExcludesItself(t *testing.T) {
+	t.Parallel()
 	root := t.TempDir()
 	writeArtifactTree(t, root)
 	manifest, err := deploy.BuildManifest(root, "abc123", "")
@@ -168,6 +173,7 @@ func TestArtifactManifestExcludesItself(t *testing.T) {
 }
 
 func TestArtifactManifestWithoutComposerLock(t *testing.T) {
+	t.Parallel()
 	root := t.TempDir()
 	testutil.WriteFile(t, filepath.Join(root, "index.php"), "<?php echo 1;\n")
 	manifest, err := deploy.BuildManifest(root, "abc123", "")
@@ -183,12 +189,14 @@ func TestArtifactManifestWithoutComposerLock(t *testing.T) {
 }
 
 func TestReadManifestWithoutAnArtifactIsAnError(t *testing.T) {
+	t.Parallel()
 	if _, err := deploy.ReadManifest(t.TempDir()); err == nil {
 		t.Fatal("want an error when there is no manifest to read")
 	}
 }
 
 func TestArtifactUploadCommandCopiesLocallyAndRsyncsRemotely(t *testing.T) {
+	t.Parallel()
 	local := deploy.HostForTest(t.TempDir(), deploy.LocalRunner{})
 	localCommand := deploy.ArtifactUploadCommandForTest(local, "/tmp/artifact", "/srv/app/releases/1", false, nil)
 	if !strings.Contains(localCommand, "cp -a") {
@@ -216,6 +224,7 @@ func TestArtifactUploadCommandCopiesLocallyAndRsyncsRemotely(t *testing.T) {
 // artifact is copied over a release whose `app/etc/env.php` is a symlink to the
 // target's own configuration, and a regular file would replace it.
 func TestArtifactUploadKeepsTheTargetsSharedState(t *testing.T) {
+	t.Parallel()
 	remoteHost := deploy.Host{
 		Name:       "staging",
 		DeployPath: "/srv/app",
@@ -248,6 +257,7 @@ func TestArtifactUploadKeepsTheTargetsSharedState(t *testing.T) {
 // artifactFixture builds a real artifact on disk so CoreArtifact can be driven
 // against a local host.
 func TestCoreArtifactUploadsAndRecordsTheManifest(t *testing.T) {
+	t.Parallel()
 	artifactDir, releaseDir := testutil.ArtifactFixture(t, "abc123")
 	host := deploy.HostForTest(filepath.Dir(filepath.Dir(releaseDir)), deploy.LocalRunner{})
 
@@ -288,6 +298,7 @@ func TestCoreArtifactUploadsAndRecordsTheManifest(t *testing.T) {
 }
 
 func TestCoreArtifactIsANoOpInServerMode(t *testing.T) {
+	t.Parallel()
 	artifactDir, releaseDir := testutil.ArtifactFixture(t, "abc123")
 	host := deploy.HostForTest(filepath.Dir(filepath.Dir(releaseDir)), deploy.LocalRunner{})
 
@@ -305,6 +316,7 @@ func TestCoreArtifactIsANoOpInServerMode(t *testing.T) {
 }
 
 func TestCoreArtifactRefusesARevisionMismatch(t *testing.T) {
+	t.Parallel()
 	artifactDir, releaseDir := testutil.ArtifactFixture(t, "abc123")
 	host := deploy.HostForTest(filepath.Dir(filepath.Dir(releaseDir)), deploy.LocalRunner{})
 
@@ -328,6 +340,7 @@ func TestCoreArtifactRefusesARevisionMismatch(t *testing.T) {
 }
 
 func TestCoreArtifactRefusesAnEmptyArtifact(t *testing.T) {
+	t.Parallel()
 	root := t.TempDir()
 	artifactDir := filepath.Join(root, "artifact")
 	if err := os.MkdirAll(artifactDir, 0o755); err != nil {
@@ -365,6 +378,7 @@ func TestCoreArtifactRefusesAnEmptyArtifact(t *testing.T) {
 // check them before the release is populated rather than after a visitor finds
 // out. The check itself already existed and was unit-tested; nothing called it.
 func TestCoreArtifactRefusesAnArtifactThatNoLongerMatchesItsManifest(t *testing.T) {
+	t.Parallel()
 	artifactDir, releaseDir := testutil.ArtifactFixture(t, "abc123")
 	testutil.WriteFile(t, filepath.Join(artifactDir, "vendor", "autoload.php"), "<?php // tampered\n")
 
@@ -395,6 +409,7 @@ func TestCoreArtifactRefusesAnArtifactThatNoLongerMatchesItsManifest(t *testing.
 // and then fails with "The default website isn't defined" on a build machine,
 // because the store it asks about lives in the database.
 func TestArtifactModeRunsTheApplicationTasksOnTheTargetAfterTheUpload(t *testing.T) {
+	t.Parallel()
 	recipe := deploy.DefaultRecipe()
 	task := recipe.Task(deploy.TaskAssets)
 	task.Command = "php bin/console assets:install"
@@ -431,6 +446,7 @@ func TestArtifactModeRunsTheApplicationTasksOnTheTargetAfterTheUpload(t *testing
 // no database there. The probe and the gated block travel to the target, which
 // runs the probe after receiving the artifact.
 func TestConditionalMigrateArtifactKeepsProbeAndGatedBlockOnTarget(t *testing.T) {
+	t.Parallel()
 	recipe := deploy.DefaultRecipe()
 	recipe.ID = "sample-project"
 	recipe.MigrationProbe = &deploy.MigrationProbe{
@@ -515,6 +531,7 @@ func rsyncSplitE(value string) []string {
 }
 
 func TestRsyncSSHCommandKeepsSpacedArgumentsIntact(t *testing.T) {
+	t.Parallel()
 	args := []string{
 		"ssh", "-o", "LogLevel=ERROR",
 		"-o", "ControlPath=/Users/Jane Doe/.govard/ssh/%C",
@@ -536,6 +553,7 @@ func TestRsyncSSHCommandKeepsSpacedArgumentsIntact(t *testing.T) {
 }
 
 func TestArtifactUploadCommandQuotesSpacedSSHKeyPath(t *testing.T) {
+	t.Parallel()
 	host := deploy.Host{
 		Name:       "staging",
 		DeployPath: "/srv/app",
@@ -552,6 +570,7 @@ func TestArtifactUploadCommandQuotesSpacedSSHKeyPath(t *testing.T) {
 }
 
 func TestBuildRsyncCommandQuotesSpacedSSHKeyPath(t *testing.T) {
+	t.Parallel()
 	cfg := engine.RemoteConfig{
 		Host: "staging.example.com",
 		User: "deploy",
@@ -580,6 +599,7 @@ func TestBuildRsyncCommandQuotesSpacedSSHKeyPath(t *testing.T) {
 // the real binary: `-e` points at a script that prints each argv entry on its own
 // line, and rsync is asked to copy nothing.
 func TestRsyncSSHCommandRoundTripsThroughRealRsync(t *testing.T) {
+	t.Parallel()
 	rsyncPath, err := exec.LookPath("rsync")
 	if err != nil {
 		t.Skip("rsync is not installed")

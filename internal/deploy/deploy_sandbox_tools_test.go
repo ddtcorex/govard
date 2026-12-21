@@ -10,6 +10,7 @@ import (
 // The tool name arrives from project configuration and is rendered into a
 // Dockerfile, so it is checked against a closed table rather than trusted.
 func TestSandboxToolsAreAClosedList(t *testing.T) {
+	t.Parallel()
 	if err := deploy.ValidateSandboxTools([]string{"wp-cli"}); err != nil {
 		t.Fatalf("wp-cli must be a known tool: %v", err)
 	}
@@ -21,6 +22,7 @@ func TestSandboxToolsAreAClosedList(t *testing.T) {
 // A spec that asks for no tools must render no tool block. This is the property
 // that keeps every existing project's image unchanged.
 func TestSandboxWithoutToolsRendersNoToolBlock(t *testing.T) {
+	t.Parallel()
 	for _, profile := range []string{deploy.SandboxProfilePHP, deploy.SandboxProfileFull} {
 		dockerfile, err := deploy.SandboxDockerfile(deploy.SandboxSpec{Profile: profile, PHP: "8.4"})
 		if err != nil {
@@ -33,6 +35,7 @@ func TestSandboxWithoutToolsRendersNoToolBlock(t *testing.T) {
 }
 
 func TestSandboxInstallsARequestedTool(t *testing.T) {
+	t.Parallel()
 	dockerfile, err := deploy.SandboxDockerfile(deploy.SandboxSpec{
 		Profile:      deploy.SandboxProfileFull,
 		PHP:          "8.4",
@@ -58,6 +61,7 @@ func TestSandboxInstallsARequestedTool(t *testing.T) {
 
 // The basic profile has no PHP and no toolchain, and it promises neither.
 func TestSandboxBasicProfileInstallsNoTools(t *testing.T) {
+	t.Parallel()
 	dockerfile, err := deploy.SandboxDockerfile(deploy.SandboxSpec{
 		Profile:      deploy.SandboxProfileBasic,
 		Requirements: deploy.SandboxRequirements{Tools: []string{"wp-cli"}},
@@ -73,6 +77,7 @@ func TestSandboxBasicProfileInstallsNoTools(t *testing.T) {
 // An image that cannot be built is a far worse diagnosis than a refusal that
 // names the tools the engine knows.
 func TestSandboxRefusesAnUnknownTool(t *testing.T) {
+	t.Parallel()
 	if _, err := deploy.SandboxDockerfile(deploy.SandboxSpec{
 		Profile:      deploy.SandboxProfileFull,
 		PHP:          "8.4",

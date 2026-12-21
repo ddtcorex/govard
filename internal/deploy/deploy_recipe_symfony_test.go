@@ -22,6 +22,7 @@ var symfonyFilledTasks = []string{
 }
 
 func TestSymfonyRecipeOnlyDeclaresNeutralTaskIDs(t *testing.T) {
+	t.Parallel()
 	recipe := symfony.DeployRecipe()
 	if recipe.ID != "symfony" {
 		t.Fatalf("recipe ID = %q, want symfony", recipe.ID)
@@ -51,6 +52,7 @@ func TestSymfonyRecipeOnlyDeclaresNeutralTaskIDs(t *testing.T) {
 // application lives: a cache warmed for the build machine is worthless, and the
 // asset links resolve against the vendor tree that is actually present.
 func TestSymfonyComposerInstallDoesNotRunTheApplicationScripts(t *testing.T) {
+	t.Parallel()
 	command := symfony.DeployRecipe().Task("build:vendors").Command
 	if !strings.Contains(command, "--no-scripts") {
 		t.Fatalf("build:vendors must pass --no-scripts: auto-scripts runs cache:clear and assets:install on the builder:\n%s", command)
@@ -66,6 +68,7 @@ func TestSymfonyComposerInstallDoesNotRunTheApplicationScripts(t *testing.T) {
 // deploy needs: measured on the real project, the link is written as
 // `blog -> ../../vendor/acme/blog-bundle/src/Resources/public/`.
 func TestSymfonyAssetInstallRunsOnTheTargetWithRelativeLinks(t *testing.T) {
+	t.Parallel()
 	task := symfony.DeployRecipe().Task("build:assets")
 	if !task.NeedsApplication {
 		t.Fatal("assets:install must be marked NeedsApplication")
@@ -80,6 +83,7 @@ func TestSymfonyAssetInstallRunsOnTheTargetWithRelativeLinks(t *testing.T) {
 // An empty migrations directory is a healthy project — the real one has one —
 // and without the flag Doctrine exits non-zero on it.
 func TestSymfonyMigrationsAllowAnEmptyDirectory(t *testing.T) {
+	t.Parallel()
 	command := symfony.DeployRecipe().Task("db:migrate").Command
 	for _, want := range []string{"doctrine:migrations:migrate", "--allow-no-migration", "--no-interaction", "{{php_bin}}"} {
 		if !strings.Contains(command, want) {
@@ -92,6 +96,7 @@ func TestSymfonyMigrationsAllowAnEmptyDirectory(t *testing.T) {
 // project's committed `.env` says `APP_ENV=dev`, which is a development default
 // rather than an instruction to production.
 func TestSymfonyCachesUseTheConfiguredEnvironment(t *testing.T) {
+	t.Parallel()
 	recipe := symfony.DeployRecipe()
 	command := recipe.Task("app:cache:flush").Command
 	for _, want := range []string{"cache:clear", "cache:warmup", "{{settings.symfony_env}}"} {
@@ -117,6 +122,7 @@ func TestSymfonyCachesUseTheConfiguredEnvironment(t *testing.T) {
 // project actually has: DoctrineBundle renamed `doctrine:query:sql` to
 // `dbal:run-sql`, so the recipe asks which one is there rather than guessing.
 func TestSymfonyVerifyCheckProvesTheDatabaseConnection(t *testing.T) {
+	t.Parallel()
 	checks := symfony.DeployRecipe().Checks
 	if len(checks) != 1 {
 		t.Fatalf("want exactly one framework check, got %d", len(checks))
@@ -149,6 +155,7 @@ func TestSymfonyVerifyCheckProvesTheDatabaseConnection(t *testing.T) {
 // Symfony has no core maintenance mechanism. An empty task is skipped by the
 // engine; a fabricated one would be worse, because it would look like a window.
 func TestSymfonyDeclaresNoMaintenanceMode(t *testing.T) {
+	t.Parallel()
 	recipe := symfony.DeployRecipe()
 	for _, id := range []string{"maintenance:enable", "maintenance:disable"} {
 		if !recipe.Task(id).IsEmpty() {
@@ -158,6 +165,7 @@ func TestSymfonyDeclaresNoMaintenanceMode(t *testing.T) {
 }
 
 func TestSymfonyRecipeCommandsAllExpand(t *testing.T) {
+	t.Parallel()
 	recipe := symfony.DeployRecipe()
 	options := deploy.WithRecipeDefaultsForTest(recipe, deploy.Options{Revision: "abcdef123456", Settings: map[string]any{}})
 	host := deploy.HostForTest(t.TempDir(), deploy.LocalRunner{})
@@ -179,6 +187,7 @@ func TestSymfonyRecipeCommandsAllExpand(t *testing.T) {
 }
 
 func TestSymfonyRecipeDeclaresEachSettingOnce(t *testing.T) {
+	t.Parallel()
 	seen := map[string]bool{}
 	for _, setting := range symfony.DeployRecipe().Settings {
 		if seen[setting.Key] {
@@ -195,6 +204,7 @@ func TestSymfonyRecipeDeclaresEachSettingOnce(t *testing.T) {
 // release and for one environment. `var/log` is, because a release is thrown
 // away and its logs are not.
 func TestSymfonySharesLogsAndBuiltPathsOnly(t *testing.T) {
+	t.Parallel()
 	recipe := symfony.DeployRecipe()
 	shared, _ := recipe.Defaults["shared_dirs"].([]string)
 	for _, dir := range shared {
@@ -215,6 +225,7 @@ func TestSymfonySharesLogsAndBuiltPathsOnly(t *testing.T) {
 }
 
 func TestSymfonySandboxRequirementsCoverTheFramework(t *testing.T) {
+	t.Parallel()
 	sandbox := symfony.DeployRecipe().Sandbox
 	extensions := strings.Join(sandbox.Extensions, " ")
 	for _, want := range []string{"intl", "mbstring", "xml", "zip"} {
@@ -236,6 +247,7 @@ func TestSymfonySandboxRequirementsCoverTheFramework(t *testing.T) {
 // `doctrine:migrations:migrate`. The pause has to run where the application is
 // served.
 func TestSymfonyWorkerPauseActsOnTheServedApplication(t *testing.T) {
+	t.Parallel()
 	calls := symfonyWorkerCalls(t, map[string]any{"worker_control": true})
 	if len(calls) == 0 {
 		t.Fatal("app:workers:pause recorded no call")
@@ -259,6 +271,7 @@ func TestSymfonyWorkerPauseActsOnTheServedApplication(t *testing.T) {
 // the autoloader is missing, and a guard that asked for the `vendor/` directory
 // would run it and leave the marker behind.
 func TestSymfonyWorkerPauseToleratesAnUnrunnableDocroot(t *testing.T) {
+	t.Parallel()
 	recipe := symfony.DeployRecipe()
 	host := deploy.HostForTest(t.TempDir(), deploy.LocalRunner{})
 	marker := filepath.Join(t.TempDir(), "ran")

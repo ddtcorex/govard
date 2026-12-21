@@ -34,6 +34,7 @@ func writableContext(t *testing.T, settings map[string]any) (*deploy.StepContext
 }
 
 func TestWritableAppliesChmodByDefault(t *testing.T) {
+	t.Parallel()
 	sc, target := writableContext(t, map[string]any{"writable_dirs": []string{"var"}})
 
 	if err := deploy.CoreWritable(context.Background(), sc); err != nil {
@@ -49,6 +50,7 @@ func TestWritableAppliesChmodByDefault(t *testing.T) {
 }
 
 func TestWritableSkipDoesNothing(t *testing.T) {
+	t.Parallel()
 	sc, _ := writableContext(t, map[string]any{
 		"writable_dirs": []string{"var"},
 		"writable_mode": "skip",
@@ -64,6 +66,7 @@ func TestWritableSkipDoesNothing(t *testing.T) {
 }
 
 func TestWritableChownNeedsAConfiguredOwner(t *testing.T) {
+	t.Parallel()
 	sc, _ := writableContext(t, map[string]any{
 		"writable_dirs": []string{"var"},
 		"writable_mode": "chmod+chown",
@@ -76,6 +79,7 @@ func TestWritableChownNeedsAConfiguredOwner(t *testing.T) {
 }
 
 func TestWritableRejectsAnUnknownMode(t *testing.T) {
+	t.Parallel()
 	sc, _ := writableContext(t, map[string]any{
 		"writable_dirs": []string{"var"},
 		"writable_mode": "teleport",
@@ -92,6 +96,7 @@ func TestWritableRejectsAnUnknownMode(t *testing.T) {
 // Executed with the real `setfacl`/`getfacl`: the property is the ACL on the tree,
 // not the text of the command that sets it.
 func TestWritableAppliesACLWhenConfigured(t *testing.T) {
+	t.Parallel()
 	if _, err := exec.LookPath("setfacl"); err != nil {
 		t.Skip("setfacl is not installed")
 	}
@@ -124,6 +129,7 @@ func TestWritableAppliesACLWhenConfigured(t *testing.T) {
 // An ACL without a subject is meaningless, so the mode needs `owner` exactly like
 // the chown modes do.
 func TestWritableACLNeedsAConfiguredOwner(t *testing.T) {
+	t.Parallel()
 	sc, _ := writableContext(t, map[string]any{
 		"writable_dirs": []string{"var"},
 		"writable_mode": "acl",
@@ -137,6 +143,7 @@ func TestWritableACLNeedsAConfiguredOwner(t *testing.T) {
 
 // A target without setfacl must be refused before the release is built, not at the
 // writable step after it exists.
+// serial: uses t.Setenv; uses testutil.HermeticPHP (t.Setenv)
 func TestCoreCheckProbesForSetfaclWhenTheModeIsACL(t *testing.T) {
 	testutil.HermeticPHP(t)
 	host := deploy.HostForTest(t.TempDir(), deploy.LocalRunner{})
@@ -178,6 +185,7 @@ func assertFaclHasEntry(t *testing.T, path, want string) {
 // are validated (exit 4), before a plan exists, rather than by the step that would
 // hit it after the release directory was built.
 func TestUnknownWritableModeIsAConfigurationError(t *testing.T) {
+	t.Parallel()
 	recipe := deploy.DefaultRecipe()
 	err := deploy.ValidateSettings(recipe, map[string]any{"writable_mode": "teleport"})
 	if !errors.Is(err, deploy.ErrInvalidConfiguration) {

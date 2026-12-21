@@ -23,6 +23,7 @@ func volumeFor(request deploy.SandboxRequest) string {
 }
 
 func TestSandboxDBVolumeNameFollowsTheContainerIdentity(t *testing.T) {
+	t.Parallel()
 	a := deploy.SandboxDBVolumeName(deploy.SandboxContainerName("shop", "/work/a"))
 	b := deploy.SandboxDBVolumeName(deploy.SandboxContainerName("shop", "/work/b"))
 	if a == b {
@@ -38,6 +39,7 @@ func TestSandboxDBVolumeNameFollowsTheContainerIdentity(t *testing.T) {
 }
 
 func TestFullProfileMountsTheDBVolumeAndCreatesItLabelled(t *testing.T) {
+	t.Parallel()
 	origin, _ := testutil.SeedGitRepo(t)
 	request := seedSandboxUpRequest(t, t.TempDir(), origin)
 	request.DBEngine, request.DBVersion = "mariadb", "10.6"
@@ -66,6 +68,7 @@ func TestFullProfileMountsTheDBVolumeAndCreatesItLabelled(t *testing.T) {
 }
 
 func TestProfilesWithoutADatabaseMountNoVolume(t *testing.T) {
+	t.Parallel()
 	for _, profile := range []string{deploy.SandboxProfileBasic, deploy.SandboxProfilePHP} {
 		origin, _ := testutil.SeedGitRepo(t)
 		request := seedSandboxUpRequest(t, t.TempDir(), origin)
@@ -81,6 +84,7 @@ func TestProfilesWithoutADatabaseMountNoVolume(t *testing.T) {
 }
 
 func TestDownKeepsTheVolumeAndPurgeRemovesIt(t *testing.T) {
+	t.Parallel()
 	root := t.TempDir()
 	request := deploy.SandboxRequest{ProjectRoot: root, ProjectName: "volume-shop"}
 
@@ -108,6 +112,7 @@ func TestDownKeepsTheVolumeAndPurgeRemovesIt(t *testing.T) {
 }
 
 func TestChangedSeriesOnAnExistingVolumeIsRefused(t *testing.T) {
+	t.Parallel()
 	origin, _ := testutil.SeedGitRepo(t)
 	request := seedSandboxUpRequest(t, t.TempDir(), origin)
 	request.DBEngine, request.DBVersion = "mariadb", "10.11"
@@ -132,6 +137,7 @@ func TestChangedSeriesOnAnExistingVolumeIsRefused(t *testing.T) {
 }
 
 func TestSameSeriesOnAnExistingVolumeIsReused(t *testing.T) {
+	t.Parallel()
 	origin, _ := testutil.SeedGitRepo(t)
 	request := seedSandboxUpRequest(t, t.TempDir(), origin)
 	request.DBEngine, request.DBVersion = "mariadb", "10.6"
@@ -146,6 +152,7 @@ func TestSameSeriesOnAnExistingVolumeIsReused(t *testing.T) {
 }
 
 func TestCheckSandboxDBVolumeSeries(t *testing.T) {
+	t.Parallel()
 	for _, tc := range []struct {
 		volume, requested string
 		wantErr           bool
@@ -187,6 +194,7 @@ func seededMediaRequest(t *testing.T) deploy.SandboxRequest {
 }
 
 func TestNewContainerOnAPopulatedVolumeSkipsTheDatabaseSeedButSeedsFiles(t *testing.T) {
+	t.Parallel()
 	request := seededMediaRequest(t)
 	var out bytes.Buffer
 	request.Out = &out
@@ -208,6 +216,7 @@ func TestNewContainerOnAPopulatedVolumeSkipsTheDatabaseSeedButSeedsFiles(t *test
 }
 
 func TestEmptyVolumeSeedsTheDatabase(t *testing.T) {
+	t.Parallel()
 	request := seededMediaRequest(t)
 	fake := freshSandboxFake()
 	fake.Answers["information_schema.tables"] = "0\n"
@@ -220,6 +229,7 @@ func TestEmptyVolumeSeedsTheDatabase(t *testing.T) {
 }
 
 func TestDatabaseProbeAsksAboutTheApplicationSchemaOnly(t *testing.T) {
+	t.Parallel()
 	request := seededMediaRequest(t)
 	fake := freshSandboxFake()
 	// Other schemas hold tables, the application database holds none: the probe
@@ -237,6 +247,7 @@ func TestDatabaseProbeAsksAboutTheApplicationSchemaOnly(t *testing.T) {
 }
 
 func TestReseedForcesBothSeedsOnAReusedContainer(t *testing.T) {
+	t.Parallel()
 	request := seededMediaRequest(t)
 	request.Reseed = true
 	fake := reusedFullSandbox()
@@ -250,6 +261,7 @@ func TestReseedForcesBothSeedsOnAReusedContainer(t *testing.T) {
 }
 
 func TestReusedContainerWithoutReseedSeedsNothing(t *testing.T) {
+	t.Parallel()
 	request := seededMediaRequest(t)
 	fake := reusedFullSandbox()
 	if _, err := deploy.SandboxUp(context.Background(), deploy.NewDockerCLIForTest(fake.Run), deploy.LocalRunner{}, request); err != nil {
@@ -261,6 +273,7 @@ func TestReusedContainerWithoutReseedSeedsNothing(t *testing.T) {
 }
 
 func TestReseedNeedsASeedToRun(t *testing.T) {
+	t.Parallel()
 	origin, _ := testutil.SeedGitRepo(t)
 	request := seedSandboxUpRequest(t, t.TempDir(), origin)
 	request.Reseed, request.NoSeed = true, true
@@ -280,6 +293,7 @@ func TestReseedNeedsASeedToRun(t *testing.T) {
 // tree, so the ownership hand-over must create it first instead of failing on a
 // directory that does not exist.
 func TestSeedCreatesTheDeployTreeBeforeHandingItOver(t *testing.T) {
+	t.Parallel()
 	origin, _ := testutil.SeedGitRepo(t)
 	request := seedSandboxUpRequest(t, t.TempDir(), origin)
 	fake := freshSandboxFake()
@@ -304,6 +318,7 @@ func TestSeedCreatesTheDeployTreeBeforeHandingItOver(t *testing.T) {
 // A seed that died midway must not be forgiven by the next plain `up`: the
 // container exists then, and a reused container normally seeds nothing.
 func TestHalfFailedSeedIsRetriedByThePlainUpThatFollows(t *testing.T) {
+	t.Parallel()
 	request := seededMediaRequest(t)
 
 	failing := freshSandboxFake()

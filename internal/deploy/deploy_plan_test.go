@@ -19,6 +19,7 @@ import (
 )
 
 func TestBuildPlanKeepsRecipeOrderWithoutHooks(t *testing.T) {
+	t.Parallel()
 	plan, err := deploy.BuildPlanForTest(deploy.DefaultRecipe(), nil)
 	if err != nil {
 		t.Fatalf("build plan: %v", err)
@@ -44,6 +45,7 @@ func TestBuildPlanKeepsRecipeOrderWithoutHooks(t *testing.T) {
 }
 
 func TestPlanHookInsertionOrderAndTieBreak(t *testing.T) {
+	t.Parallel()
 	recipe := deploy.DefaultRecipe()
 	hooks := []deploy.Hook{
 		{Name: "first", On: "publish:activate", Position: deploy.PositionAfter, Order: 1, Run: "echo first"},
@@ -99,6 +101,7 @@ func TestPlanHookInsertionOrderAndTieBreak(t *testing.T) {
 }
 
 func TestPlanRejectsBadHooks(t *testing.T) {
+	t.Parallel()
 	cases := []struct {
 		name  string
 		hooks []deploy.Hook
@@ -133,6 +136,7 @@ var buildStageSteps = []string{
 }
 
 func TestPlanForBuildModeSwitchesTheBuildBranch(t *testing.T) {
+	t.Parallel()
 	recipe := deploy.DefaultRecipe()
 	// The neutral recipe leaves the framework steps empty, so give them a
 	// command: the mode must flip an implemented step, not an empty one.
@@ -233,6 +237,7 @@ func stepForTest(t *testing.T, plan deploy.Plan, id string) deploy.Step {
 }
 
 func TestPlanForBuildModeLeavesHooksAlone(t *testing.T) {
+	t.Parallel()
 	hooks := []deploy.Hook{
 		{Name: "before-build", On: "build:vendors", Position: deploy.PositionBefore, Run: "true"},
 		{Name: "after-build", On: "stage:build", Run: "true"},
@@ -258,6 +263,7 @@ func TestPlanForBuildModeLeavesHooksAlone(t *testing.T) {
 // say so. "The CLI ran" is not "the site serves", and SSH-only verification
 // cannot tell the difference.
 func TestMissingVerifyWarningNamesTheSetting(t *testing.T) {
+	t.Parallel()
 	migrating := deploy.DefaultRecipe()
 	deploy.OverrideTaskForTest(&migrating, deploy.TaskDBMigrate, deploy.Task{
 		ID: deploy.TaskDBMigrate, Stage: deploy.StagePublish, Command: "bin/migrate",
@@ -306,6 +312,7 @@ func TestMissingVerifyWarningNamesTheSetting(t *testing.T) {
 // maintenance tasks in the neutral pipeline because a *migration* does need one,
 // so the window follows what the plan actually does.
 func TestPlanForPublishStrategySkipsTheMaintenanceWindowOnASymlinkActivation(t *testing.T) {
+	t.Parallel()
 	recipe := deploy.DefaultRecipe()
 	for _, id := range []string{deploy.TaskMaintenanceEnable, deploy.TaskMaintenanceDisable} {
 		stage, _ := deploy.StageForTask(id)
@@ -336,6 +343,7 @@ func TestPlanForPublishStrategySkipsTheMaintenanceWindowOnASymlinkActivation(t *
 }
 
 func TestPlanForPublishStrategyKeepsTheWindowWhenTheDeployMigrates(t *testing.T) {
+	t.Parallel()
 	recipe := deploy.DefaultRecipe()
 	for _, id := range []string{deploy.TaskMaintenanceEnable, deploy.TaskMaintenanceDisable, deploy.TaskDBMigrate} {
 		stage, _ := deploy.StageForTask(id)
@@ -364,6 +372,7 @@ func TestPlanForPublishStrategyKeepsTheWindowWhenTheDeployMigrates(t *testing.T)
 // In place there is one directory throughout: the docroot is rewritten while it
 // is being served, so the window must stay open across the activation.
 func TestPlanClosesTheMaintenanceWindowBeforeASymlinkSwap(t *testing.T) {
+	t.Parallel()
 	recipe := deploy.DefaultRecipe()
 	for _, id := range []string{
 		deploy.TaskMaintenanceEnable, deploy.TaskMaintenanceDisable,
@@ -399,6 +408,7 @@ func TestPlanClosesTheMaintenanceWindowBeforeASymlinkSwap(t *testing.T) {
 // The skip has to reach the executor, not just the plan: the maintenance command
 // would otherwise run on a target that needs no window.
 func TestExecutorDoesNotRunASkippedMaintenanceStep(t *testing.T) {
+	t.Parallel()
 	marker := filepath.Join(t.TempDir(), "maintenance-ran")
 	recipe := deploy.RecipeForTest("test", []deploy.Task{
 		{ID: deploy.TaskMaintenanceEnable, Stage: deploy.StagePublish, Command: "touch " + marker},
@@ -429,6 +439,7 @@ func TestExecutorDoesNotRunASkippedMaintenanceStep(t *testing.T) {
 // real remote keeps its bare name; the synthetic sandbox prints with the
 // "(implicit)" suffix so an operator reviewing the tree knows it was resolved
 // from live Docker state, not from .govard.yml.
+// serial: uses deploy.StubResolveSyntheticSandboxRemoteForTest; uses os.Chdir
 func TestDeployPlanLabelsTheSandboxAsImplicit(t *testing.T) {
 	root := t.TempDir()
 	testutil.WriteFile(t, filepath.Join(root, ".govard.yml"), `
@@ -489,6 +500,7 @@ domain: sample.test
 
 // A gated step cannot be shown as "will run": the plan phase runs no commands,
 // so the probe has no answer yet. The tree must say so and name the probe.
+// serial: uses testutil.ConditionalMigratePlanProject (os.Chdir)
 func TestConditionalMigratePlanRendersConditional(t *testing.T) {
 	testutil.ConditionalMigratePlanProject(t, func() {
 		flags := cmd.DeployPlanCommand().Flags()
@@ -524,6 +536,7 @@ func TestConditionalMigratePlanRendersConditional(t *testing.T) {
 // its own lock, so the tail must not carry deploy:unlock (it would remove that
 // lock) and pruning releases is not part of returning to one.
 func TestPlanExcludingDropsTheNamedSteps(t *testing.T) {
+	t.Parallel()
 	plan, err := deploy.BuildPlanForTest(deploy.RecipeForTest("test", []deploy.Task{
 		{ID: deploy.TaskActivate, Stage: deploy.StagePublish, Command: "true"},
 		{ID: deploy.TaskAppCacheFlush, Stage: deploy.StagePublish, Command: "true"},

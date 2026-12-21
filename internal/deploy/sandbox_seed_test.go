@@ -20,6 +20,7 @@ import (
 )
 
 func TestResolveSeedSpecRefusesStoppedOrigin(t *testing.T) {
+	t.Parallel()
 	_, err := deploy.ResolveSeedSpec(deploy.SeedSource{OriginRunning: false})
 	if err == nil {
 		t.Fatal("seeding from a stopped origin must fail loudly, not build an empty sandbox")
@@ -27,6 +28,7 @@ func TestResolveSeedSpecRefusesStoppedOrigin(t *testing.T) {
 }
 
 func TestStripDefinerRemovesForeignDefiners(t *testing.T) {
+	t.Parallel()
 	in := "/*!50013 DEFINER=`shop_develop_dbuser`@`%` SQL SECURITY DEFINER */\nCREATE VIEW `inventory_stock_1` AS SELECT 1"
 	got := deploy.StripDefiner(in)
 	if strings.Contains(got, "DEFINER") {
@@ -38,6 +40,7 @@ func TestStripDefinerRemovesForeignDefiners(t *testing.T) {
 }
 
 func TestDumpArgsAreSingleTransactionWithoutLocks(t *testing.T) {
+	t.Parallel()
 	spec, err := deploy.ResolveSeedSpec(deploy.SeedSource{
 		OriginRunning: true,
 		DB:            deploy.SeedDB{Container: "shop-php-1", User: "magento", Password: "magento", Name: "magento"},
@@ -63,6 +66,7 @@ func TestDumpArgsAreSingleTransactionWithoutLocks(t *testing.T) {
 }
 
 func TestResolveDumpBinaryPrefersMariaDBDump(t *testing.T) {
+	t.Parallel()
 	fake := testutil.NewFakeSandboxRuntime()
 	fake.Answers["command -v"] = "/usr/bin/mariadb-dump\n"
 	runtime := deploy.NewDockerCLIForTest(fake.Run)
@@ -76,6 +80,7 @@ func TestResolveDumpBinaryPrefersMariaDBDump(t *testing.T) {
 }
 
 func TestResolveDumpBinaryFallsBackToMysqldump(t *testing.T) {
+	t.Parallel()
 	fake := testutil.NewFakeSandboxRuntime()
 	fake.Answers["command -v"] = "/usr/bin/mysqldump\n"
 	runtime := deploy.NewDockerCLIForTest(fake.Run)
@@ -126,6 +131,7 @@ func freshSandboxFake() *testutil.FakeSandboxRuntime {
 }
 
 func TestSandboxUpWritesDerivedFromState(t *testing.T) {
+	t.Parallel()
 	origin, _ := testutil.SeedGitRepo(t)
 	root := t.TempDir()
 	fake := freshSandboxFake()
@@ -147,6 +153,7 @@ func TestSandboxUpWritesDerivedFromState(t *testing.T) {
 }
 
 func TestSandboxUpNoSeedSkipsSnapshot(t *testing.T) {
+	t.Parallel()
 	origin, _ := testutil.SeedGitRepo(t)
 	root := t.TempDir()
 	fake := freshSandboxFake()
@@ -172,6 +179,7 @@ func TestSandboxUpNoSeedSkipsSnapshot(t *testing.T) {
 // origin container into the sandbox container; the only dump bytes resident are
 // one line at a time.
 func TestSandboxSeedStreamsTheDumpWithoutBufferingIt(t *testing.T) {
+	t.Parallel()
 	// TotalAlloc counts every byte the program ever allocated, and the race
 	// detector adds shadow memory for every access it instruments. That turns a
 	// 2 MiB stream into ~146 MiB of accounting — not a shifted version of the
@@ -217,6 +225,7 @@ func TestSandboxSeedStreamsTheDumpWithoutBufferingIt(t *testing.T) {
 }
 
 func TestSandboxUpCopiesMediaThroughTar(t *testing.T) {
+	t.Parallel()
 	origin, _ := testutil.SeedGitRepo(t)
 	root := t.TempDir()
 	fake := freshSandboxFake()
@@ -260,6 +269,7 @@ func TestSandboxUpCopiesMediaThroughTar(t *testing.T) {
 // hand over. It is passed by name (`-e MYSQL_PWD`), with the value in the
 // runtime process's own environment.
 func TestSandboxSeedNeverPutsThePasswordInArgv(t *testing.T) {
+	t.Parallel()
 	origin, _ := testutil.SeedGitRepo(t)
 	root := t.TempDir()
 	fake := freshSandboxFake()
@@ -310,6 +320,7 @@ func TestSandboxSeedNeverPutsThePasswordInArgv(t *testing.T) {
 // reported with the side they came from, and "partial" still says the database is
 // not usable.
 func TestSandboxSeedReportsBothSidesWhenThePipesBreak(t *testing.T) {
+	t.Parallel()
 	origin, _ := testutil.SeedGitRepo(t)
 	root := t.TempDir()
 	fake := freshSandboxFake()
@@ -335,6 +346,7 @@ func TestSandboxSeedReportsBothSidesWhenThePipesBreak(t *testing.T) {
 // appeared. The limit is injectable so the refusal is exercised through the path
 // that runs, not only through the stripper helper.
 func TestSandboxSeedReportsAnOverlongLineThroughTheRealPath(t *testing.T) {
+	t.Parallel()
 	fake := freshSandboxFake()
 	fake.Bodies["mariadb-dump -u magento"] = []byte(strings.Repeat("x", 4096) + "\nINSERT INTO `x` VALUES (1);\n")
 	containers := deploy.NewDockerCLIForTest(fake.Run)
@@ -356,6 +368,7 @@ func TestSandboxSeedReportsAnOverlongLineThroughTheRealPath(t *testing.T) {
 // import may still exit 0 after reading a truncated stream, so the seed has to
 // report the dump's own failure and say the database is partial.
 func TestSandboxSeedFailsLoudlyOnAPartialDump(t *testing.T) {
+	t.Parallel()
 	origin, _ := testutil.SeedGitRepo(t)
 	root := t.TempDir()
 	fake := freshSandboxFake()
@@ -378,6 +391,7 @@ func TestSandboxSeedFailsLoudlyOnAPartialDump(t *testing.T) {
 // The refusal is the point: an error that quotes an environment value would put
 // the secret in a log, which is the other half of keeping it out of argv.
 func TestSandboxExecErrorOmitsEnvironmentValues(t *testing.T) {
+	t.Parallel()
 	containers := deploy.NewDockerCLIForTest(func(ctx context.Context, command deploy.SandboxCommand) (string, error) {
 		return "", &deploy.CommandError{
 			Command:  "docker " + strings.Join(command.Args, " "),
@@ -401,6 +415,7 @@ func TestSandboxExecErrorOmitsEnvironmentValues(t *testing.T) {
 // The streaming stripper is the whole-dump stripper applied one line at a time;
 // anything else would change what reaches the sandbox.
 func TestStripDefinerStreamMatchesTheStringVersion(t *testing.T) {
+	t.Parallel()
 	const dump = "CREATE TABLE `a` (id int);\n" +
 		"/*!50013 DEFINER=`staging_dbuser`@`%` SQL SECURITY DEFINER */\n" +
 		"CREATE VIEW `v` AS SELECT 1;\n" +
@@ -420,6 +435,7 @@ func TestStripDefinerStreamMatchesTheStringVersion(t *testing.T) {
 // A line past the cap is a refusal, not a buffer: an unbounded line is how a
 // bounded stream turns back into an out-of-memory event.
 func TestStripDefinerStreamRefusesAnEndlessLine(t *testing.T) {
+	t.Parallel()
 	var out bytes.Buffer
 	err := deploy.StripDefinerStreamForTest(strings.NewReader(strings.Repeat("x", 4096)+"\n"), &out, 1024)
 	if err == nil {
@@ -431,6 +447,7 @@ func TestStripDefinerStreamRefusesAnEndlessLine(t *testing.T) {
 }
 
 func TestSandboxDownVolumesRemovesDerivedVolumes(t *testing.T) {
+	t.Parallel()
 	origin, _ := testutil.SeedGitRepo(t)
 	root := t.TempDir()
 	fake := freshSandboxFake()
@@ -456,6 +473,7 @@ func TestSandboxDownVolumesRemovesDerivedVolumes(t *testing.T) {
 }
 
 func TestSandboxDownKeepsVolumesByDefault(t *testing.T) {
+	t.Parallel()
 	origin, _ := testutil.SeedGitRepo(t)
 	root := t.TempDir()
 	fake := freshSandboxFake()
@@ -476,6 +494,7 @@ func TestSandboxDownKeepsVolumesByDefault(t *testing.T) {
 }
 
 func TestMagentoEnvRewritePointsAtSandbox(t *testing.T) {
+	t.Parallel()
 	in := []byte(`'db' => ['connection' => ['default' => ['host' => '127.0.0.1', 'dbname' => 'magento']]], 'system' => ['default' => ['web' => ['unsecure' => ['base_url' => 'https://shop.test/']]]]`)
 	mapping := map[string]string{"base_url": "https://shop-sandbox.test/"}
 	got, skipped, err := magento2.RewriteMagentoEnvForSandbox(in, mapping)
@@ -494,6 +513,7 @@ func TestMagentoEnvRewritePointsAtSandbox(t *testing.T) {
 }
 
 func TestMagentoEnvRewriteLocalizesServiceHosts(t *testing.T) {
+	t.Parallel()
 	in := []byte(`'connection' => ['default' => ['host' => 'db', 'dbname' => 'magento']], 'cache' => ['frontend' => ['backend_options' => ['server' => 'redis', 'port' => '6379']]], 'session' => ['save' => 'redis', 'redis' => ['host' => 'redis']]`)
 	got, _, err := magento2.RewriteMagentoEnvForSandbox(in, map[string]string{})
 	if err != nil {
@@ -519,6 +539,7 @@ func TestMagentoEnvRewriteLocalizesServiceHosts(t *testing.T) {
 }
 
 func TestMagentoEnvRewriteSkipsAbsentKeysLoudly(t *testing.T) {
+	t.Parallel()
 	in := []byte(`'db' => ['connection' => ['default' => ['host' => '127.0.0.1']]]`)
 	mapping := map[string]string{"base_url": "https://shop-sandbox.test/"}
 	got, skipped, err := magento2.RewriteMagentoEnvForSandbox(in, mapping)
@@ -534,6 +555,7 @@ func TestMagentoEnvRewriteSkipsAbsentKeysLoudly(t *testing.T) {
 }
 
 func TestSandboxSeedRegistryServesMagento2(t *testing.T) {
+	t.Parallel()
 	definition, ok := engine.SandboxSeedFor("magento2")
 	if !ok {
 		t.Fatal("magento2 registered no sandbox seed definition")
@@ -553,12 +575,14 @@ func TestSandboxSeedRegistryServesMagento2(t *testing.T) {
 }
 
 func TestSandboxSeedRegistryIgnoresUnknownFrameworks(t *testing.T) {
+	t.Parallel()
 	if _, ok := engine.SandboxSeedFor("no-such-framework"); ok {
 		t.Fatal("an unregistered framework must report no seed definition")
 	}
 }
 
 func TestSandboxSeedHandsOwnershipToDeployer(t *testing.T) {
+	t.Parallel()
 	origin, _ := testutil.SeedGitRepo(t)
 	root := t.TempDir()
 	fake := freshSandboxFake()
@@ -583,6 +607,7 @@ func TestSandboxSeedHandsOwnershipToDeployer(t *testing.T) {
 // verify check with a redirect to the origin domain — found on a real Magento 2
 // rehearsal — so the seed has to point the framework's database at itself.
 func TestSandboxSeedRunsTheDBRewrite(t *testing.T) {
+	t.Parallel()
 	origin, _ := testutil.SeedGitRepo(t)
 	root := t.TempDir()
 	fake := freshSandboxFake()
@@ -640,6 +665,7 @@ func TestSandboxSeedRunsTheDBRewrite(t *testing.T) {
 // Without a web tier the sandbox has no URL of its own: a rewrite would point
 // the database at nothing, so `basic` must skip it even when one is registered.
 func TestSandboxSeedSkipsTheDBRewriteWithoutAWebPort(t *testing.T) {
+	t.Parallel()
 	origin, _ := testutil.SeedGitRepo(t)
 	root := t.TempDir()
 	fake := freshSandboxFake()
@@ -664,6 +690,7 @@ func TestSandboxSeedSkipsTheDBRewriteWithoutAWebPort(t *testing.T) {
 // not skipped in silence: the symptom arrives much later, as a redirect in the
 // verify check.
 func TestSandboxSeedNamesAnEmptyDBRewrite(t *testing.T) {
+	t.Parallel()
 	origin, _ := testutil.SeedGitRepo(t)
 	root := t.TempDir()
 	fake := freshSandboxFake()
@@ -686,6 +713,7 @@ func TestSandboxSeedNamesAnEmptyDBRewrite(t *testing.T) {
 // Newer MariaDB images ship mariadb-admin and no mysqladmin, so a readiness
 // probe that only knows mysqladmin exits 127 forever.
 func TestSandboxSeedWaitsWithMariadbAdminWhenMysqladminIsAbsent(t *testing.T) {
+	t.Parallel()
 	origin, _ := testutil.SeedGitRepo(t)
 	root := t.TempDir()
 	fake := freshSandboxFake()
@@ -740,6 +768,7 @@ func clientOnlyRuntime(fake *testutil.FakeSandboxRuntime, installed ...string) d
 }
 
 func TestSandboxSeedCompletesWithOnlyMariadbClients(t *testing.T) {
+	t.Parallel()
 	origin, _ := testutil.SeedGitRepo(t)
 	root := t.TempDir()
 	fake := freshSandboxFake()
@@ -757,6 +786,7 @@ func TestSandboxSeedCompletesWithOnlyMariadbClients(t *testing.T) {
 }
 
 func TestSandboxSeedStillWorksWithOnlyMysqlClients(t *testing.T) {
+	t.Parallel()
 	origin, _ := testutil.SeedGitRepo(t)
 	root := t.TempDir()
 	fake := freshSandboxFake()

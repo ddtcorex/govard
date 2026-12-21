@@ -8,6 +8,7 @@ import (
 	"govard/internal/engine"
 )
 
+// serial: uses deploy.StubResolveSyntheticSandboxRemoteForTest
 func TestResolveBaseOptionsResolvesSandbox(t *testing.T) {
 	restore := deploy.StubResolveSyntheticSandboxRemoteForTest(func(ctx context.Context, projectName string) (engine.RemoteConfig, deploy.SandboxLiveness, error) {
 		return engine.RemoteConfig{
@@ -30,6 +31,7 @@ func TestResolveBaseOptionsResolvesSandbox(t *testing.T) {
 // at its most consequential key: a configured `deploy:` block may state the
 // rehearsal's retention, but it may not restate the PHP series the container
 // actually shipped.
+// serial: uses deploy.StubResolveSyntheticSandboxRemoteForTest
 func TestResolveBaseOptionsLayersConfiguredSandboxDeploySettings(t *testing.T) {
 	restore := deploy.StubResolveSyntheticSandboxRemoteForTest(func(ctx context.Context, projectName string) (engine.RemoteConfig, deploy.SandboxLiveness, error) {
 		return engine.RemoteConfig{

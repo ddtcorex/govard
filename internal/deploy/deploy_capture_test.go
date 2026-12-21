@@ -17,6 +17,7 @@ import (
 // state that the tail is what survives.
 
 func TestCapturedOutputIsBoundedAndKeepsTheTail(t *testing.T) {
+	t.Parallel()
 	// One mebibyte of output, then a marker line nothing else can produce.
 	command := "yes abcdefghijklmnopqrstuvwxyz | head -c 1048576; echo THE-VERY-END"
 	result, err := deploy.LocalRunner{}.Run(context.Background(), command, deploy.RunOptions{})
@@ -40,6 +41,7 @@ func TestCapturedOutputIsBoundedAndKeepsTheTail(t *testing.T) {
 }
 
 func TestCapturedStderrIsBoundedToo(t *testing.T) {
+	t.Parallel()
 	// The failure this bounds came through stderr, which is the stream that ends
 	// up inside the error message and therefore inside the record.
 	command := "yes stderr-noise | head -c 1048576 >&2; echo THE-LAST-WORD >&2"
@@ -56,6 +58,7 @@ func TestCapturedStderrIsBoundedToo(t *testing.T) {
 }
 
 func TestCapturedOutputIsExactWhenItFits(t *testing.T) {
+	t.Parallel()
 	// The bound must never touch a command whose output fits: every parser in the
 	// engine reads this copy, so a marker or a truncation would be a silent
 	// corruption of perfectly ordinary output.
@@ -73,6 +76,7 @@ func TestCapturedOutputIsExactWhenItFits(t *testing.T) {
 }
 
 func TestALargeReleaseRecordIsWrittenWithoutTouchingArgv(t *testing.T) {
+	t.Parallel()
 	// The record is written to the target by a command. A payload in the command
 	// text is limited by the kernel's per-argument limit (128 KiB on Linux), and a
 	// chatty deploy exceeded it — the record could not be written, so `status`,
@@ -111,6 +115,7 @@ func TestALargeReleaseRecordIsWrittenWithoutTouchingArgv(t *testing.T) {
 }
 
 func TestALargeHistoryEntryIsWrittenToo(t *testing.T) {
+	t.Parallel()
 	host := deploy.HostForTest(t.TempDir(), deploy.LocalRunner{})
 	record := deploy.NewReleaseForTest("1", "cafebabe", "main")
 	record.Tasks = []deploy.StepRecord{{
@@ -134,6 +139,7 @@ func TestALargeHistoryEntryIsWrittenToo(t *testing.T) {
 }
 
 func TestCommandErrorCarriesTheBoundedOutput(t *testing.T) {
+	t.Parallel()
 	// The error message embeds the captured stderr and ends up in the record, so
 	// bounding the capture is what bounds the error too.
 	command := "yes boom | head -c 524288 >&2; echo THE-REAL-CAUSE >&2; exit 3"

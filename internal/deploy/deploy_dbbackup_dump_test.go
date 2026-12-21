@@ -21,6 +21,7 @@ import (
 // put the database password on any command line: the process list of a shared
 // target shows argv.
 func TestMagento2DumpDoesNotUseSetupBackupOrPutThePasswordInArgv(t *testing.T) {
+	t.Parallel()
 	recipe := magento2.DeployRecipe()
 	if recipe.DBBackupProbe.Command == "" {
 		t.Fatal("the Magento recipe declares no db:backup preflight probe")
@@ -41,6 +42,7 @@ func TestMagento2DumpDoesNotUseSetupBackupOrPutThePasswordInArgv(t *testing.T) {
 // Runs the generated shell with stand-ins for php and the dump tool: the option
 // file carries the credentials, argv carries none, the dump lands where the
 // engine asked, and the temporary option file is gone afterwards.
+// serial: uses t.Setenv
 func TestOptionFileDumpShellFlow(t *testing.T) {
 	for _, tc := range []struct {
 		name    string
@@ -115,6 +117,7 @@ func TestOptionFileDumpShellFlow(t *testing.T) {
 // as a configuration error (exit 4) like Laravel and Symfony, instead of failing
 // inside the maintenance window.
 func TestDBBackupPreflightRefusesATargetWithoutADumpTool(t *testing.T) {
+	t.Parallel()
 	host := deploy.HostForTest(t.TempDir(), deploy.LocalRunner{})
 	probe := deploy.DBBackupProbe{Command: "command -v govard-no-such-dump-tool >/dev/null 2>&1", Needs: "a dump tool"}
 
@@ -142,6 +145,7 @@ func TestDBBackupPreflightRefusesATargetWithoutADumpTool(t *testing.T) {
 }
 
 func TestWordPressBackupProbesForWpCliAndFallsBackToADumpTool(t *testing.T) {
+	t.Parallel()
 	recipe := wordpress.DeployRecipe()
 	if !strings.Contains(recipe.DBBackupProbe.Command, "command -v wp") || !strings.Contains(recipe.DBBackupProbe.Command, "mysqldump") {
 		t.Fatalf("the WordPress probe must accept wp-cli or a dump tool:\n%s", recipe.DBBackupProbe.Command)

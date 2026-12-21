@@ -12,6 +12,7 @@ import (
 // project. One project runs PostgreSQL and another runs MySQL; without a
 // project-level override the first cannot be rehearsed at all.
 func TestSandboxSettingsReplaceTheRecipeDefault(t *testing.T) {
+	t.Parallel()
 	base := deploy.SandboxRequirements{
 		Packages:   []string{"default-mysql-client"},
 		Extensions: []string{"intl", "mysql"},
@@ -39,6 +40,7 @@ func TestSandboxSettingsReplaceTheRecipeDefault(t *testing.T) {
 // Unset is not the same as empty: a project that writes an empty list means
 // "none", and that has to survive the merge.
 func TestSandboxSettingsDistinguishUnsetFromEmpty(t *testing.T) {
+	t.Parallel()
 	base := deploy.SandboxRequirements{Services: []string{"mariadb"}}
 
 	cleared := deploy.SandboxRequirementsWithSettings(base, map[string]any{"sandbox_services": []any{}})
@@ -55,6 +57,7 @@ func TestSandboxSettingsDistinguishUnsetFromEmpty(t *testing.T) {
 // The engine declares the keys, so `deploy plan` and `sandbox up` agree on what
 // a project is allowed to write.
 func TestSandboxSettingsAreDeclaredByTheEngine(t *testing.T) {
+	t.Parallel()
 	recipe := deploy.DefaultRecipe()
 
 	valid := map[string]any{
@@ -75,6 +78,7 @@ func TestSandboxSettingsAreDeclaredByTheEngine(t *testing.T) {
 // than merely wrapped: a word with an apostrophe used to close the quote and put
 // the rest of the value into the line.
 func TestSandboxDockerfileEscapesAQuoteInAPackageWord(t *testing.T) {
+	t.Parallel()
 	dockerfile, err := deploy.SandboxDockerfile(deploy.SandboxSpec{
 		Profile:      deploy.SandboxProfilePHP,
 		PHP:          "8.4",
@@ -91,6 +95,7 @@ func TestSandboxDockerfileEscapesAQuoteInAPackageWord(t *testing.T) {
 // A newline cannot be quoted away inside a Dockerfile RUN line, so it is refused
 // as a configuration error while the project is still being read.
 func TestSandboxPackagesRefuseANewline(t *testing.T) {
+	t.Parallel()
 	err := deploy.ValidateSettings(deploy.DefaultRecipe(), map[string]any{
 		"sandbox_packages": []string{"a\nRUN id"},
 	})

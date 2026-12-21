@@ -18,6 +18,7 @@ import (
 // a `db:backup … skipped` line, no dump and no error. The remedy is a refusal
 // naming the recipe, which is what the deployment docs already promise.
 func TestDBBackupIsRefusedForRecipesWithoutADump(t *testing.T) {
+	t.Parallel()
 	cases := []struct {
 		framework string
 		// supported is true when the recipe attaches a dump command, so the
@@ -67,6 +68,7 @@ func TestDBBackupIsRefusedForRecipesWithoutADump(t *testing.T) {
 // The neutral default pipeline carries no dump either: a framework that ships no
 // recipe gets the same refusal rather than the same silence.
 func TestDBBackupIsRefusedForTheDefaultRecipe(t *testing.T) {
+	t.Parallel()
 	err := deploy.ValidateDBBackup(deploy.DefaultRecipe(), deploy.Options{DBBackup: true})
 	if err == nil {
 		t.Fatal("the default recipe has no dump command, so --db-backup must be refused")
@@ -79,6 +81,7 @@ func TestDBBackupIsRefusedForTheDefaultRecipe(t *testing.T) {
 // Without the flag there is nothing to refuse: a recipe's missing dump only
 // matters when the operator asked for one.
 func TestDBBackupValidationIsSilentWithoutTheFlag(t *testing.T) {
+	t.Parallel()
 	for _, framework := range []string{"laravel", "symfony"} {
 		recipe, ok := frameworks.DeployRecipe(framework)
 		if !ok {

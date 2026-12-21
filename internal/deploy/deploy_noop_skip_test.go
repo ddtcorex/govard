@@ -37,6 +37,7 @@ func noopSkipRun(t *testing.T, options deploy.Options) (deploy.Outcome, string, 
 // A step the run's own options switch off must show as skipped, with the reason,
 // not as a success tick that reads like work done.
 func TestStepsTheOptionsSwitchOffAreSkippedWithAReason(t *testing.T) {
+	t.Parallel()
 	outcome, text, marker := noopSkipRun(t, deploy.Options{})
 	want := map[string]string{
 		deploy.TaskWorkersPause:  "worker_control",
@@ -66,6 +67,7 @@ func TestStepsTheOptionsSwitchOffAreSkippedWithAReason(t *testing.T) {
 }
 
 func TestStepsTheOptionsSwitchOnStillRun(t *testing.T) {
+	t.Parallel()
 	outcome, _, marker := noopSkipRun(t, deploy.Options{DBBackup: true, Settings: map[string]any{"worker_control": true}})
 	for _, step := range outcome.Steps {
 		if step.Status != deploy.StepOK {

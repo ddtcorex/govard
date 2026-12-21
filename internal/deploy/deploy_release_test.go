@@ -13,6 +13,7 @@ import (
 )
 
 func TestReleaseRecordRoundTripsAtomicallyOnALocalHost(t *testing.T) {
+	t.Parallel()
 	host := deploy.HostForTest(t.TempDir(), deploy.LocalRunner{})
 
 	record := deploy.NewReleaseForTest("7", "abc123", "staging")
@@ -39,6 +40,7 @@ func TestReleaseRecordRoundTripsAtomicallyOnALocalHost(t *testing.T) {
 }
 
 func TestHistoryAppendsOneLinePerDeploy(t *testing.T) {
+	t.Parallel()
 	host := deploy.HostForTest(t.TempDir(), deploy.LocalRunner{})
 	for _, revision := range []string{"aaa", "bbb"} {
 		record := deploy.NewReleaseForTest("1", revision, "staging")
@@ -59,6 +61,7 @@ func TestHistoryAppendsOneLinePerDeploy(t *testing.T) {
 // with an old binary would silently misread the layout, so the read is
 // refused with an upgrade hint instead.
 func TestReadReleaseRefusesNewerSchemaVersion(t *testing.T) {
+	t.Parallel()
 	host := deploy.HostForTest(t.TempDir(), deploy.LocalRunner{})
 	record := deploy.NewReleaseForTest("7", "abc123", "staging")
 	record.SchemaVersion = deploy.ReleaseSchemaVersion + 1
@@ -73,6 +76,7 @@ func TestReadReleaseRefusesNewerSchemaVersion(t *testing.T) {
 }
 
 func TestHostPathsAndShellQuotingForATildePath(t *testing.T) {
+	t.Parallel()
 	host := deploy.HostForTest("~/.deployer", deploy.LocalRunner{})
 	if host.LockPath() != "~/.deployer/.dep/govard.lock" {
 		t.Fatalf("lock path = %q", host.LockPath())
@@ -84,6 +88,7 @@ func TestHostPathsAndShellQuotingForATildePath(t *testing.T) {
 
 // Spec 6's example record carries a `ci` block. The field did not exist at all,
 // so "which pipeline deployed this" was unanswerable from the record.
+// serial: uses t.Setenv
 func TestReleaseRecordCarriesTheCIRun(t *testing.T) {
 	t.Setenv("CI_PIPELINE_ID", "12345")
 	t.Setenv("CI_JOB_NAME", "deploy-production")

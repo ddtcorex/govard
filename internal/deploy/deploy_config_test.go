@@ -20,6 +20,7 @@ import (
 )
 
 func TestDeployConfigDecodesAndDefaults(t *testing.T) {
+	t.Parallel()
 	root := t.TempDir()
 	testutil.WriteFile(t, filepath.Join(root, ".govard.yml"), `
 project_name: sample
@@ -68,6 +69,7 @@ remotes:
 }
 
 func TestDeployConfigDefaultsAreAppliedWhenAbsent(t *testing.T) {
+	t.Parallel()
 	root := t.TempDir()
 	testutil.WriteFile(t, filepath.Join(root, ".govard.yml"), `
 project_name: sample
@@ -95,6 +97,7 @@ remotes:
 }
 
 func TestNormalizeDeployConfigTrimsValues(t *testing.T) {
+	t.Parallel()
 	root := t.TempDir()
 	testutil.WriteFile(t, filepath.Join(root, ".govard.yml"), `
 project_name: sample
@@ -129,6 +132,7 @@ remotes:
 }
 
 func TestResolveOptionsLayerPrecedence(t *testing.T) {
+	t.Parallel()
 	root := t.TempDir()
 	testutil.WriteFile(t, filepath.Join(root, ".govard.yml"), `
 project_name: sample
@@ -191,6 +195,7 @@ remotes:
 }
 
 func TestResolveOptionsRejectsUnknownRemoteAndBadSelectors(t *testing.T) {
+	t.Parallel()
 	root := t.TempDir()
 	testutil.WriteFile(t, filepath.Join(root, ".govard.yml"), `
 project_name: sample
@@ -266,6 +271,7 @@ remotes:
 }
 
 func TestResolveOptionsBuildModeMatrix(t *testing.T) {
+	t.Parallel()
 	cases := []struct {
 		name       string
 		over       deploy.Overrides
@@ -299,6 +305,7 @@ func TestResolveOptionsBuildModeMatrix(t *testing.T) {
 }
 
 func TestResolveOptionsBuildModeWithoutAnArtifactIsAnError(t *testing.T) {
+	t.Parallel()
 	cfg := writeDeployConfig(t, "")
 	_, err := deploy.ResolveOptionsForTest(cfg, "staging", deploy.Overrides{Build: deploy.BuildArtifact})
 	if err == nil {
@@ -311,6 +318,7 @@ func TestResolveOptionsBuildModeWithoutAnArtifactIsAnError(t *testing.T) {
 }
 
 func TestResolveOptionsRejectsAnUnknownBuildMode(t *testing.T) {
+	t.Parallel()
 	cfg := writeDeployConfig(t, "")
 	if _, err := deploy.ResolveOptionsForTest(cfg, "staging", deploy.Overrides{Build: "bogus"}); err == nil {
 		t.Fatal("want an error for an unknown --build value")
@@ -318,6 +326,7 @@ func TestResolveOptionsRejectsAnUnknownBuildMode(t *testing.T) {
 }
 
 func TestDeployArtifactDirConfigurationReachesOptions(t *testing.T) {
+	t.Parallel()
 	cfg := writeDeployConfig(t, "deploy:\n  artifact_dir: artifacts")
 	opts, err := deploy.ResolveOptionsForTest(cfg, "staging", deploy.Overrides{})
 	if err != nil {
@@ -332,6 +341,7 @@ func TestDeployArtifactDirConfigurationReachesOptions(t *testing.T) {
 // it must actually reach the option the executor reads. It was once stored in a
 // field nothing read, which made the flag a no-op.
 func TestDisablingTheLockReachesTheResolvedOptions(t *testing.T) {
+	t.Parallel()
 	dir := t.TempDir()
 	cfg := testutil.DeployRemoteConfig(t, dir, "git@example.com:acme/shop.git")
 
@@ -358,6 +368,7 @@ func TestDisablingTheLockReachesTheResolvedOptions(t *testing.T) {
 // read options: a remote with no branch configured is still readable, while a
 // deploy to it is rightly refused.
 func TestResolveReadOptionsNeedsNoSourceSelector(t *testing.T) {
+	t.Parallel()
 	root := t.TempDir()
 	testutil.WriteFile(t, filepath.Join(root, ".govard.yml"), `
 project_name: sample
@@ -390,6 +401,7 @@ remotes:
 // threshold was a constant in the command layer, so a deploy that legitimately
 // runs longer than two hours could not say so.
 func TestLockStaleAfterIsConfiguration(t *testing.T) {
+	t.Parallel()
 	dir := t.TempDir()
 	cfg := testutil.DeployRemoteConfig(t, dir, "git@example.com:acme/shop.git")
 
@@ -449,6 +461,7 @@ remotes:
 // `static_content_locale: en_US` shipped content in every locale the recipe
 // happened to default to.
 func TestValidateSettingsRefusesWhatTheRecipeDoesNotKnow(t *testing.T) {
+	t.Parallel()
 	recipe := magento2.DeployRecipe()
 
 	err := deploy.ValidateSettings(recipe, map[string]any{"static_content_locale": "en_US"})
@@ -472,6 +485,7 @@ func TestValidateSettingsRefusesWhatTheRecipeDoesNotKnow(t *testing.T) {
 }
 
 func TestValidateSettingsChecksTheShape(t *testing.T) {
+	t.Parallel()
 	recipe := magento2.DeployRecipe()
 
 	valid := map[string]any{
@@ -518,6 +532,7 @@ func TestValidateSettingsChecksTheShape(t *testing.T) {
 // A key a recipe knows about and does not implement is declared as unsupported,
 // so a project setting it gets "not implemented" rather than a silent no-op.
 func TestValidateSettingsNamesAnUnimplementedKey(t *testing.T) {
+	t.Parallel()
 	recipe := deploy.RecipeForTest("stub", nil)
 	recipe.Settings = []deploy.Setting{
 		{Key: "not_yet", Kind: deploy.SettingUnsupported, Title: "arrives in a later release"},
@@ -536,6 +551,7 @@ func TestValidateSettingsNamesAnUnimplementedKey(t *testing.T) {
 // print another, and only the Magento recipe had a test for it. Every path that
 // builds a plan now refuses it, which is every command.
 func TestBuildPlanRefusesARecipeThatDeclaresASettingTwice(t *testing.T) {
+	t.Parallel()
 	recipe := deploy.RecipeForTest("duplicate", []deploy.Task{
 		{ID: deploy.TaskCheck, Stage: deploy.StagePrepare, Command: "true"},
 	})
@@ -561,6 +577,7 @@ func TestBuildPlanRefusesARecipeThatDeclaresASettingTwice(t *testing.T) {
 // `split_static_deployment` is implemented now, so it is validated as the boolean
 // it is rather than refused as unknown.
 func TestSplitStaticDeploymentIsADeclaredBoolean(t *testing.T) {
+	t.Parallel()
 	recipe := magento2.DeployRecipe()
 	if !recipe.SettingsDeclare("split_static_deployment") {
 		t.Fatal("the recipe reads the setting, so it must declare it")
@@ -576,6 +593,7 @@ func TestSplitStaticDeploymentIsADeclaredBoolean(t *testing.T) {
 // The rendered argument lists the recipe itself produces must not be mistaken for
 // project typos.
 func TestValidateSettingsAcceptsRenderedArgumentLists(t *testing.T) {
+	t.Parallel()
 	recipe := magento2.DeployRecipe()
 	options := deploy.WithRecipeDefaultsForTest(recipe, deploy.Options{
 		Settings: map[string]any{"magento_themes": []string{"Magento/luma"}},
@@ -586,6 +604,7 @@ func TestValidateSettingsAcceptsRenderedArgumentLists(t *testing.T) {
 }
 
 func TestDeployBlockTopologyKeysAreTrimmed(t *testing.T) {
+	t.Parallel()
 	root := t.TempDir()
 	testutil.WriteFile(t, filepath.Join(root, ".govard.yml"), `
 project_name: sample
@@ -623,6 +642,7 @@ remotes:
 }
 
 func TestResolveOptionsFallsBackToDeployBlockTopology(t *testing.T) {
+	t.Parallel()
 	root := t.TempDir()
 	testutil.WriteFile(t, filepath.Join(root, ".govard.yml"), `
 project_name: sample
@@ -677,6 +697,7 @@ remotes:
 }
 
 func TestDeployPathFallsBackToDeployBlock(t *testing.T) {
+	t.Parallel()
 	root := t.TempDir()
 	testutil.WriteFile(t, filepath.Join(root, ".govard.yml"), `
 project_name: sample
@@ -722,6 +743,7 @@ remotes:
 }
 
 func TestDeployTopologyDefaultsPreserveTildePaths(t *testing.T) {
+	t.Parallel()
 	root := t.TempDir()
 	testutil.WriteFile(t, filepath.Join(root, ".govard.yml"), `
 project_name: sample
@@ -770,6 +792,7 @@ remotes:
 }
 
 func TestResolveOptionsRemoteDeployOverrideWinsForAllKeys(t *testing.T) {
+	t.Parallel()
 	root := t.TempDir()
 	testutil.WriteFile(t, filepath.Join(root, ".govard.yml"), `
 project_name: sample
@@ -818,6 +841,7 @@ remotes:
 }
 
 func TestResolveOptionsRejectsBadProjectPublish(t *testing.T) {
+	t.Parallel()
 	root := t.TempDir()
 	testutil.WriteFile(t, filepath.Join(root, ".govard.yml"), `
 project_name: sample
@@ -847,6 +871,7 @@ remotes:
 }
 
 func TestFlagBranchBeatsProjectDefaultBranch(t *testing.T) {
+	t.Parallel()
 	root := t.TempDir()
 	testutil.WriteFile(t, filepath.Join(root, ".govard.yml"), `
 project_name: sample
@@ -880,6 +905,7 @@ remotes:
 	}
 }
 
+// serial: uses os.Chdir
 func TestPlanJSONBranchComesFromProjectDefault(t *testing.T) {
 	root := t.TempDir()
 	testutil.WriteFile(t, filepath.Join(root, ".govard.yml"), `
@@ -928,6 +954,7 @@ remotes:
 }
 
 func TestFlatDeployTopologyKeysRejected(t *testing.T) {
+	t.Parallel()
 	for _, key := range []string{"branch", "repository", "publish", "deploy_path"} {
 		t.Run(key, func(t *testing.T) {
 			root := t.TempDir()
@@ -963,6 +990,7 @@ remotes:
 // renders as one quoted word, and the configuration is refused with the fix. The
 // string form is the documented way to pass a multi-word value verbatim.
 func TestValidateSettingsRefusesATwoWordListEntry(t *testing.T) {
+	t.Parallel()
 	err := deploy.ValidateSettings(magento2.DeployRecipe(), map[string]any{
 		"static_deploy_options": []string{"--exclude-theme Magento/luma"},
 	})
@@ -995,6 +1023,7 @@ func TestValidateSettingsRefusesATwoWordListEntry(t *testing.T) {
 // than executable. One helper renders it for the recipe *and* for the probes, so
 // `deploy:check` answers for the command the recipe will actually run.
 func TestDeployVarsHonourAPHPWrapper(t *testing.T) {
+	t.Parallel()
 	host := deploy.HostForTest(t.TempDir(), deploy.LocalRunner{})
 	options := deploy.Options{Settings: map[string]any{"php_bin": "php -d memory_limit=-1"}}
 	vars := cmd.DeployVarsForTest(host, options)
@@ -1027,6 +1056,7 @@ func TestDeployVarsHonourAPHPWrapper(t *testing.T) {
 // A value that tries to add a command of its own is inert in the probes too: this
 // is the check that used to interpolate `php_bin` raw.
 func TestPHPProbeQuotesTheConfiguredBinary(t *testing.T) {
+	t.Parallel()
 	marker := filepath.Join(t.TempDir(), "probe-injected")
 	origin, _ := testutil.SeedGitRepo(t)
 	host := deploy.HostForTest(t.TempDir(), deploy.LocalRunner{})

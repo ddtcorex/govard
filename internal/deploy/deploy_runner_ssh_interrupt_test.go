@@ -32,6 +32,7 @@ import (
 // TestAnInterruptedRemoteCommandTakesItsProcessGroupWithIt is the case the fix
 // exists for: the run is cancelled while the work is in flight, and the work is
 // on the other side of a connection that is about to die.
+// serial: uses t.Setenv
 func TestAnInterruptedRemoteCommandTakesItsProcessGroupWithIt(t *testing.T) {
 	runner, _, dir := sandboxedSSHRunner(t, "")
 	command := remoteWorkCommand(t, dir)
@@ -71,6 +72,7 @@ func TestAnInterruptedRemoteCommandTakesItsProcessGroupWithIt(t *testing.T) {
 // per deploy, forever, is litter an operator cannot explain. `exec` and a step's
 // own EXIT trap are both legitimate things for a project's deploy hook to do, and
 // both defeated the trap this used to rely on.
+// serial: uses t.Setenv
 func TestARemoteStepLeavesNoRecordWhateverItsOwnShellDoes(t *testing.T) {
 	runner, _, _ := sandboxedSSHRunner(t, "")
 
@@ -93,6 +95,7 @@ func TestARemoteStepLeavesNoRecordWhateverItsOwnShellDoes(t *testing.T) {
 // the remote shell executing its first statement — a slow sshd, a loaded target.
 // Giving up on the record then leaves a step running that nothing can reach, so
 // the teardown waits for it instead of concluding there is nothing to stop.
+// serial: uses t.Setenv
 func TestARemoteStepThatHasNotRecordedItsPIDYetIsStillStopped(t *testing.T) {
 	runner, _, dir := sandboxedSSHRunner(t, "1.5")
 	workPIDFile := filepath.Join(dir, "work.pid")
@@ -341,6 +344,7 @@ const droppedConnectionStep = "sleep 60 # dropped-connection-step"
 // target: sshd sent no SIGHUP and nothing signalled the remote group, so the
 // engine tears it down itself and reports the ambiguity instead of a clean
 // failure that invites `--resume` over a half-finished migration.
+// serial: uses t.Setenv
 func TestADroppedConnectionStopsTheRemoteWork(t *testing.T) {
 	runner, logFile, pidFile := droppedConnectionSSHRunner(t)
 
@@ -373,6 +377,7 @@ func TestADroppedConnectionStopsTheRemoteWork(t *testing.T) {
 // that fails with anything else, carries nothing extra: a report on every remote
 // command would be noise in the operator's live output, and noise is what gets
 // ignored.
+// serial: uses t.Setenv
 func TestOnlyExit255CarriesTheWrappersReport(t *testing.T) {
 	runner, _, _ := sandboxedSSHRunner(t, "")
 
@@ -406,6 +411,7 @@ func TestOnlyExit255CarriesTheWrappersReport(t *testing.T) {
 // ended; only a 255 *without* that report is a drop. This step ends by itself, so
 // it is a plain failure: the exit code is in the message, nothing is torn down,
 // and the operator is not sent chasing a connection that never broke.
+// serial: uses t.Setenv
 func TestAGenuineExit255IsNotADroppedConnection(t *testing.T) {
 	runner, logFile, _ := sandboxedSSHRunner(t, "")
 

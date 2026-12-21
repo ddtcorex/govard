@@ -57,6 +57,7 @@ func pointCurrentAt(t *testing.T, host deploy.Host, release string) {
 }
 
 func TestListReleasesMarksTheLiveReleaseAndForeignDirectories(t *testing.T) {
+	t.Parallel()
 	host := seedDeployPath(t)
 	seedRelease(t, host, "1", "aaaa1111", deploy.StatusOK)
 	seedRelease(t, host, "2", "bbbb2222", deploy.StatusOK)
@@ -98,6 +99,7 @@ func TestListReleasesMarksTheLiveReleaseAndForeignDirectories(t *testing.T) {
 }
 
 func TestLiveReleaseReadsTheRecordTheSymlinkPointsAt(t *testing.T) {
+	t.Parallel()
 	host := seedDeployPath(t)
 	seedRelease(t, host, "1", "aaaa1111", deploy.StatusOK)
 	seedRelease(t, host, "2", "bbbb2222", deploy.StatusOK)
@@ -121,6 +123,7 @@ func TestLiveReleaseReadsTheRecordTheSymlinkPointsAt(t *testing.T) {
 }
 
 func TestSelectRollbackTarget(t *testing.T) {
+	t.Parallel()
 	newHost := func(t *testing.T) deploy.Host {
 		host := seedDeployPath(t)
 		seedRelease(t, host, "1", "aaaa1111", deploy.StatusOK)
@@ -184,6 +187,7 @@ func TestSelectRollbackTarget(t *testing.T) {
 }
 
 func TestRunStepExpandsTheReleasePathAndSkipsUnimplementedSteps(t *testing.T) {
+	t.Parallel()
 	host := seedDeployPath(t)
 	release := deploy.NewReleaseForTest("1", "aaaa1111", "main")
 	release.Path = host.ReleasePath("1")
@@ -214,6 +218,7 @@ func TestRunStepExpandsTheReleasePathAndSkipsUnimplementedSteps(t *testing.T) {
 }
 
 func TestPlanFromAndOnlySelectSubtrees(t *testing.T) {
+	t.Parallel()
 	plan, err := deploy.BuildPlanForTest(deploy.DefaultRecipe(), nil)
 	if err != nil {
 		t.Fatalf("build plan: %v", err)
@@ -270,6 +275,7 @@ func (errRecursed) Error() string { return "the query recursed" }
 // what a previously deployed docroot is — and every level cost three ssh commands,
 // so the deploy appeared to hang before its first step.
 func TestReleaseQueriesDoNotRecurseOnAnInPlaceDocroot(t *testing.T) {
+	t.Parallel()
 	host := seedDeployPath(t)
 	// An in-place docroot: a real directory (not a symlink) that is a git
 	// checkout with a commit, so its HEAD names a revision nobody recorded.
@@ -308,6 +314,7 @@ func TestReleaseQueriesDoNotRecurseOnAnInPlaceDocroot(t *testing.T) {
 // docroot's HEAD: that is which release a rollback and the record's
 // `previous_release` mean.
 func TestLiveReleaseNameFindsTheRecordOfAnInPlaceDocroot(t *testing.T) {
+	t.Parallel()
 	host := seedDeployPath(t)
 	docroot := filepath.Join(host.DeployPath, "public_html")
 	if err := os.MkdirAll(docroot, 0o755); err != nil {

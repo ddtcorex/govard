@@ -18,6 +18,7 @@ import (
 // and that a sandbox turns the check on by itself.
 
 func TestSandboxWebTierBelongsToTheProfilesWithPHP(t *testing.T) {
+	t.Parallel()
 	for _, profile := range []string{deploy.SandboxProfileBasic} {
 		if deploy.SandboxServesWeb(profile) {
 			t.Errorf("the %s profile has no interpreter, so it must not serve web", profile)
@@ -31,6 +32,7 @@ func TestSandboxWebTierBelongsToTheProfilesWithPHP(t *testing.T) {
 }
 
 func TestSandboxWebDocumentRootFollowsTheProjectWebRoot(t *testing.T) {
+	t.Parallel()
 	cases := map[string]string{
 		"":      "/home/deployer/public_html",
 		"/":     "/home/deployer/public_html",
@@ -47,6 +49,7 @@ func TestSandboxWebDocumentRootFollowsTheProjectWebRoot(t *testing.T) {
 }
 
 func TestSandboxDockerfileServesWebForAPHPProfile(t *testing.T) {
+	t.Parallel()
 	spec := deploy.SandboxSpec{
 		Profile: deploy.SandboxProfileFull,
 		PHP:     "8.4",
@@ -76,6 +79,7 @@ func TestSandboxDockerfileServesWebForAPHPProfile(t *testing.T) {
 }
 
 func TestSandboxDockerfileWithoutWebLeavesHTTPOff(t *testing.T) {
+	t.Parallel()
 	dockerfile, err := deploy.SandboxDockerfile(deploy.SandboxSpec{Profile: deploy.SandboxProfileBasic})
 	if err != nil {
 		t.Fatalf("render: %v", err)
@@ -91,6 +95,7 @@ func TestSandboxDockerfileWithoutWebLeavesHTTPOff(t *testing.T) {
 }
 
 func TestSandboxWebFilesAreTheServerAndTheInitScript(t *testing.T) {
+	t.Parallel()
 	files := deploy.SandboxBuildFiles(deploy.SandboxSpec{
 		Profile: deploy.SandboxProfilePHP,
 		PHP:     "8.4",
@@ -122,6 +127,7 @@ func TestSandboxWebFilesAreTheServerAndTheInitScript(t *testing.T) {
 }
 
 func TestSandboxImageTagTracksTheWebRoot(t *testing.T) {
+	t.Parallel()
 	// The copied files are part of the definition. Hashing only the Dockerfile
 	// would reuse an image whose nginx serves the previous project's web root.
 	tag := func(webRoot string) string {
@@ -145,6 +151,7 @@ func TestSandboxImageTagTracksTheWebRoot(t *testing.T) {
 	}
 }
 
+// serial: uses runtime.StubSatisfiedCapabilitiesForTest
 func TestSandboxUpPublishesTheWebPortAndPointsVerifyAtIt(t *testing.T) {
 	root := testutil.SandboxProject(t)
 	// A container that does not exist yet, because publishing the web port is part
@@ -189,6 +196,7 @@ func TestSandboxUpPublishesTheWebPortAndPointsVerifyAtIt(t *testing.T) {
 	}
 }
 
+// serial: uses runtime.StubSatisfiedCapabilitiesForTest
 func TestSandboxUpWithoutWebPublishesNoHTTPPort(t *testing.T) {
 	root := testutil.SandboxProject(t)
 	fake := testutil.SandboxFake().ContainerProfile(deploy.SandboxProfileBasic)
@@ -221,6 +229,7 @@ func TestSandboxUpWithoutWebPublishesNoHTTPPort(t *testing.T) {
 }
 
 func TestSandboxStatusReportsTheServedURL(t *testing.T) {
+	t.Parallel()
 	// `up` prints the URL once; `status` has to answer the same question later,
 	// on a terminal that has since scrolled away.
 	root := testutil.SandboxProject(t)
@@ -270,6 +279,7 @@ func TestSandboxStatusReportsTheServedURL(t *testing.T) {
 // http://127.0.0.1:PORT/ while PHP received HTTP_HOST=127.0.0.1 and
 // SERVER_PORT=80, and "/" answered 301 to "/" until the redirect limit.
 func TestSandboxWebPassesTheClientsHostToTheApplication(t *testing.T) {
+	t.Parallel()
 	files := deploy.SandboxBuildFiles(deploy.SandboxSpec{
 		Profile: deploy.SandboxProfileFull,
 		PHP:     "8.3",
@@ -301,6 +311,7 @@ func TestSandboxWebPassesTheClientsHostToTheApplication(t *testing.T) {
 // values match the development stack's own nginx blueprint so the sandbox and
 // the dev stack tolerate the same responses.
 func TestSandboxWebBuffersLargeResponseHeaders(t *testing.T) {
+	t.Parallel()
 	files := deploy.SandboxBuildFiles(deploy.SandboxSpec{
 		Profile: deploy.SandboxProfileFull,
 		PHP:     "8.3",
@@ -329,6 +340,7 @@ func TestSandboxWebBuffersLargeResponseHeaders(t *testing.T) {
 // changes with every release. The old expectation of $document_root in
 // TestSandboxWebPassesTheClientsHostToTheApplication encoded the bug and was updated with it.
 func TestSandboxWebResolvesTheSymlinkBeforeHandingTheScriptToFPM(t *testing.T) {
+	t.Parallel()
 	files := deploy.SandboxBuildFiles(deploy.SandboxSpec{
 		Profile: deploy.SandboxProfileFull,
 		PHP:     "8.3",

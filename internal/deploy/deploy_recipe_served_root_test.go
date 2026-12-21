@@ -24,6 +24,7 @@ import (
 // survived, and `app/etc/env.php` declared no cache backend other than the file
 // default — so nothing at all was invalidated for the served application.
 func TestFrameworkCacheFlushRunsAgainstTheServedApplication(t *testing.T) {
+	t.Parallel()
 	for name, recipe := range map[string]deploy.Recipe{
 		"magento2":  magento2.DeployRecipe(),
 		"laravel":   laravel.DeployRecipe(),

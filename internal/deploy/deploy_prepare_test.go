@@ -21,6 +21,7 @@ import (
 )
 
 func TestLockIsAtomicAndRefusesASecondHolder(t *testing.T) {
+	t.Parallel()
 	host := deploy.HostForTest(t.TempDir(), deploy.LocalRunner{})
 	ctx := context.Background()
 	sc := deploy.StepContextForTest(host, deploy.Options{})
@@ -40,6 +41,7 @@ func TestLockIsAtomicAndRefusesASecondHolder(t *testing.T) {
 }
 
 func TestLockRefusesWhileDeployerHoldsItsOwnLock(t *testing.T) {
+	t.Parallel()
 	host := deploy.HostForTest(t.TempDir(), deploy.LocalRunner{})
 	ctx := context.Background()
 	if _, err := host.Runner().Run(ctx, "mkdir -p "+host.DepPath()+" && touch "+host.DeployerLockPath(), deploy.RunOptions{}); err != nil {
@@ -52,6 +54,7 @@ func TestLockRefusesWhileDeployerHoldsItsOwnLock(t *testing.T) {
 }
 
 func TestCoreReleaseRefusesToReuseAnExistingNumber(t *testing.T) {
+	t.Parallel()
 	host := deploy.HostForTest(t.TempDir(), deploy.LocalRunner{})
 	ctx := context.Background()
 	sc := deploy.StepContextForTest(host, deploy.Options{})
@@ -95,6 +98,7 @@ func TestCoreReleaseRefusesToReuseAnExistingNumber(t *testing.T) {
 // left inconsistent, must still be continuable. Refusing it turned every later
 // `--resume` into the same error with no way forward.
 func TestCoreReleaseContinuesAReleaseThatCarriesItsOwnRecord(t *testing.T) {
+	t.Parallel()
 	host := deploy.HostForTest(t.TempDir(), deploy.LocalRunner{})
 	ctx := context.Background()
 	sc := deploy.StepContextForTest(host, deploy.Options{})
@@ -119,6 +123,7 @@ func TestCoreReleaseContinuesAReleaseThatCarriesItsOwnRecord(t *testing.T) {
 }
 
 func TestCoreCheckRefusesSubmodules(t *testing.T) {
+	t.Parallel()
 	root := t.TempDir()
 	host := deploy.HostForTest(t.TempDir(), deploy.LocalRunner{})
 	if err := os.WriteFile(filepath.Join(root, ".gitmodules"), []byte("[submodule \"x\"]\n"), 0o644); err != nil {
@@ -132,6 +137,7 @@ func TestCoreCheckRefusesSubmodules(t *testing.T) {
 }
 
 func TestCoreCodeFetchesIntoTheMirrorAndExtractsExactlyTheRevision(t *testing.T) {
+	t.Parallel()
 	origin, revision := testutil.SeedGitRepo(t)
 	host := deploy.HostForTest(t.TempDir(), deploy.LocalRunner{})
 	ctx := context.Background()
@@ -158,6 +164,7 @@ func TestCoreCodeFetchesIntoTheMirrorAndExtractsExactlyTheRevision(t *testing.T)
 }
 
 func TestCoreCodeFailsLoudlyForAnUnknownRevision(t *testing.T) {
+	t.Parallel()
 	origin, _ := testutil.SeedGitRepo(t)
 	host := deploy.HostForTest(t.TempDir(), deploy.LocalRunner{})
 	sc := deploy.StepContextForTest(host, deploy.Options{Repository: origin, Revision: "0000000000000000000000000000000000000000", Branch: "main"})
@@ -171,6 +178,7 @@ func TestCoreCodeFailsLoudlyForAnUnknownRevision(t *testing.T) {
 // seedGitRepo creates a bare origin with two commits and returns its path and
 // the second commit's SHA.
 func TestCoreSharedLinksExistingSharedEntries(t *testing.T) {
+	t.Parallel()
 	host := deploy.HostForTest(t.TempDir(), deploy.LocalRunner{})
 	ctx := context.Background()
 
@@ -205,6 +213,7 @@ func TestCoreSharedLinksExistingSharedEntries(t *testing.T) {
 // step reported success. Measured on three live targets on 2026-09-25: a real
 // `releases/<n>/pub/media` holding a stray `media -> …/shared/pub/media`.
 func TestCoreSharedReplacesARealDirectoryWithTheSharedLink(t *testing.T) {
+	t.Parallel()
 	host := deploy.HostForTest(t.TempDir(), deploy.LocalRunner{})
 	ctx := context.Background()
 
@@ -255,6 +264,7 @@ func TestCoreSharedReplacesARealDirectoryWithTheSharedLink(t *testing.T) {
 // real directory that is not a symlink. Replacing it would delete the shared data
 // the whole step exists to preserve, so the nested entry is left to the outer one.
 func TestCoreSharedLeavesANestedSharedDirectoryToItsParent(t *testing.T) {
+	t.Parallel()
 	host := deploy.HostForTest(t.TempDir(), deploy.LocalRunner{})
 	ctx := context.Background()
 
@@ -287,6 +297,7 @@ func TestCoreSharedLeavesANestedSharedDirectoryToItsParent(t *testing.T) {
 // symlinked parent, a hand-made link) is not a placeholder, and deleting it would
 // delete whatever it points at. The step refuses instead of guessing.
 func TestCoreSharedRefusesToReplaceADirectoryOutsideTheRelease(t *testing.T) {
+	t.Parallel()
 	host := deploy.HostForTest(t.TempDir(), deploy.LocalRunner{})
 	ctx := context.Background()
 
@@ -315,6 +326,7 @@ func TestCoreSharedRefusesToReplaceADirectoryOutsideTheRelease(t *testing.T) {
 }
 
 func TestCoreWritableAppliesTheMode(t *testing.T) {
+	t.Parallel()
 	host := deploy.HostForTest(t.TempDir(), deploy.LocalRunner{})
 	ctx := context.Background()
 
@@ -341,6 +353,7 @@ func TestCoreWritableAppliesTheMode(t *testing.T) {
 }
 
 func TestDefaultRecipeWiresTheImplementedCoreTasks(t *testing.T) {
+	t.Parallel()
 	recipe := deploy.DefaultRecipe()
 	for _, id := range []string{
 		deploy.TaskCheck, deploy.TaskLock, deploy.TaskUnlock, deploy.TaskRelease,
@@ -388,6 +401,7 @@ func (r scriptedRunner) Run(ctx context.Context, command string, opts deploy.Run
 }
 
 func TestCoreCheckRefusesATargetWithoutAtomicRename(t *testing.T) {
+	t.Parallel()
 	host := deploy.HostForTest(t.TempDir(), scriptedRunner{base: deploy.LocalRunner{}, failSubstring: "mv -T"})
 	sc := deploy.StepContextForTest(host, deploy.Options{Publish: deploy.PublishSymlink})
 	if err := deploy.CoreCheck(context.Background(), sc); !errors.Is(err, deploy.ErrMoveAtomicUnsupported) {
@@ -396,6 +410,7 @@ func TestCoreCheckRefusesATargetWithoutAtomicRename(t *testing.T) {
 }
 
 func TestCoreCheckReportsAnUnreachableRepository(t *testing.T) {
+	t.Parallel()
 	host := deploy.HostForTest(t.TempDir(), scriptedRunner{base: deploy.LocalRunner{}, failSubstring: "ls-remote"})
 	sc := deploy.StepContextForTest(host, deploy.Options{
 		Repository: "git@example.invalid:nope.git",
@@ -408,6 +423,7 @@ func TestCoreCheckReportsAnUnreachableRepository(t *testing.T) {
 }
 
 func TestCoreCheckCollectsNotesOnAHealthyTarget(t *testing.T) {
+	t.Parallel()
 	origin, _ := testutil.SeedGitRepo(t)
 	host := deploy.HostForTest(t.TempDir(), deploy.LocalRunner{})
 	sc := deploy.StepContextForTest(host, deploy.Options{
@@ -428,6 +444,7 @@ func TestCoreCheckCollectsNotesOnAHealthyTarget(t *testing.T) {
 }
 
 func TestCoreCheckComparesTheDeclaredPHPVersion(t *testing.T) {
+	t.Parallel()
 	// The target's PHP is stubbed so the comparison is exercised on any host,
 	// including one without php installed.
 	runner := scriptedRunner{base: deploy.LocalRunner{}, answerSubstring: "PHP_VERSION", answerStdout: "8.3.6\n"}
@@ -467,6 +484,7 @@ func artifactGateFixture(t *testing.T, revision, phpVersion string) string {
 }
 
 func TestCoreCheckGatesAnArtifactOnTheTargetsPHPVersion(t *testing.T) {
+	t.Parallel()
 	runner := scriptedRunner{base: deploy.LocalRunner{}, answerSubstring: "PHP_VERSION", answerStdout: "8.2.11\n"}
 
 	matching := deploy.StepContextForTest(deploy.HostForTest(t.TempDir(), runner), deploy.Options{
@@ -501,6 +519,7 @@ func TestCoreCheckGatesAnArtifactOnTheTargetsPHPVersion(t *testing.T) {
 }
 
 func TestCoreCheckRefusesAnArtifactBuiltForAnotherRevision(t *testing.T) {
+	t.Parallel()
 	runner := scriptedRunner{base: deploy.LocalRunner{}, answerSubstring: "PHP_VERSION", answerStdout: "8.2.11\n"}
 	sc := deploy.StepContextForTest(deploy.HostForTest(t.TempDir(), runner), deploy.Options{
 		Publish:     deploy.PublishSymlink,
@@ -518,6 +537,7 @@ func TestCoreCheckRefusesAnArtifactBuiltForAnotherRevision(t *testing.T) {
 }
 
 func TestCoreCheckDoesNotGateAnArtifactWithoutAPHPVersion(t *testing.T) {
+	t.Parallel()
 	// A project that is not a PHP project records no version, and the gate must
 	// not invent one: a probe that cannot compare is not a failure.
 	runner := scriptedRunner{base: deploy.LocalRunner{}, failSubstring: "PHP_VERSION"}
@@ -537,6 +557,7 @@ func TestCoreCheckDoesNotGateAnArtifactWithoutAPHPVersion(t *testing.T) {
 }
 
 func TestCoreCheckLeavesAServerBuildAlone(t *testing.T) {
+	t.Parallel()
 	runner := scriptedRunner{base: deploy.LocalRunner{}, failSubstring: "PHP_VERSION"}
 	sc := deploy.StepContextForTest(deploy.HostForTest(t.TempDir(), runner), deploy.Options{
 		Publish:     deploy.PublishSymlink,
@@ -559,6 +580,7 @@ func sandboxHost(t *testing.T, work string, runner deploy.Runner) deploy.Host {
 	return host
 }
 
+// serial: uses testutil.SeedBuildRepo (calls testutil.HermeticPHP, which calls t.Setenv)
 func TestCoreCheckRefreshesTheSandboxMirror(t *testing.T) {
 	work, _ := testutil.SeedBuildRepo(t)
 	mirror := filepath.Join(work, ".govard", "sandbox", "repo.git")
@@ -589,6 +611,7 @@ func TestCoreCheckRefreshesTheSandboxMirror(t *testing.T) {
 	}
 }
 
+// serial: uses testutil.SeedBuildRepo (calls testutil.HermeticPHP, which calls t.Setenv)
 func TestCoreCheckRefusesASandboxWithoutAMirror(t *testing.T) {
 	work, _ := testutil.SeedBuildRepo(t)
 	host := sandboxHost(t, work, deploy.LocalRunner{})
@@ -604,6 +627,7 @@ func TestCoreCheckRefusesASandboxWithoutAMirror(t *testing.T) {
 	}
 }
 
+// serial: uses testutil.SeedBuildRepo (calls testutil.HermeticPHP, which calls t.Setenv)
 func TestCoreCheckNamesTheSandboxWhenTheContainerIsGone(t *testing.T) {
 	work, _ := testutil.SeedBuildRepo(t)
 	host := sandboxHost(t, work, scriptedRunner{base: deploy.LocalRunner{}, failSubstring: "true"})
@@ -621,6 +645,7 @@ func TestCoreCheckNamesTheSandboxWhenTheContainerIsGone(t *testing.T) {
 	}
 }
 
+// serial: uses testutil.SeedBuildRepo (calls testutil.HermeticPHP, which calls t.Setenv)
 func TestCoreCheckLeavesANonSandboxRemoteAlone(t *testing.T) {
 	work, _ := testutil.SeedBuildRepo(t)
 	host := deploy.HostForTest(t.TempDir(), deploy.LocalRunner{})
@@ -690,6 +715,7 @@ func seedOriginWithDevBranch(t *testing.T) string {
 }
 
 func TestRepositoryCheckFullyQualifiesTheBranchRef(t *testing.T) {
+	t.Parallel()
 	origin := seedOriginWithDevBranch(t)
 	host := deploy.HostForTest(t.TempDir(), deploy.LocalRunner{})
 
@@ -710,6 +736,7 @@ func TestRepositoryCheckFullyQualifiesTheBranchRef(t *testing.T) {
 }
 
 func TestRepositoryCheckVerifiesATagExists(t *testing.T) {
+	t.Parallel()
 	origin := seedOriginWithDevBranch(t)
 	host := deploy.HostForTest(t.TempDir(), deploy.LocalRunner{})
 
@@ -732,6 +759,7 @@ func TestRepositoryCheckVerifiesATagExists(t *testing.T) {
 }
 
 func TestRepositoryCheckStillProvesReachabilityForARevisionOnlyDeploy(t *testing.T) {
+	t.Parallel()
 	origin := seedOriginWithDevBranch(t)
 	host := deploy.HostForTest(t.TempDir(), deploy.LocalRunner{})
 
@@ -760,6 +788,7 @@ func discoveryHostForTest() deploy.Host {
 }
 
 func TestDeployPathDiscoveryReadsTheLayoutFromTheServer(t *testing.T) {
+	t.Parallel()
 	root := t.TempDir()
 	home := filepath.Join(root, "home")
 	deployerDir := filepath.Join(home, ".deployer")
@@ -790,6 +819,7 @@ func TestDeployPathDiscoveryReadsTheLayoutFromTheServer(t *testing.T) {
 }
 
 func TestDeployPathDiscoveryRefusesToGuess(t *testing.T) {
+	t.Parallel()
 	root := t.TempDir()
 	bare := filepath.Join(root, "empty")
 	if err := os.MkdirAll(bare, 0o755); err != nil {
@@ -825,6 +855,7 @@ func TestDeployPathDiscoveryRefusesToGuess(t *testing.T) {
 // A `current` symlink alone is a layout: an in-place target may have no
 // releases directory at all.
 func TestDeployPathDiscoveryAcceptsACurrentSymlink(t *testing.T) {
+	t.Parallel()
 	root := t.TempDir()
 	target := filepath.Join(root, "public_html")
 	if err := os.MkdirAll(target, 0o755); err != nil {
@@ -852,6 +883,7 @@ func TestDeployPathDiscoveryAcceptsACurrentSymlink(t *testing.T) {
 // holder". The refusal named only the path, so an operator had to run
 // `deploy unlock` just to find out who was holding it.
 func TestLockRefusalNamesTheHolder(t *testing.T) {
+	t.Parallel()
 	host := deploy.HostForTest(t.TempDir(), deploy.LocalRunner{})
 	ctx := context.Background()
 	runner := host.Runner()
@@ -875,6 +907,7 @@ func TestLockRefusalNamesTheHolder(t *testing.T) {
 }
 
 func TestDescribeLockOwnerReadsTheRecord(t *testing.T) {
+	t.Parallel()
 	host := deploy.HostForTest(t.TempDir(), deploy.LocalRunner{})
 	ctx := context.Background()
 	if _, err := host.Runner().Run(ctx, "mkdir -p "+host.LockPath(), deploy.RunOptions{}); err != nil {
@@ -914,6 +947,7 @@ func TestDescribeLockOwnerReadsTheRecord(t *testing.T) {
 // whether credentials are *available* at all — and that is the failure that
 // actually happens ("the first project to migrate an environment that pulls from a
 // private repository has build:vendors fail with no preflight warning").
+// serial: uses t.Setenv
 func TestCoreCheckWarnsWhenPrivateRepositoriesHaveNoCredentials(t *testing.T) {
 	t.Setenv("COMPOSER_AUTH", "")
 
@@ -1016,6 +1050,7 @@ func TestCoreCheckWarnsWhenPrivateRepositoriesHaveNoCredentials(t *testing.T) {
 // It is asserted at the check's own boundary rather than through CoreCheck,
 // because the rest of the artifact preflight needs a real manifest and a PHP on
 // the target, neither of which this case is about.
+// serial: uses t.Setenv
 func TestComposerCredentialNoteIsSilentForAnArtifactDeploy(t *testing.T) {
 	t.Setenv("COMPOSER_AUTH", "")
 
@@ -1104,6 +1139,7 @@ func platformFloorFixtureWithOptions(t *testing.T, constraint, targetPHP string,
 var floorFixtureHeavyProbePattern = regexp.MustCompile(`docker|\bphp\b|composer|\bnode\b|\bssh\b`)
 
 func TestCoreCheckFixturePerformsNoHeavyProbes(t *testing.T) {
+	t.Parallel()
 	work := t.TempDir()
 	testutil.WriteFile(t, filepath.Join(work, "composer.lock"), `{"platform":{"php":">=8.4"}}`)
 
@@ -1129,6 +1165,7 @@ func TestCoreCheckFixturePerformsNoHeavyProbes(t *testing.T) {
 // already fails on a series mismatch, so the "wrong series" note would be noise
 // there. A server build still needs it.
 func TestCoreCheckSkipsTheComposerPlatformNoteForArtifactBuilds(t *testing.T) {
+	t.Parallel()
 	artifact := platformFloorFixtureWithOptions(t, ">=8.4", "8.3.35",
 		deploy.Options{Publish: deploy.PublishSymlink, Build: deploy.BuildArtifact})
 	if strings.Contains(artifact, "composer requires") {
@@ -1147,6 +1184,7 @@ func TestCoreCheckSkipsTheComposerPlatformNoteForArtifactBuilds(t *testing.T) {
 // target may be a container the operator is one command away from rebuilding, and
 // a preflight that blocks on it would be wrong as often as it was right.
 func TestCoreCheckWarnsWhenTheTargetIsBelowTheLockedPHPFloor(t *testing.T) {
+	t.Parallel()
 	printed := platformFloorFixture(t, ">=8.4", "8.3.35")
 	// The opening clause is pinned verbatim because the deployment docs quote it:
 	// a warning whose two halves cannot be read apart is one nobody acts on. The
@@ -1162,6 +1200,7 @@ func TestCoreCheckWarnsWhenTheTargetIsBelowTheLockedPHPFloor(t *testing.T) {
 // a project on 8.4, and a preflight that speaks up every time is one people learn
 // to scroll past.
 func TestCoreCheckIsSilentWhenTheTargetMeetsTheLockedPHPFloor(t *testing.T) {
+	t.Parallel()
 	for _, target := range []string{"8.4.0", "8.5.1"} {
 		t.Run(target, func(t *testing.T) {
 			printed := platformFloorFixture(t, ">=8.4", target)
@@ -1177,6 +1216,7 @@ func TestCoreCheckIsSilentWhenTheTargetMeetsTheLockedPHPFloor(t *testing.T) {
 // comparison that drifts quiet on `^8.4` would pass every other case here while
 // missing the same-series upgrade the issue was filed about.
 func TestCoreCheckIsSilentForConstraintsWithoutAFloor(t *testing.T) {
+	t.Parallel()
 	for _, constraint := range []string{"<8.4", "<=8.4", "^8.4 || ^9.0", ">=8.1,<8.4"} {
 		t.Run(constraint, func(t *testing.T) {
 			printed := platformFloorFixture(t, constraint, "8.3.35")
@@ -1205,6 +1245,7 @@ func TestCoreCheckIsSilentForConstraintsWithoutAFloor(t *testing.T) {
 // no minor. Both are misses, which is the only direction this check is allowed to
 // err; neither is a guess dressed as a finding.
 func TestComposerPHPFloorJudgesOnlyTheShapesWithAFloor(t *testing.T) {
+	t.Parallel()
 	for _, tc := range []struct {
 		constraint string
 		floor      string
@@ -1260,6 +1301,7 @@ func TestComposerPHPFloorJudgesOnlyTheShapesWithAFloor(t *testing.T) {
 // source label rides along because a finding that cannot be traced back to the
 // file it came from is one nobody acts on.
 func TestComposerPlatformRequirementNamesTheFileItRead(t *testing.T) {
+	t.Parallel()
 	for _, tc := range []struct {
 		name       string
 		files      map[string]string
@@ -1338,6 +1380,7 @@ func TestComposerPlatformRequirementNamesTheFileItRead(t *testing.T) {
 // (the deploy root *is* the home directory) and `~/.deployer` is the other. The
 // tests that existed passed the candidates in by hand, so this — the list, and the
 // ambiguity rule that depends on it — had never run.
+// serial: uses t.Setenv
 func TestDiscoverDeployPathReadsTheLayoutsARealTargetHas(t *testing.T) {
 	home := t.TempDir()
 	t.Setenv("HOME", home)
@@ -1369,6 +1412,7 @@ func TestDiscoverDeployPathReadsTheLayoutsARealTargetHas(t *testing.T) {
 // site, a failed deploy and a held lock. An error is a warning, never a failure —
 // the site may be down right now and a deploy that repairs it must not be blocked.
 func TestCheckWarnsWhenTheVerifyURLDoesNotAnswer2xx(t *testing.T) {
+	t.Parallel()
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.WriteHeader(http.StatusInternalServerError)
 	}))
@@ -1397,6 +1441,7 @@ func TestCheckWarnsWhenTheVerifyURLDoesNotAnswer2xx(t *testing.T) {
 // anything rather than discovering it after activation — where the site is live,
 // the deploy has failed and the lock is held. The refusal names the opt-in.
 func TestCheckFailsOnARedirectingVerifyURL(t *testing.T) {
+	t.Parallel()
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		http.Redirect(w, r, "/en/", http.StatusFound)
 	}))
@@ -1423,6 +1468,7 @@ func TestCheckFailsOnARedirectingVerifyURL(t *testing.T) {
 // into a failure: the operator asked for that policy, and the site answering 200
 // after the redirect is exactly what the opt-in is for.
 func TestCheckAcceptsARedirectingVerifyURLWhenFollowingIsOptedIn(t *testing.T) {
+	t.Parallel()
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if r.URL.Path == "/" {
 			http.Redirect(w, r, "/en/", http.StatusFound)
@@ -1454,6 +1500,7 @@ func TestCheckAcceptsARedirectingVerifyURLWhenFollowingIsOptedIn(t *testing.T) {
 // (`settings.runtime_reload_command`, an FPM reload or an opcache reset) is the
 // project's to make.
 func TestCheckWarnsWhenASymlinkTargetCachesCompiledScripts(t *testing.T) {
+	t.Parallel()
 	host := deploy.HostForTest(t.TempDir(), deploy.LocalRunner{})
 	sc := deploy.StepContextForTest(host, deploy.Options{Publish: deploy.PublishSymlink})
 	sc.Runner = scriptedRunner{base: deploy.LocalRunner{}, answerSubstring: "Zend OPcache", answerStdout: "1"}
@@ -1475,6 +1522,7 @@ func TestCheckWarnsWhenASymlinkTargetCachesCompiledScripts(t *testing.T) {
 // must not be told about it — and the target must not be probed at all, which is
 // what keeps the check cheap for every project that configures a reload.
 func TestCheckDoesNotWarnWhenTheProjectReloadsTheRuntime(t *testing.T) {
+	t.Parallel()
 	host := deploy.HostForTest(t.TempDir(), deploy.LocalRunner{})
 	runner := &recordingRunner{inner: scriptedRunner{base: deploy.LocalRunner{}, answerSubstring: "Zend OPcache", answerStdout: "1"}}
 	sc := deploy.StepContextForTest(host, deploy.Options{
@@ -1501,6 +1549,7 @@ func TestCheckDoesNotWarnWhenTheProjectReloadsTheRuntime(t *testing.T) {
 // A target whose PHP loads no bytecode cache serves the swap the moment the
 // symlink moves, so there is nothing to warn about.
 func TestCheckDoesNotWarnWhenTheTargetHasNoBytecodeCache(t *testing.T) {
+	t.Parallel()
 	host := deploy.HostForTest(t.TempDir(), deploy.LocalRunner{})
 	sc := deploy.StepContextForTest(host, deploy.Options{Publish: deploy.PublishSymlink})
 	sc.Runner = scriptedRunner{base: deploy.LocalRunner{}, answerSubstring: "Zend OPcache", answerStdout: "0"}
@@ -1519,6 +1568,7 @@ func TestCheckDoesNotWarnWhenTheTargetHasNoBytecodeCache(t *testing.T) {
 // the application already serves, so there is no stale path to warn about — and
 // the probe must not run for it either.
 func TestCheckDoesNotProbeBytecodeCachingForAnInPlaceTarget(t *testing.T) {
+	t.Parallel()
 	host := deploy.HostForTest(t.TempDir(), deploy.LocalRunner{})
 	runner := &recordingRunner{inner: scriptedRunner{base: deploy.LocalRunner{}, answerSubstring: "Zend OPcache", answerStdout: "1"}}
 	sc := deploy.StepContextForTest(host, deploy.Options{Publish: deploy.PublishInPlace})
@@ -1543,6 +1593,7 @@ func TestCheckDoesNotProbeBytecodeCachingForAnInPlaceTarget(t *testing.T) {
 // acquisition, so that directory is ours, and a caller that returns an error
 // without releasing it leaves the next deploy refused for a run that never began.
 func TestLockIsReleasedWhenTheOwnerCannotBeRecorded(t *testing.T) {
+	t.Parallel()
 	host := deploy.HostForTest(t.TempDir(), deploy.LocalRunner{})
 	failing := ownerWriteFailsRunner{base: host.Runner()}
 	host = host.WithRunner(failing)
@@ -1564,6 +1615,7 @@ func TestLockIsReleasedWhenTheOwnerCannotBeRecorded(t *testing.T) {
 // meets: the preflight has to answer from the nearest existing parent rather
 // than make the path so it can find it writable.
 func TestCoreCheckDoesNotCreateAnAbsentDeployPath(t *testing.T) {
+	t.Parallel()
 	root := t.TempDir()
 	absent := filepath.Join(root, "public_html") // a fresh host's normal state
 	sc := deploy.StepContextForTest(deploy.HostForTest(absent, deploy.LocalRunner{}), deploy.Options{})
@@ -1590,6 +1642,7 @@ const probeTail = `; while [ -n "$p" ] && [ ! -e "$p" ] && [ "$p" != "/" ]; do p
 // the target with the shell, so the probe is read-only on the branch that has a
 // remote at all. Asserting the string is hermetic — no runner is invoked.
 func TestWritabilityProbeCommandIsOneReadOnlyShellProbe(t *testing.T) {
+	t.Parallel()
 	root := t.TempDir()
 	absent := filepath.Join(root, "srv", "www", "app", "public_html") // three levels missing
 
@@ -1638,6 +1691,7 @@ func TestWritabilityProbeCommandIsOneReadOnlyShellProbe(t *testing.T) {
 // absent. The runner is a capture wrapper over LocalRunner, so no SSH client is
 // involved.
 func TestWritabilityProbeCommandIsReadOnlyForARemoteHost(t *testing.T) {
+	t.Parallel()
 	remotePath := "/var/www/app/public_html"
 	commands := new([]string)
 	host := deploy.HostForTest(remotePath, deploy.LocalRunner{}).WithRunner(captureRunner{base: deploy.LocalRunner{}, seen: commands})
@@ -1681,6 +1735,7 @@ func TestWritabilityProbeCommandIsReadOnlyForARemoteHost(t *testing.T) {
 // insists on a directory skips the file the shell stops at and names the
 // directory one level above it, which was never tested.
 func TestWritabilityProbeNoteNamesTheAncestorTheShellWalkStopsAt(t *testing.T) {
+	t.Parallel()
 	root := t.TempDir()
 	file := filepath.Join(root, "srv")
 	if err := os.WriteFile(file, []byte("not a directory"), 0o644); err != nil {
@@ -1695,6 +1750,7 @@ func TestWritabilityProbeNoteNamesTheAncestorTheShellWalkStopsAt(t *testing.T) {
 }
 
 func TestCoreCheckCleansUpTheAtomicRenameProbe(t *testing.T) {
+	t.Parallel()
 	root := t.TempDir()
 	deployPath := filepath.Join(root, "public_html")
 	if err := os.MkdirAll(deployPath, 0o755); err != nil {
@@ -1712,6 +1768,7 @@ func TestCoreCheckCleansUpTheAtomicRenameProbe(t *testing.T) {
 // ...but a .dep that was already there and is not empty is the target's state,
 // not the probe's litter: the probe must leave it exactly as it found it.
 func TestCoreCheckLeavesAPreExistingDepDirectoryAlone(t *testing.T) {
+	t.Parallel()
 	root := t.TempDir()
 	deployPath := filepath.Join(root, "public_html")
 	keep := filepath.Join(deployPath, ".dep", "keepme")
@@ -1741,6 +1798,7 @@ func TestCoreCheckLeavesAPreExistingDepDirectoryAlone(t *testing.T) {
 // remove one it found missing itself. Dropping the guard would delete a path the
 // operator created, and nothing else in the check notices.
 func TestCoreCheckLeavesAnExistingEmptyDeployPathAlone(t *testing.T) {
+	t.Parallel()
 	root := t.TempDir()
 	deployPath := filepath.Join(root, "public_html")
 	if err := os.MkdirAll(deployPath, 0o755); err != nil {
@@ -1767,6 +1825,7 @@ func TestCoreCheckLeavesAnExistingEmptyDeployPathAlone(t *testing.T) {
 // the probe has to ask the nearest existing parent — otherwise the preflight is
 // a silent no-op on the first deploy, which is the case it was written for.
 func TestCoreCheckReportsFreeSpaceOnAFreshHost(t *testing.T) {
+	t.Parallel()
 	root := t.TempDir()
 	absent := filepath.Join(root, "public_html")
 	sc := deploy.StepContextForTest(deploy.HostForTest(absent, deploy.LocalRunner{}), deploy.Options{})
@@ -1785,6 +1844,7 @@ func TestCoreCheckReportsFreeSpaceOnAFreshHost(t *testing.T) {
 // `rm -f` used to ride at the end of the `&&` chain, so a refusal short-circuited
 // it, and the surviving link kept `.dep` non-empty, which in turn kept the whole
 // deploy path alive for every later run.
+// serial: uses t.Setenv
 func TestCoreCheckLeavesNothingBehindWhenTheAtomicSwapFails(t *testing.T) {
 	root := t.TempDir()
 	deployPath := filepath.Join(root, "public_html")
@@ -1805,6 +1865,7 @@ func TestCoreCheckLeavesNothingBehindWhenTheAtomicSwapFails(t *testing.T) {
 // tests the file itself and probeAtomicRename reports the shape, so a remote
 // target gets the true reason too.
 func TestCoreCheckRefusesADeployPathThatIsAFile(t *testing.T) {
+	t.Parallel()
 	root := t.TempDir()
 	deployPath := filepath.Join(root, "public_html")
 	if err := os.WriteFile(deployPath, []byte("not a directory"), 0o644); err != nil {
@@ -1857,6 +1918,7 @@ func (r ownerWriteFailsRunner) Run(ctx context.Context, command string, opts dep
 // and `[ "" != "/" ]` both stay true forever. The runner timeout is the bound
 // here: a regression shows up as "timed out" and fails the test in five seconds
 // instead of hanging it for the two-minute production timeout.
+// serial: uses t.Setenv
 func TestTraversalTerminatesWithoutDirname(t *testing.T) {
 	shimDir := t.TempDir()
 	shPath, err := exec.LookPath("sh")
@@ -1891,6 +1953,7 @@ func TestTraversalTerminatesWithoutDirname(t *testing.T) {
 // The guard is the whole change to the command: for a normal absolute path the
 // text is the old traversal with `[ -n "$p" ] &&` in front of its first test.
 func TestTraversalCommandUnchangedForNormalPaths(t *testing.T) {
+	t.Parallel()
 	deployPath := "/var/www/app/public_html"
 	command, _ := deploy.WritabilityProbeCommand(deployPath, false)
 	want := `p='/var/www/app/public_html'; while [ -n "$p" ] && [ ! -e "$p" ] && [ "$p" != "/" ]; do p=$(dirname "$p"); done; test -w "$p"`
@@ -1903,6 +1966,7 @@ func TestTraversalCommandUnchangedForNormalPaths(t *testing.T) {
 // lock mkdir fail with EACCES, and telling the operator to `deploy unlock`
 // cannot fix that.
 func TestCoreLockPermissionErrorIsNotLockHeld(t *testing.T) {
+	t.Parallel()
 	// A mkdir that fails without leaving a lock directory behind is not a held
 	// lock, whatever the reason. A read-only .dep makes it EACCES, but root
 	// ignores directory modes, so for root a dangling symlink at the lock path makes
@@ -1963,6 +2027,7 @@ func TestCoreLockPermissionErrorIsNotLockHeld(t *testing.T) {
 // A lock path that exists as a plain file is not a held lock either: the lock
 // is a directory, and only a directory is the other deploy's lock.
 func TestCoreLockOnlyADirectoryCountsAsHeld(t *testing.T) {
+	t.Parallel()
 	host := deploy.HostForTest(filepath.Join(t.TempDir(), "public_html"), deploy.LocalRunner{})
 	if err := os.MkdirAll(host.DepPath(), 0o755); err != nil {
 		t.Fatalf("seed .dep: %v", err)
@@ -1979,6 +2044,7 @@ func TestCoreLockOnlyADirectoryCountsAsHeld(t *testing.T) {
 // `mkdir -p` creates every missing level, so cleaning up only .dep and the leaf
 // left the levels between the nearest existing parent and the deploy path.
 func TestCoreCheckLeavesNoAncestorOnTwoLevelAbsentPath(t *testing.T) {
+	t.Parallel()
 	root := t.TempDir()
 	first := filepath.Join(root, "sites")
 	absent := filepath.Join(first, "shop", "app")
@@ -1997,6 +2063,7 @@ func TestCoreCheckLeavesNoAncestorOnTwoLevelAbsentPath(t *testing.T) {
 // The upward rmdir stops at the nearest parent that existed and never touches
 // an ancestor that holds anything of its own.
 func TestCoreCheckKeepsAnExistingAncestorAndItsContents(t *testing.T) {
+	t.Parallel()
 	root := t.TempDir()
 	parent := filepath.Join(root, "sites")
 	keep := filepath.Join(parent, "keepme")

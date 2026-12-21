@@ -178,10 +178,14 @@ tests — the fastest way to see where the clock is actually going.
   - `RaceDetectorEnabled` in `internal/testutil/race_on.go` /
     `internal/testutil/race_off.go` is a build tag because Go exposes no runtime
     API for the detector.
-- `t.Parallel()` is effectively unused here and cannot simply be added: the suite
-  has hundreds of `t.Setenv` calls plus an `os.Chdir` helper, both process-global,
-  and Go panics on `t.Setenv` in a parallel test. Parallelising means sharding by
-  package (separate processes), not sprinkling `t.Parallel()`.
+- Tests in `internal/deploy` start with `t.Parallel()` or carry a
+  `// serial: <reason>` doc line; `TestEveryDeployTestDeclaresParallelism` fails
+  when a top-level test has neither. `t.Setenv` and `testutil.Chdir` (now
+  `t.Chdir`) panic in a parallel test, so tests touching process-global state
+  (environment, working directory, umask, or a `*ForTest` seam) stay serial with
+  the reason named. Other packages stay serial until treated the same way:
+  parallelising them is not a matter of sprinkling `t.Parallel()` into tests
+  that share process-global state.
 
 - A test that drives a capability-gated command **out of process** (the
   integration suite runs the real binary) cannot use the in-process stubs: force

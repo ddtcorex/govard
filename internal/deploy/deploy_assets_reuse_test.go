@@ -117,6 +117,7 @@ func stampOf(t *testing.T, releasePath string) string {
 	return strings.TrimSpace(string(body))
 }
 
+// serial: uses os.Chdir; uses testutil.HermeticPHP (t.Setenv); uses testutil.SeedBuildRepo (calls testutil.HermeticPHP, which calls t.Setenv)
 func TestSandboxDeployReusesStaticContentForTheSameArtifact(t *testing.T) {
 	testutil.HermeticPHP(t)
 	work, revision := testutil.SeedBuildRepo(t)
@@ -142,6 +143,7 @@ func TestSandboxDeployReusesStaticContentForTheSameArtifact(t *testing.T) {
 	}
 }
 
+// serial: uses os.Chdir; uses testutil.HermeticPHP (t.Setenv); uses testutil.SeedBuildRepo (calls testutil.HermeticPHP, which calls t.Setenv)
 func TestChangedArtifactRunsTheAssetsTask(t *testing.T) {
 	testutil.HermeticPHP(t)
 	work, revision := testutil.SeedBuildRepo(t)
@@ -176,6 +178,7 @@ func TestChangedArtifactRunsTheAssetsTask(t *testing.T) {
 	}
 }
 
+// serial: uses os.Chdir; uses testutil.HermeticPHP (t.Setenv); uses testutil.SeedBuildRepo (calls testutil.HermeticPHP, which calls t.Setenv)
 func TestChangedAssetsCommandRunsTheAssetsTask(t *testing.T) {
 	testutil.HermeticPHP(t)
 	work, revision := testutil.SeedBuildRepo(t)
@@ -193,6 +196,7 @@ func TestChangedAssetsCommandRunsTheAssetsTask(t *testing.T) {
 	}
 }
 
+// serial: uses os.Chdir; uses testutil.HermeticPHP (t.Setenv); uses testutil.SeedBuildRepo (calls testutil.HermeticPHP, which calls t.Setenv)
 func TestMissingPreviousStaticContentRunsTheAssetsTask(t *testing.T) {
 	testutil.HermeticPHP(t)
 	work, revision := testutil.SeedBuildRepo(t)
@@ -215,6 +219,7 @@ func TestMissingPreviousStaticContentRunsTheAssetsTask(t *testing.T) {
 	}
 }
 
+// serial: uses testutil.HermeticPHP (t.Setenv); uses testutil.SeedBuildRepo (calls testutil.HermeticPHP, which calls t.Setenv)
 func TestRealRemoteAlwaysRunsTheAssetsTask(t *testing.T) {
 	testutil.HermeticPHP(t)
 	work, revision := testutil.SeedBuildRepo(t)
@@ -232,6 +237,7 @@ func TestRealRemoteAlwaysRunsTheAssetsTask(t *testing.T) {
 	}
 }
 
+// serial: uses os.Chdir; uses testutil.HermeticPHP (t.Setenv); uses testutil.SeedBuildRepo (calls testutil.HermeticPHP, which calls t.Setenv)
 func TestTheSandboxReuseCanBeSwitchedOff(t *testing.T) {
 	testutil.HermeticPHP(t)
 	work, revision := testutil.SeedBuildRepo(t)
@@ -249,6 +255,7 @@ func TestTheSandboxReuseCanBeSwitchedOff(t *testing.T) {
 }
 
 func TestAssetsFingerprintFollowsTheManifestDigestAndTheCommand(t *testing.T) {
+	t.Parallel()
 	base := deploy.AssetsFingerprintForTest("aa", "cmd")
 	if again := deploy.AssetsFingerprintForTest("aa", "cmd"); base != again {
 		t.Error("the fingerprint must be stable")
@@ -264,6 +271,7 @@ func TestAssetsFingerprintFollowsTheManifestDigestAndTheCommand(t *testing.T) {
 	}
 }
 
+// serial: uses os.Chdir; uses testutil.HermeticPHP (t.Setenv); uses testutil.SeedBuildRepo (calls testutil.HermeticPHP, which calls t.Setenv)
 func TestBuildTimeAloneDoesNotDefeatTheReuse(t *testing.T) {
 	testutil.HermeticPHP(t)
 	work, revision := testutil.SeedBuildRepo(t)
@@ -295,6 +303,7 @@ func TestBuildTimeAloneDoesNotDefeatTheReuse(t *testing.T) {
 // A storefront artifact lists tens of thousands of files, so its manifest is far
 // past the runner's capture limit. The reuse must not depend on reading the
 // manifest back through the runner, or it never fires on a real project.
+// serial: uses os.Chdir; uses testutil.HermeticPHP (t.Setenv); uses testutil.SeedBuildRepo (calls testutil.HermeticPHP, which calls t.Setenv)
 func TestSandboxDeployReusesStaticContentForAnArtifactWithAHugeManifest(t *testing.T) {
 	testutil.HermeticPHP(t)
 	work, _ := testutil.SeedBuildRepo(t)

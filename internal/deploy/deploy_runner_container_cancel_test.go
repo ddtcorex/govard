@@ -32,6 +32,7 @@ import (
 // TestContainerCancelKillsInnerProcess drives both ways a step is stopped, and
 // asserts the teardown exec was issued, that it read the very record the step
 // wrote, and that the work that record names is actually gone.
+// serial: uses t.Setenv
 func TestContainerCancelKillsInnerProcess(t *testing.T) {
 	cases := []struct {
 		name     string

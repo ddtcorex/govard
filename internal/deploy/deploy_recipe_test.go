@@ -11,6 +11,7 @@ import (
 )
 
 func TestDefaultRecipeDeclaresEveryNeutralTaskInStageOrder(t *testing.T) {
+	t.Parallel()
 	want := []string{
 		"deploy:check", "deploy:lock", "deploy:release", "deploy:code", "deploy:shared", "deploy:writable",
 		"build:vendors", "build:patches", "build:compile", "build:frontend", "build:assets", "deploy:artifact",
@@ -62,6 +63,7 @@ func TestDefaultRecipeDeclaresEveryNeutralTaskInStageOrder(t *testing.T) {
 }
 
 func TestNoFrameworkNameAppearsInDeployPackage(t *testing.T) {
+	t.Parallel()
 	files, err := filepath.Glob(filepath.Join(testutil.RepoRoot(), "internal", "deploy", "*.go"))
 	if err != nil || len(files) == 0 {
 		t.Fatalf("glob internal/deploy: %v (%d files)", err, len(files))

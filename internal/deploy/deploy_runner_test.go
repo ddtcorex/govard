@@ -13,6 +13,7 @@ import (
 )
 
 func TestLocalRunnerCapturesOutputAndWorkingDirectory(t *testing.T) {
+	t.Parallel()
 	dir := t.TempDir()
 	if err := os.WriteFile(filepath.Join(dir, "marker.txt"), []byte("here"), 0o644); err != nil {
 		t.Fatalf("seed marker: %v", err)
@@ -31,6 +32,7 @@ func TestLocalRunnerCapturesOutputAndWorkingDirectory(t *testing.T) {
 }
 
 func TestLocalRunnerReportsNonZeroExitAsCommandError(t *testing.T) {
+	t.Parallel()
 	_, err := deploy.LocalRunner{}.Run(context.Background(), "exit 7", deploy.RunOptions{Dir: t.TempDir()})
 	var cmdErr *deploy.CommandError
 	if !errors.As(err, &cmdErr) {
@@ -45,6 +47,7 @@ func TestLocalRunnerReportsNonZeroExitAsCommandError(t *testing.T) {
 }
 
 func TestLocalRunnerHonoursRunOptionsTimeout(t *testing.T) {
+	t.Parallel()
 	start := time.Now()
 	_, err := deploy.LocalRunner{}.Run(context.Background(), "sleep 30", deploy.RunOptions{Dir: t.TempDir(), Timeout: 500 * time.Millisecond})
 	if err == nil {
@@ -67,6 +70,7 @@ func TestLocalRunnerHonoursRunOptionsTimeout(t *testing.T) {
 // documented way to tell "the run was interrupted" from "the command failed", so
 // the wrapper has to stay see-through.
 func TestCommandErrorUnwrapsToWhatCausedIt(t *testing.T) {
+	t.Parallel()
 	interrupted := &deploy.CommandError{Command: "sleep 60", ExitCode: -1, Err: context.Canceled}
 	if !errors.Is(interrupted, context.Canceled) {
 		t.Fatal("an interrupted command must be detectable with errors.Is(err, context.Canceled)")

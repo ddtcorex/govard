@@ -48,6 +48,7 @@ func stagedUnderSandbox(t *testing.T, root string) []string {
 // The private key used to land in the project's history on `git add -A`: the
 // code claimed the directory was gitignored and nothing ignored it.
 func TestSandboxStateIsNeverStagedByGitAddAll(t *testing.T) {
+	t.Parallel()
 	root := testutil.SandboxProject(t)
 	fake := testutil.SandboxFake()
 	fake.Answers["image inspect"] = "sha256:abc\n"
@@ -80,6 +81,7 @@ func TestSandboxStateIsNeverStagedByGitAddAll(t *testing.T) {
 // Positive control: without the guard the same `git add -A` does stage the key,
 // so the test above can fail.
 func TestSandboxStateIsStagedWithoutTheGuard(t *testing.T) {
+	t.Parallel()
 	root := testutil.SandboxProject(t)
 	if _, err := deploy.EnsureSandboxKey(deploy.SandboxStateDir(root)); err != nil {
 		t.Fatal(err)
@@ -94,6 +96,7 @@ func TestSandboxStateIsStagedWithoutTheGuard(t *testing.T) {
 }
 
 func TestSandboxStateGuardNeverClobbersAUserFile(t *testing.T) {
+	t.Parallel()
 	root := testutil.SandboxProject(t)
 	dir := deploy.SandboxStateDir(root)
 	if err := os.MkdirAll(dir, 0o700); err != nil {
@@ -114,6 +117,7 @@ func TestSandboxStateGuardNeverClobbersAUserFile(t *testing.T) {
 
 // A second run, and a state directory that predates the guard, both end up guarded.
 func TestSandboxStateGuardIsIdempotentAndRepairsAnOldDirectory(t *testing.T) {
+	t.Parallel()
 	root := testutil.SandboxProject(t)
 	dir := deploy.SandboxStateDir(root)
 	if _, err := deploy.EnsureSandboxKey(dir); err != nil {
