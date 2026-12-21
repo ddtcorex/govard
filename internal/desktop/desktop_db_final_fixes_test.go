@@ -8,6 +8,7 @@ import (
 	"strings"
 	"sync/atomic"
 	"testing"
+	"time"
 
 	"govard/internal/desktop"
 )
@@ -123,10 +124,10 @@ func TestFinalFix_ConcurrentSecondTransferRefusedNamingRunningOp(t *testing.T) {
 	)
 	t.Cleanup(restoreReader2)
 	dest3 := filepath.Join(t.TempDir(), "third.sql")
+	completedBefore := len(svcFake.EventsNamed("db:completed"))
 	if _, err := svc.DumpDB("sample-project", dest3); err != nil {
 		t.Fatalf("DumpDB after finish error = %v, want nil", err)
 	}
-	completedBefore := len(svcFake.EventsNamed("db:completed"))
 	waitForDBTransferCondition(t, "third dump completion", func() bool {
 		return len(svcFake.EventsNamed("db:completed")) > completedBefore
 	})
@@ -163,6 +164,13 @@ func TestFinalFix_ImportSwappedBetweenValidateAndRunIsRefused(t *testing.T) {
 	}
 }
 
+type slowCloseFile struct{ *os.File }
+
+func (f *slowCloseFile) Close() error {
+	time.Sleep(50 * time.Millisecond)
+	return f.File.Close()
+}
+
 func TestFinalFix_DumpDestDirRefusedAtOpStart(t *testing.T) {
 	prepareDBTransferTest(t)
 	stubDBTransferSpace(t, 1<<20, 10<<30)
@@ -172,6 +180,15 @@ func TestFinalFix_DumpDestDirRefusedAtOpStart(t *testing.T) {
 		},
 	)
 	t.Cleanup(restoreReader)
+
+	// A slow close widens the gap between the failure event and the cleanup.
+	restoreDest := desktop.SetCreateDBDumpDestForDesktopForTest(
+		func(path string) (io.WriteCloser, error) {
+			file, err := os.Create(path)
+			return &slowCloseFile{File: file}, err
+		},
+	)
+	t.Cleanup(restoreDest)
 
 	svc, fake := newDBTransferService()
 	dir := t.TempDir()
@@ -188,7 +205,7 @@ func TestFinalFix_DumpDestDirRefusedAtOpStart(t *testing.T) {
 	if len(fake.EventsNamed("db:completed")) != 0 {
 		t.Errorf("expected no db:completed when dest is a directory, got %+v", fake.EventsNamed("db:completed"))
 	}
-	if _, statErr := os.Stat(dest + ".partial"); !os.IsNotExist(statErr) {
+	if len(dbDumpPartials(t, dest)) != 0 {
 		t.Errorf("partial file left behind after op-start refusal")
 	}
 }

@@ -53,6 +53,16 @@ func stubDBTransferSpace(t *testing.T, estimate int64, free uint64) {
 	})
 }
 
+// dbDumpPartials lists the temporary files dumps to dest have on disk.
+func dbDumpPartials(t *testing.T, dest string) []string {
+	t.Helper()
+	partials, err := filepath.Glob(dest + "*.partial")
+	if err != nil {
+		t.Fatalf("glob partial files: %v", err)
+	}
+	return partials
+}
+
 func prepareDBTransferTest(t *testing.T) {
 	t.Helper()
 	t.Setenv("HOME", t.TempDir())
@@ -217,7 +227,7 @@ func TestDBDump_PreflightRefusesBeforeWritingByte(t *testing.T) {
 	if _, statErr := os.Stat(dest); !os.IsNotExist(statErr) {
 		t.Errorf("dest file exists after refusal, want nothing written")
 	}
-	if _, statErr := os.Stat(dest + ".partial"); !os.IsNotExist(statErr) {
+	if len(dbDumpPartials(t, dest)) != 0 {
 		t.Errorf("partial file exists after refusal, want nothing written")
 	}
 }
@@ -243,8 +253,7 @@ func TestDBDump_CancelKillsProcessAndRemovesPartial(t *testing.T) {
 		t.Fatalf("DumpDB op id is empty, want a cancellable op")
 	}
 	waitForDBTransferCondition(t, "partial file to appear", func() bool {
-		_, statErr := os.Stat(dest + ".partial")
-		return statErr == nil
+		return len(dbDumpPartials(t, dest)) == 1
 	})
 	if !svc.CancelDBOp(opID) {
 		t.Fatalf("CancelDBOp(%q) = false, want true", opID)
@@ -253,8 +262,7 @@ func TestDBDump_CancelKillsProcessAndRemovesPartial(t *testing.T) {
 		return sawCancel.Load()
 	})
 	waitForDBTransferCondition(t, "partial file removal", func() bool {
-		_, statErr := os.Stat(dest + ".partial")
-		return os.IsNotExist(statErr)
+		return len(dbDumpPartials(t, dest)) == 0
 	})
 	if _, statErr := os.Stat(dest); !os.IsNotExist(statErr) {
 		t.Errorf("dest file exists after cancel, want no completed dump")
@@ -275,6 +283,61 @@ func TestDBDump_CancelKillsProcessAndRemovesPartial(t *testing.T) {
 	}
 	if len(fake.EventsNamed("db:completed")) != 0 {
 		t.Errorf("expected no db:completed after cancel, got %+v", fake.EventsNamed("db:completed"))
+	}
+}
+
+// The registry frees the project as soon as a dump is cancelled, while the
+// cancelled process may still be stopping: its cleanup must not remove the
+// file a new dump to the same destination is writing.
+func TestDBDump_CancelledDumpDoesNotRemoveTheNextDumpsPartial(t *testing.T) {
+	prepareDBTransferTest(t)
+	stubDBTransferSpace(t, 1<<20, 10<<30)
+	var sawCancel atomic.Bool
+	var opened atomic.Int64
+	stopFirst := make(chan struct{})
+	finishSecond := make(chan struct{})
+	restoreReader := desktop.SetOpenDBDumpReaderForDesktopForTest(
+		func(ctx context.Context, _ desktop.DBTransferTarget) (io.ReadCloser, func() error, error) {
+			if opened.Add(1) == 1 {
+				return io.NopCloser(&ctxBlockReader{ctx: ctx, sawCancel: &sawCancel}), func() error { <-stopFirst; return nil }, nil
+			}
+			reader, writer := io.Pipe()
+			go func() {
+				_, _ = writer.Write([]byte(dbTransferMySQLDump))
+				<-finishSecond
+				_ = writer.Close()
+			}()
+			return reader, func() error { return nil }, nil
+		},
+	)
+	t.Cleanup(restoreReader)
+
+	svc, fake := newDBTransferService()
+	dest := filepath.Join(t.TempDir(), "dump.sql")
+	first, err := svc.DumpDB("sample-project", dest)
+	if err != nil {
+		t.Fatalf("first DumpDB error = %v, want nil", err)
+	}
+	waitForDBTransferCondition(t, "first dump to start", func() bool { return opened.Load() == 1 })
+	if !svc.CancelDBOp(first) {
+		t.Fatalf("CancelDBOp(%q) = false, want true", first)
+	}
+	if _, err := svc.DumpDB("sample-project", dest); err != nil {
+		t.Fatalf("second DumpDB error = %v, want nil", err)
+	}
+	waitForDBTransferCondition(t, "second dump to start", func() bool { return opened.Load() == 2 })
+	before := len(dbDumpPartials(t, dest))
+	close(stopFirst)
+	waitForDBTransferCondition(t, "first dump to clean up", func() bool {
+		return len(dbDumpPartials(t, dest)) < before
+	})
+	close(finishSecond)
+	waitForDBTransferCondition(t, "second dump to finish", func() bool { return len(desktop.ListOps()) == 0 })
+	if len(fake.EventsNamed("db:completed")) != 1 {
+		t.Fatalf("second dump did not complete, db:failed events: %+v", fake.EventsNamed("db:failed"))
+	}
+	if got, err := os.ReadFile(dest); err != nil || string(got) != dbTransferMySQLDump {
+		t.Errorf("dest = %q (%v), want the second dump", got, err)
 	}
 }
 
@@ -305,7 +368,7 @@ func TestDBDump_SuccessStreamsProgressAndCompletes(t *testing.T) {
 	if string(got) != payload {
 		t.Errorf("dest is %d bytes, want the %d streamed dump bytes", len(got), len(payload))
 	}
-	if _, statErr := os.Stat(dest + ".partial"); !os.IsNotExist(statErr) {
+	if len(dbDumpPartials(t, dest)) != 0 {
 		t.Errorf("partial file left behind after success")
 	}
 	progress := dbTransferProgressEvents(fake)
@@ -760,7 +823,7 @@ func TestDBDump_MidStreamFailureRemovesPartial(t *testing.T) {
 	if _, statErr := os.Stat(dest); !os.IsNotExist(statErr) {
 		t.Errorf("dest file exists after mid-stream failure, want no completed dump")
 	}
-	if _, statErr := os.Stat(dest + ".partial"); !os.IsNotExist(statErr) {
+	if len(dbDumpPartials(t, dest)) != 0 {
 		t.Errorf("partial file left behind after mid-stream failure, want cleanup")
 	}
 }
@@ -819,7 +882,7 @@ func TestDBDump_PreflightRefusalCreatesNothing(t *testing.T) {
 	if _, statErr := os.Stat(filepath.Dir(filepath.Dir(dest))); !os.IsNotExist(statErr) {
 		t.Errorf("refusal created directories, want nothing left behind")
 	}
-	if _, statErr := os.Stat(dest + ".partial"); !os.IsNotExist(statErr) {
+	if len(dbDumpPartials(t, dest)) != 0 {
 		t.Errorf("refusal created a partial file, want nothing written")
 	}
 	if opened.Load() != 0 {

@@ -1537,7 +1537,11 @@ func streamDBTransfer(ctx context.Context, src io.Reader, dst io.Writer, total i
 func (s *DBService) runDBDump(ctx context.Context, opID string, generation uint64, conn dbConnection, dest string, estimate int64) {
 	defer FinishOp(opID)
 	defer forgetDBTransferOp(opID, generation)
+	// Set once the partial file exists. It runs before the failure event, so
+	// whoever reacts to the event finds the file already gone.
+	discard := func() {}
 	fail := func(err error) {
+		discard()
 		s.emitDBTransfer(opID, generation, EventDBFailed, DBTransferFailed{
 			OpID:    opID,
 			Project: sanitizeUIText(conn.project, 0),
@@ -1551,7 +1555,9 @@ func (s *DBService) runDBDump(ctx context.Context, opID string, generation uint6
 		s.emitDBProgress(opID, generation, conn.project, dbTransferOpKindDump, bytesWritten, estimate, done)
 	}
 
-	partial := dest + ".partial"
+	// Named per op: a cancelled dump may still be stopping when the next one to
+	// the same destination starts, and must only ever remove its own file.
+	partial := dest + "." + opID + ".partial"
 	out, err := createDBDumpDestForDesktop(partial)
 	if err != nil {
 		fail(err)
@@ -1566,12 +1572,13 @@ func (s *DBService) runDBDump(ctx context.Context, opID string, generation uint6
 		fileClosed = true
 		return out.Close()
 	}
-	defer func() {
+	discard = func() {
 		_ = closeFile()
 		if !succeeded {
 			_ = os.Remove(partial)
 		}
-	}()
+	}
+	defer discard()
 
 	if ctx.Err() != nil {
 		fail(ctx.Err())
