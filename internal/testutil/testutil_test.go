@@ -1,12 +1,51 @@
 package testutil_test
 
 import (
+	"os"
 	"os/exec"
 	"strings"
 	"testing"
 
 	"govard/internal/testutil"
 )
+
+func TestChdirPanicsInAParallelTest(t *testing.T) {
+	t.Run("parallel", func(t *testing.T) {
+		t.Parallel()
+		var recovered any
+		func() {
+			defer func() { recovered = recover() }()
+			testutil.Chdir(t, t.TempDir())
+		}()
+		if recovered == nil {
+			t.Fatal("Chdir in a parallel test did not panic")
+		}
+	})
+}
+
+func TestChdirRestoresTheDirectory(t *testing.T) {
+	before, err := os.Getwd()
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Run("chdir", func(t *testing.T) {
+		testutil.Chdir(t, t.TempDir())
+		got, err := os.Getwd()
+		if err != nil {
+			t.Fatal(err)
+		}
+		if got == before {
+			t.Fatalf("Chdir did not change directory; still %s", got)
+		}
+	})
+	after, err := os.Getwd()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if after != before {
+		t.Fatalf("cwd after subtest = %s, want %s", after, before)
+	}
+}
 
 // A deploy preflight asks the target `php -r ...` twice (OPcache, version). In a
 // test the "target" is this machine, so an unstubbed run executes whatever php
