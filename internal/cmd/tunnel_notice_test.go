@@ -24,7 +24,7 @@ func TestTunnelStopWarnsWhenRevertFails(t *testing.T) {
 	pterm.DisableColor()
 	pterm.SetDefaultOutput(&output)
 	t.Cleanup(func() {
-		pterm.EnableColor()
+		pterm.DisableColor()
 		pterm.SetDefaultOutput(os.Stdout)
 	})
 
@@ -50,7 +50,7 @@ func TestTunnelStopSkipsRevertWithoutContainerRuntime(t *testing.T) {
 	pterm.DisableColor()
 	pterm.SetDefaultOutput(&output)
 	t.Cleanup(func() {
-		pterm.EnableColor()
+		pterm.DisableColor()
 		pterm.SetDefaultOutput(os.Stdout)
 	})
 

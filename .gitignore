@@ -14,7 +14,7 @@
 # local configuration. A developer machine whose global ignore lists
 # `.govard.yml` must not be able to keep CI from having it: the tests read it
 # straight out of the checkout, and an untracked fixture fails only in CI.
-!tests/integration/projects/**/.govard.yml
+!tests/integration/testdata/projects/**/.govard.yml
 **/.govard-compose.yml
 **/.govard-compose.yaml
 **/varnish/

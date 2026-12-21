@@ -159,9 +159,11 @@ Desktop operations call the CLI command surface directly (e.g., `govard up`, `go
 │   ├── ui/                  Styled terminal output (pterm)
 │   └── updater/             Background update checking
 ├── docker/                  PHP Dockerfiles and build contexts
-├── tests/                   Unit + integration tests (go test ./tests/...)
+├── tests/                   Cross-package CLI and integration tests
+│   ├── cli/                 Cross-package CLI black-box tests and repository guards
 │   ├── fixtures/            Shared test fixtures
-│   └── integration/         Integration test projects per framework
+│   ├── testdata/            Framework snapshot fixtures
+│   └── integration/         Integration test packages, shared harness + fixture projects
 ├── docs/                    Documentation (VitePress)
 └── scripts/                 Build helpers (macOS pkg, etc.)
 ```

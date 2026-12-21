@@ -13,7 +13,7 @@ BINARY_NAME=govard
 BUILD_DIR=bin
 TEST_BINARY=$(BUILD_DIR)/govard-test
 TEST_BUDGET_BINARY=$(BUILD_DIR)/testbudget
-UNIT_PACKAGES=$(shell go list ./... | grep -v '^govard/tests/integration$$')
+UNIT_PACKAGES=$(shell go list ./... | grep -v '^govard/tests/integration')
 COVER_PACKAGES=$(shell go list ./internal/... | tr '\n' ',' | sed 's/,$$//')
 VERSION_RAW ?= $(shell git describe --tags --dirty --always 2>/dev/null || echo 1.0.0)
 VERSION ?= $(patsubst v%,%,$(VERSION_RAW))
@@ -129,7 +129,7 @@ test-unit: build-test-budget
 
 test-coverage:
 	@echo "Running unit tests with coverage..."
-	go test ./tests -coverprofile=coverage.out -covermode=atomic -coverpkg=$(COVER_PACKAGES)
+	go test $(UNIT_PACKAGES) -coverprofile=coverage.out -covermode=atomic -coverpkg=$(COVER_PACKAGES)
 	go tool cover -func=coverage.out
 	@echo "Coverage profile written to coverage.out"
 
@@ -142,15 +142,15 @@ bench-report: ## Rewrite the docs benchmark table from JSON results (OUT=/tmp/go
 
 test-integration: build-test-binary build-test-budget
 	@echo "Running integration tests (time-budgeted)..."
-	$(TEST_BUDGET_BINARY) -suite integration -stale -- go test -tags integration ./tests/integration/... -json -timeout 30m
+	$(TEST_BUDGET_BINARY) -suite integration -stale -- go test -p 1 -tags integration ./tests/integration/... -json -timeout 30m
 
 test-integration-ci: build-test-binary build-test-budget
 	@echo "Running integration tests (CI mode, time-budgeted)..."
-	$(TEST_BUDGET_BINARY) -suite integration -stale -- go test -tags integration ./tests/integration/... -json -timeout 30m -parallel 4
+	$(TEST_BUDGET_BINARY) -suite integration -stale -- go test -p 1 -tags integration ./tests/integration/... -json -timeout 30m -parallel 4
 
 test-frontend: font-check
 	@echo "Running frontend unit tests..."
-	node --test tests/frontend/*.test.mjs tests/frontend/preview/*.test.mjs
+	node --test desktop/frontend/tests/*.test.mjs desktop/frontend/tests/preview/*.test.mjs
 	pnpm --dir desktop/frontend install --frozen-lockfile
 	pnpm --dir desktop/frontend typecheck
 # Behaviour scenarios drive the real UI over raw CDP, so they need a Chrome
@@ -159,7 +159,7 @@ CHROME_BIN ?= $(shell command -v google-chrome || command -v chromium || command
 
 test-frontend-behaviour:
 	@test -x "$(CHROME_BIN)" || (echo "behaviour tests need Chrome; set CHROME_BIN (tried $$(command -v google-chrome), chromium, /opt/google/chrome/chrome)" && exit 1)
-	CHROME_BIN="$(CHROME_BIN)" node --test --test-concurrency=1 tests/frontend/behaviour/*.behaviour.test.mjs
+	CHROME_BIN="$(CHROME_BIN)" node --test --test-concurrency=1 desktop/frontend/tests/behaviour/*.behaviour.test.mjs
 
 lint-install: ## Install golangci-lint if missing
 	@if ! command -v $(GOLANGCI_LINT_BIN) >/dev/null 2>&1 || ! $(GOLANGCI_LINT_BIN) version | grep -q $(GOLANGCI_LINT_VERSION); then \

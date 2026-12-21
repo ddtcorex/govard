@@ -718,7 +718,7 @@ make test-frontend-behaviour                                     # tự tìm goo
 make test-frontend-behaviour CHROME_BIN=/opt/google/chrome/chrome
 ```
 
-Các kịch bản nằm trong `tests/frontend/behaviour/*.behaviour.test.mjs` và CI
+Các kịch bản nằm trong `desktop/frontend/tests/behaviour/*.behaviour.test.mjs` và CI
 chạy chúng sau `make test-frontend`.
 
 Các React island được mount qua `mountIsland(containerId, element)` trong
@@ -748,12 +748,12 @@ không có container, để `main.js` vẫn khởi động được trên trang 
 | Cửa sổ ứng dụng | Bindings hoạt động | Dữ liệu dự án thực tế |
 | Vite dev (`localhost:5173`) hoặc thư mục `dist/` | Bindings không khả dụng | Dữ liệu mock fallback + toast cảnh báo |
 
-Một test Go (`tests/desktop_frontend_bridge_guard_test.go`) sẽ fail nếu bất kỳ
+Một test Go (`tests/cli/desktop_frontend_bridge_guard_test.go`) sẽ fail nếu bất kỳ
 file frontend nào ngoài `services/bridge.js` và `services/events.js` chạm vào
 `window.go`, `window.runtime`, `desktopBridge.runtime`, `@wailsio/runtime` hoặc
 `bindings/`. Hai module này được type bằng JSDoc kèm `// @ts-check`, nên
 `pnpm typecheck` kiểm tra đúng những shape chúng khai báo; thêm một test Go thứ
-hai (`tests/desktop_bindings_contract_test.go`) fail khi một route trong
+hai (`tests/cli/desktop_bindings_contract_test.go`) fail khi một route trong
 `bridge.js` không còn khớp với bindings đã sinh, nhờ đó việc đổi tên method phía
 Go bị CI chặn thay vì để người dùng phát hiện.
 
@@ -784,7 +784,7 @@ theo id này: nó tra file desktop `"<application id>.desktop"` và **không** d
 `StartupWMClass` cho surface Wayland. Cửa sổ có id không khớp launcher nào sẽ
 thành window-backed app, nên dock hiện thêm một icon thứ hai với tên khác bên
 cạnh icon đã ghim. Hằng số, tên file trong `packaging/linux/`, `StartupWMClass`
-và mục GoReleaser phải luôn khớp nhau — `tests/linux_desktop_entry_test.go` sẽ
+và mục GoReleaser phải luôn khớp nhau — `internal/desktop/linux_desktop_entry_test.go` sẽ
 fail nếu chúng lệch.
 
 ---

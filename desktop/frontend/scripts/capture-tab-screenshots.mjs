@@ -12,8 +12,8 @@ import {
   findFreePort,
   launchChrome,
   openTab,
-} from "../../../tests/frontend/behaviour/support/cdp.mjs";
-import { startVite } from "../../../tests/frontend/behaviour/support/dev-server.mjs";
+} from "../tests/behaviour/support/cdp.mjs";
+import { startVite } from "../tests/behaviour/support/dev-server.mjs";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const FRONTEND_DIR = join(__dirname, "..");

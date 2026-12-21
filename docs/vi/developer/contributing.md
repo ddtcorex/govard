@@ -77,9 +77,10 @@ internal/engine/remote/      Các helper quản lý sync/deploy/SSH từ xa
 internal/proxy/              Các helper định tuyến và TLS của Caddy proxy
 internal/updater/            Logic thông báo và kiểm tra cập nhật phiên bản
 internal/ui/                 Các helper kết xuất terminal
-tests/                       Các unit/contract tests
-tests/integration/           Các bộ tích hợp kiểm thử framework (nặng hơn)
-tests/frontend/              Bộ kiểm thử Node cho frontend desktop
+tests/cli/                   Các kiểm thử CLI đa package và guard hợp đồng
+tests/integration/           Các package kiểm thử tích hợp, harness và fixture theo miền (có tag)
+tests/testdata/              Fixture snapshot framework
+desktop/frontend/tests/      Bộ kiểm thử Node cho frontend desktop
 install.sh                   Script cài đặt hợp nhất
 scripts/                     Script hỗ trợ build (macOS pkg, v.v.)
 .goreleaser.yml              Cấu hình phát hành release artifact
@@ -140,9 +141,8 @@ make test-integration-ci # Chạy các tích hợp kiểm thử song song (hành
 ### Lệnh chạy trực tiếp
 
 ```bash
-go test ./...
-go test ./tests/... -v
-go test -tags integration ./tests/integration/... -v -timeout 30m
+go test $(go list ./... | grep -v '^govard/tests/integration') -v
+go test -p 1 -tags integration ./tests/integration/... -v -timeout 30m
 ```
 
 ---
@@ -169,10 +169,12 @@ http://localhost:34115
 
 | Thư mục | Mục đích |
 | :--- | :--- |
-| `tests/` | Package `tests` — chứa hầu hết các kiểm thử đơn vị (unit tests) |
+| `internal/<pkg>/` | Kiểm thử đơn vị đặt cạnh package mà chúng kiểm tra |
+| `tests/cli/` | Kiểm thử CLI black-box đa package và guard hợp đồng |
 | `tests/fixtures/` | Các file fixture dùng chung cho kiểm thử |
-| `tests/integration/` | Các dự án kiểm thử tích hợp thực tế theo từng framework |
-| `tests/frontend/` | Bộ kiểm thử Node test runner |
+| `tests/testdata/` | Fixture snapshot framework |
+| `tests/integration/` | Các package kiểm thử tích hợp theo miền + harness dùng chung; project fixture ở `tests/integration/testdata/` |
+| `desktop/frontend/tests/` | Bộ kiểm thử Node test runner |
 
 ### Các quy tắc vệ sinh mã kiểm thử (Test Hygiene Rules)
 
@@ -184,20 +186,20 @@ http://localhost:34115
 
 ### Export mã nội bộ phục vụ kiểm thử
 
-Khi một kiểm thử cần truy cập logic nội bộ (unexported) từ gói `internal/cmd`:
+Kiểm thử đơn vị đặt cạnh package mà nó kiểm tra trong `internal/<pkg>/`.
 
-1. Giữ các helper ở phạm vi không export (nội bộ) trong code production.
-2. Thêm các wrapper được export với hậu tố `ForTest`.
-3. Gọi các wrapper này từ package `tests/`.
+1. Ưu tiên test cùng package (`package <pkg>`) khi không tạo import cycle để gọi trực tiếp helper unexported.
+2. Với `package <pkg>_test` bên ngoài, giữ helper production ở phạm vi unexported và chỉ thêm wrapper `ForTest` mỏng khi thực sự cần.
+3. Xoá wrapper `ForTest` khi không còn caller; không thêm wrapper khi chưa có caller.
 
 ```go
 // internal/cmd/thing.go
 func buildThing(...) { ... }  // unexported (nội bộ)
 
-// Export phục vụ kiểm thử (chỉ thêm khi thực sự cần)
+// Export phục vụ kiểm thử (chỉ thêm khi package test bên ngoài cần)
 func BuildThingForTest(...) { return buildThing(...) }
 
-// tests/thing_test.go
+// internal/cmd/thing_test.go (package cmd_test)
 result := cmd.BuildThingForTest(...)
 ```
 
@@ -211,7 +213,7 @@ Khi thêm mới hoặc sửa đổi một lệnh CLI:
 2. Đăng ký lệnh với `rootCmd.AddCommand(...)` (hoặc nhóm lệnh con tương ứng).
 3. Đảm bảo các cờ (flags) được định nghĩa rõ ràng kèm trợ giúp cụ thể.
 4. Trả về lỗi kèm ngữ cảnh rõ ràng: `fmt.Errorf("operation: %w", err)`.
-5. Bổ sung/điều chỉnh kiểm thử trong thư mục `tests/`.
+5. Bổ sung/điều chỉnh kiểm thử cạnh package sở hữu, hoặc trong `tests/cli` cho luồng CLI đa package.
 6. Cập nhật tài liệu hướng dẫn nếu lệnh hoặc cờ đó thay đổi giao diện sử dụng với user.
 
 ---

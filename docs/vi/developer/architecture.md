@@ -159,9 +159,11 @@ Các thao tác trên Desktop gọi trực tiếp tới tầng CLI (ví dụ: `go
 │   ├── ui/                  Định dạng terminal output (pterm)
 │   └── updater/             Kiểm tra cập nhật chạy ngầm
 ├── docker/                  PHP Dockerfiles và các file build context
-├── tests/                   Unit + integration tests (go test ./tests/...)
+├── tests/                   Kiểm thử CLI đa package và tích hợp
+│   ├── cli/                 Kiểm thử CLI black-box đa package và guard hợp đồng
 │   ├── fixtures/            Các file fixture test dùng chung
-│   └── integration/         Các dự án test integration cho từng framework
+│   ├── testdata/            Fixture snapshot framework
+│   └── integration/         Các package test integration theo miền, harness + project fixture
 ├── docs/                    Tài liệu (VitePress)
 └── scripts/                 Script bổ trợ build (macOS pkg, v.v.)
 ```

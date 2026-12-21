@@ -16,7 +16,7 @@ seam onto the Wails v3 runtime.
 - Every bound method that returns an error opens with
   `defer RecoverPanic(&err, "<Name>")`, because a panic in a service call must
   reach the UI as an error instead of killing the app.
-  `tests/desktop_service_panic_guard_test.go` fails when one does not.
+  `internal/desktop/desktop_service_panic_guard_test.go` fails when one does not.
 - `close.go` holds the whole close decision (`decideClose` plus the `closeGate`
   that lets an explicit quit through the window hook), `sni_linux.go` probes the
   session bus for a tray host, and `tray_wails.go` builds the tray menu.

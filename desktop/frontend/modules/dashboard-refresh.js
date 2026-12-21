@@ -1,6 +1,6 @@
 /**
  * Dashboard refresh orchestration, dependency-injected so node tests can drive
- * it with deferred promises (see tests/frontend/dashboard_refresh_core.test.mjs).
+ * it with deferred promises (see desktop/frontend/tests/dashboard_refresh_core.test.mjs).
  * main.js wires the production collaborators; the logic lives here, in one
  * place, so a revert to sequential awaits or to a blanking catch breaks the
  * runtime tests, not just a source grep.

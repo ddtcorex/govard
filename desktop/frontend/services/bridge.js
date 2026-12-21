@@ -178,7 +178,7 @@ export const CANCEL_CALL_OBJECT_ID = 10;
 /**
  * Test and preview/record seam: replace the Wails runtime transport, returns a
  * restore function. It lives here rather than in a preview module because the
- * frontend runtime guard (tests/desktop_frontend_bridge_guard_test.go) allows
+ * frontend runtime guard (tests/cli/desktop_frontend_bridge_guard_test.go) allows
  * exactly two modules to touch the runtime or the generated bindings, and
  * bridge.js is one of them. The runtime import is dynamic so node tests that
  * import this module still never load the browser runtime.

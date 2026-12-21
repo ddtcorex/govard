@@ -3,7 +3,7 @@
 # Cold/warm benchmark for the Govard-owned Magento lint backend.
 #
 # It drives the real `govard audit run` CLI against the checked-in
-# tests/integration/projects/magento2/audit-module fixture, once cold and then
+# tests/integration/testdata/projects/magento2/audit-module fixture, once cold and then
 # twice warm, for each of the three audit target modes, and emits one JSON object
 # per pass (JSONL) with these fields:
 #
@@ -48,7 +48,7 @@ REPO_ROOT=$(dirname -- "$SCRIPTS_DIR")
 
 OUTPUT=""
 GOVARD_BIN=""
-FIXTURE="$REPO_ROOT/tests/integration/projects/magento2/audit-module"
+FIXTURE="$REPO_ROOT/tests/integration/testdata/projects/magento2/audit-module"
 PROJECT_PHP="8.3"
 WARM_PASSES=2
 KEEP_WORKDIR=0

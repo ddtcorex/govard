@@ -6,12 +6,12 @@ This directory contains integration tests for the Govard project. These tests ve
 
 ```
 tests/integration/
-├── integration_test.go   # Core test utilities and helpers
-├── framework_test.go     # Framework detection and configuration tests
-├── cli_test.go           # CLI command integration tests
-├── docker_test.go        # Docker operations tests
-├── blueprint_test.go     # Blueprint rendering tests
-└── workflow_test.go      # End-to-end workflow tests
+├── harness/              # Shared test environment, shims and sandbox lifecycle
+├── deploy/               # Deploy and sandbox integration tests
+├── bootstrap/            # Bootstrap and config integration tests
+├── framework/            # Framework integration tests
+├── cli/                  # CLI and workflow integration tests
+└── testdata/projects/    # Fixture projects
 ```
 
 ## Running Tests
@@ -40,26 +40,26 @@ make test-integration
 
 ```bash
 # Unit-only (default path used by Makefile)
-go test $(go list ./... | grep -v '^govard/tests/integration$') -v -short
+go test $(go list ./... | grep -v '^govard/tests/integration') -v -short
 
 # Integration-only (explicit tag required)
-go test -tags integration ./tests/integration/... -v -timeout 30m
+go test -p 1 -tags integration ./tests/integration/... -v -timeout 30m
 ```
 
 ### Run specific test categories
 
 ```bash
 # Framework detection tests
-go test -tags integration ./tests/integration/... -v -run TestFramework
+go test -p 1 -tags integration ./tests/integration/... -v -run TestFramework
 
 # CLI tests
-go test -tags integration ./tests/integration/... -v -run TestCLI
+go test -p 1 -tags integration ./tests/integration/... -v -run TestCLI
 
 # Blueprint tests
-go test -tags integration ./tests/integration/... -v -run TestRender
+go test -p 1 -tags integration ./tests/integration/... -v -run TestRender
 
 # Docker tests
-go test -tags integration ./tests/integration/... -v -run TestDocker
+go test -p 1 -tags integration ./tests/integration/... -v -run TestDocker
 ```
 
 ## Test Environment
@@ -67,7 +67,7 @@ go test -tags integration ./tests/integration/... -v -run TestDocker
 The integration tests create a test environment that includes:
 
 1. **Test Binary**: A govard binary is built specifically for testing
-2. **Fixture Projects**: reusable projects live under `tests/integration/projects/`
+2. **Fixture Projects**: reusable projects live under `tests/integration/testdata/projects/`
 3. **Temporary Copies**: fixtures are copied into temporary directories per test
 4. **Blueprint Copies**: blueprints can be copied to test projects for rendering
 
@@ -76,7 +76,7 @@ The integration tests create a test environment that includes:
 Integration fixtures are stored in-repo and copied per test for isolation:
 
 ```text
-tests/integration/projects/
+tests/integration/testdata/projects/
 └── magento2/
     ├── clone-basic/
     ├── fresh-basic/

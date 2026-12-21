@@ -13,7 +13,7 @@
 //
 // The real module comes from bridge.js's loadGeneratedModules, not from a direct
 // import: preview files must stay clear of the runtime and the bindings path,
-// which tests/desktop_frontend_bridge_guard_test.go enforces.
+// which tests/cli/desktop_frontend_bridge_guard_test.go enforces.
 import { __setBindingsLoaderForTest, loadGeneratedModules } from "../services/bridge.js";
 import { createRecordingLoader } from "./record.js";
 

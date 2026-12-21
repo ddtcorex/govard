@@ -76,8 +76,8 @@ make test-integration  # integration tests (requires Docker + built bin/govard-t
 make build             # build CLI for current platform
 
 # Direct equivalents
-go test ./...                  # all unit tests
-go test -tags integration ./...  # integration tests
+go test $(go list ./... | grep -v '^govard/tests/integration')  # all unit tests
+go test -p 1 -tags integration ./tests/integration/...  # integration tests
 go vet ./...                   # static analysis
 gofmt -s -l .                  # should produce no output (no drift)
 ```
@@ -142,6 +142,7 @@ Do not claim verified/done/clean without having actually run the checks — be r
 - Never log secrets, tokens, private keys, or DB passwords.
 - `internal/conventions/` holds only constants used by ≥2 packages or truly cross-cutting ones — verify with `grep -rl "conventions\.<Name>"` before adding a new framework-specific constant there.
 - `internal/engine/` and `internal/cmd/` must not branch on hardcoded framework names (`cfg.Framework == "magento2"`) — expose behavior as a framework-registered capability instead (`internal/engine/framework_capabilities.go`).
+- Unit tests live beside the package they exercise (`internal/<pkg>/*_test.go`); cross-package CLI black-box tests live in `tests/cli`.
 
 ## Package Visibility
 

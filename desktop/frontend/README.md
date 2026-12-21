@@ -30,12 +30,12 @@ build depends on it, because `embed.go` embeds `dist/`.
 | `assets/styles-src.css` | Tailwind source; `styles.css` is build output and is not committed |
 | `dist/` | Vite build output, not committed (`dist/.gitkeep` keeps the embed valid) |
 
-A Go test (`tests/desktop_frontend_bridge_guard_test.go`) fails if any file other
+A Go test (`tests/cli/desktop_frontend_bridge_guard_test.go`) fails if any file other
 than the two `services/` modules touches `window.go`, `window.runtime`,
 `desktopBridge.runtime`, `@wailsio/runtime` or `bindings/`.
 
 `services/bridge.js` maps a frontend call to a generated service function, and a
-Go test (`tests/desktop_bindings_contract_test.go`) fails when a route no longer
+Go test (`tests/cli/desktop_bindings_contract_test.go`) fails when a route no longer
 matches the generated bindings, so a renamed Go method is caught in CI rather
 than by a user. `bindings/` is excluded from `tsc`; it is generated code.
 
