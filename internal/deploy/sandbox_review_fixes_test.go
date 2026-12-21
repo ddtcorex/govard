@@ -12,6 +12,7 @@ import (
 )
 
 func TestSandboxReuseSettingIsADeclaredSetting(t *testing.T) {
+	t.Parallel()
 	err := deploy.ValidateSettings(deploy.DefaultRecipe(), map[string]any{"sandbox_reuse_assets": false})
 	if err != nil {
 		t.Fatalf("the documented off switch must validate, got %v", err)
@@ -22,6 +23,7 @@ func TestSandboxReuseSettingIsADeclaredSetting(t *testing.T) {
 }
 
 func TestOnlyTheSandboxRemoteMaySetTheSandboxFlag(t *testing.T) {
+	t.Parallel()
 	remote := engine.RemoteConfig{Host: "prod.example.com", User: "deploy", Path: "/var/www", Port: 22,
 		Auth: engine.RemoteAuth{Method: "ssh-agent"}, Sandbox: true}
 	config := engine.Config{
@@ -46,6 +48,7 @@ func TestOnlyTheSandboxRemoteMaySetTheSandboxFlag(t *testing.T) {
 // A server build has no artifact manifest. The fingerprint then has no basis, so
 // the assets task must run every time: two revisions render the same pinned
 // command, and reusing the first one's static content would ship stale assets.
+// serial: uses os.Chdir; uses testutil.HermeticPHP (t.Setenv); uses testutil.SeedBuildRepo (calls testutil.HermeticPHP, which calls t.Setenv)
 func TestServerBuildNeverReusesStaticContent(t *testing.T) {
 	testutil.HermeticPHP(t)
 	work, revision := testutil.SeedBuildRepo(t)
@@ -89,6 +92,7 @@ func TestServerBuildNeverReusesStaticContent(t *testing.T) {
 // Docker picks a fresh web port for every new container, so the base URL stored
 // in a kept database names a port nothing listens on any more.
 func TestPopulatedVolumeStillPointsTheDatabaseAtTheNewWebPort(t *testing.T) {
+	t.Parallel()
 	request := seededMediaRequest(t)
 	request.SeedEnvSource = "app/etc/env.php"
 	var gotBaseURL string
@@ -113,6 +117,7 @@ func TestPopulatedVolumeStillPointsTheDatabaseAtTheNewWebPort(t *testing.T) {
 }
 
 func TestPopulatedVolumeWithAStoppedOriginSaysTheBaseURLMayBeStale(t *testing.T) {
+	t.Parallel()
 	request := seededMediaRequest(t)
 	request.SeedOriginRunning = false
 	// Nothing to copy, so the stopped origin is only a reason the URL cannot be
@@ -134,6 +139,7 @@ func TestPopulatedVolumeWithAStoppedOriginSaysTheBaseURLMayBeStale(t *testing.T)
 }
 
 func TestRefusedSeriesOnRecreateKeepsTheWorkingContainer(t *testing.T) {
+	t.Parallel()
 	origin, _ := testutil.SeedGitRepo(t)
 	request := seedSandboxUpRequest(t, t.TempDir(), origin)
 	request.Recreate = true
@@ -172,6 +178,7 @@ func twoDeploysStamps(t *testing.T, recipe deploy.Recipe) (first, second string)
 }
 
 // An optional step that failed produced nothing worth recording.
+// serial: uses os.Chdir; uses testutil.HermeticPHP (t.Setenv); uses testutil.SeedBuildRepo (calls testutil.HermeticPHP, which calls t.Setenv)
 func TestFailedOptionalAssetsStepIsNotRecordedForReuse(t *testing.T) {
 	first, second := twoDeploysStamps(t, assetsRecipeWith(deploy.Task{Optional: true, Command: stampCommand + " && false"}))
 	if first == second {
@@ -181,6 +188,7 @@ func TestFailedOptionalAssetsStepIsNotRecordedForReuse(t *testing.T) {
 
 // An absolute symlink points into the release it was made in, so a hard-linked
 // copy of the tree would keep pointing at a release that is later pruned.
+// serial: uses os.Chdir; uses testutil.HermeticPHP (t.Setenv); uses testutil.SeedBuildRepo (calls testutil.HermeticPHP, which calls t.Setenv)
 func TestAbsoluteSymlinkInTheOutputPreventsReuse(t *testing.T) {
 	command := stampCommand + " && ln -sfn {{release_path}}/app.php pub/static/frontend/link.php"
 	first, second := twoDeploysStamps(t, assetsRecipeWith(deploy.Task{Command: command}))
@@ -192,6 +200,7 @@ func TestAbsoluteSymlinkInTheOutputPreventsReuse(t *testing.T) {
 // A new container on a kept database still needs its files from the origin, so a
 // stopped origin is reported in the origin's own words before anything is copied.
 func TestKeptDatabaseWithAStoppedOriginAndFilesToCopyIsAnActionableError(t *testing.T) {
+	t.Parallel()
 	request := seededMediaRequest(t)
 	request.SeedOriginRunning = false
 	fake := freshSandboxFake()
@@ -207,6 +216,7 @@ func TestKeptDatabaseWithAStoppedOriginAndFilesToCopyIsAnActionableError(t *test
 }
 
 func TestKeptDatabaseWithAStoppedOriginAndNothingToCopyStillComesUp(t *testing.T) {
+	t.Parallel()
 	request := seededMediaRequest(t)
 	request.SeedOriginRunning = false
 	request.SeedMediaSource, request.SeedMediaTarget, request.SeedEnvSource = "", "", ""

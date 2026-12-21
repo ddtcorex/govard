@@ -21,6 +21,7 @@ import (
 // This is the test that turns the claim into a fact. The recipe is synthetic so
 // the difference it makes is deterministic: one build task writes two files,
 // one of them into a directory that does not exist in the checkout.
+// serial: uses testutil.HermeticPHP (t.Setenv); uses testutil.SeedBuildRepo (calls testutil.HermeticPHP, which calls t.Setenv)
 func TestBuildModesProduceTheSameRelease(t *testing.T) {
 	testutil.HermeticPHP(t)
 	work, revision := testutil.SeedBuildRepo(t)

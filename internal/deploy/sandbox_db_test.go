@@ -12,6 +12,7 @@ import (
 )
 
 func TestResolveSandboxDBDefault(t *testing.T) {
+	t.Parallel()
 	cases := []struct {
 		engine, version, want string
 		wantErr               string
@@ -42,6 +43,7 @@ func TestResolveSandboxDBDefault(t *testing.T) {
 }
 
 func TestParseSandboxDBIsAClosedSet(t *testing.T) {
+	t.Parallel()
 	for in, want := range map[string]string{"": "", "default": "", "mariadb:10.6": "mariadb:10.6", " MariaDB:11.4 ": "mariadb:11.4"} {
 		if got, err := deploy.ParseSandboxDB(in); err != nil || got != want {
 			t.Errorf("ParseSandboxDB(%q) = %q, %v", in, got, err)
@@ -55,6 +57,7 @@ func TestParseSandboxDBIsAClosedSet(t *testing.T) {
 }
 
 func TestSandboxDockerfileInstallsTheRequestedMariaDB(t *testing.T) {
+	t.Parallel()
 	df, err := deploy.SandboxDockerfile(deploy.SandboxSpec{Profile: deploy.SandboxProfileFull, DB: "mariadb:10.6"})
 	if err != nil {
 		t.Fatal(err)
@@ -73,6 +76,7 @@ func TestSandboxDockerfileInstallsTheRequestedMariaDB(t *testing.T) {
 }
 
 func TestSandboxDockerfileDefaultDBIsUnchangedAndSeriesChangesTheTag(t *testing.T) {
+	t.Parallel()
 	base := deploy.SandboxSpec{Project: "p", Profile: deploy.SandboxProfileFull}
 	df, _ := deploy.SandboxDockerfile(base)
 	if strings.Contains(df, "mariadb.com") {
@@ -102,6 +106,7 @@ func TestSandboxDockerfileDefaultDBIsUnchangedAndSeriesChangesTheTag(t *testing.
 }
 
 func TestSandboxUpRefusesAMySQLStackOnTheFullProfile(t *testing.T) {
+	t.Parallel()
 	origin, _ := testutil.SeedGitRepo(t)
 	request := seedSandboxUpRequest(t, t.TempDir(), origin)
 	request.DBEngine, request.DBVersion = "mysql", "8.0"
@@ -118,6 +123,7 @@ func TestSandboxUpRefusesAMySQLStackOnTheFullProfile(t *testing.T) {
 }
 
 func TestSandboxUpReportsTheInstalledDatabase(t *testing.T) {
+	t.Parallel()
 	origin, _ := testutil.SeedGitRepo(t)
 	request := seedSandboxUpRequest(t, t.TempDir(), origin)
 	request.DBEngine, request.DBVersion = "mariadb", "10.6"
@@ -136,6 +142,7 @@ func TestSandboxUpReportsTheInstalledDatabase(t *testing.T) {
 }
 
 func TestSandboxUpSkipsTheSeedWhenTheProfileHasNoDatabase(t *testing.T) {
+	t.Parallel()
 	for _, profile := range []string{deploy.SandboxProfileBasic, deploy.SandboxProfilePHP} {
 		origin, _ := testutil.SeedGitRepo(t)
 		request := seedSandboxUpRequest(t, t.TempDir(), origin)

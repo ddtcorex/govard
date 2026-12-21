@@ -37,6 +37,7 @@ const maintenanceStub = "#!/bin/sh\n" +
 // purpose. Executed against a stub, because which directory a step runs in is a
 // property of the command line, not of the template text.
 func TestMagento2MaintenanceModeIsSetOnTheServedRelease(t *testing.T) {
+	t.Parallel()
 	deployPath := t.TempDir()
 	release := filepath.Join(deployPath, "releases", "2")
 	served := filepath.Join(deployPath, "public_html")
@@ -99,6 +100,7 @@ func TestMagento2MaintenanceModeIsSetOnTheServedRelease(t *testing.T) {
 // window must be a no-op rather than a failed step — and it must never fall back to
 // the release being built, whose flag would take the site down at the swap.
 func TestMagento2MaintenanceWindowIsANoOpWithoutAServedApplication(t *testing.T) {
+	t.Parallel()
 	for _, testCase := range []struct {
 		name  string
 		serve func(t *testing.T, served string)
@@ -195,6 +197,7 @@ func TestMagento2MaintenanceWindowIsANoOpWithoutAServedApplication(t *testing.T)
 // that must keep the window short bounds it with `deploy.maintenance_timeout`, and
 // a database dump — the one step inside it that can take minutes — is opt-in.
 func TestMagento2SymlinkDeployAlwaysTakesTheMaintenanceWindow(t *testing.T) {
+	t.Parallel()
 	plan, err := deploy.BuildPlanForTest(magento2.DeployRecipe(), nil)
 	if err != nil {
 		t.Fatalf("plan: %v", err)

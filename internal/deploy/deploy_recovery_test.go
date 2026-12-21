@@ -20,6 +20,7 @@ import (
 // duration. Without it the tail's deploy:unlock removes whatever lock sits at
 // that path, which may belong to a deploy that is still running.
 func TestRecoveryRunCannotStealAnotherRunsLock(t *testing.T) {
+	t.Parallel()
 	host := deploy.HostForTest(t.TempDir(), deploy.LocalRunner{})
 	lock := host.LockPath()
 	if err := os.MkdirAll(lock, 0o755); err != nil {
@@ -56,6 +57,7 @@ func TestRecoveryRunCannotStealAnotherRunsLock(t *testing.T) {
 // resolves to the directory that holds every release, so activation would
 // publish all of them at once. A step past prepare must refuse to run.
 func TestRunRefusesAPostPrepareStepWithoutAReleaseNumber(t *testing.T) {
+	t.Parallel()
 	host := deploy.HostForTest(t.TempDir(), deploy.LocalRunner{})
 	plan, err := deploy.BuildPlanForTest(deploy.RecipeForTest("test", []deploy.Task{
 		{ID: deploy.TaskLock, Stage: deploy.StagePrepare, Command: "true"},
@@ -85,6 +87,7 @@ func TestRunRefusesAPostPrepareStepWithoutAReleaseNumber(t *testing.T) {
 // the lock is held while it runs, so this test can tell "took the lock" from
 // "never took one".
 func TestResumedRunHoldsAndReleasesItsOwnLock(t *testing.T) {
+	t.Parallel()
 	host := deploy.HostForTest(t.TempDir(), deploy.LocalRunner{})
 	lock := host.LockPath()
 	activated := filepath.Join(host.DeployPath, "activated")
@@ -128,6 +131,7 @@ func TestResumedRunHoldsAndReleasesItsOwnLock(t *testing.T) {
 // needs no resume — which is the rule the docs state and the code used to be
 // broader than.
 func TestDeployFromRequiresResumeOnlyPastTheReleaseTask(t *testing.T) {
+	t.Parallel()
 	plan, err := deploy.BuildPlanForTest(deploy.RecipeForTest("test", []deploy.Task{
 		{ID: deploy.TaskCheck, Stage: deploy.StagePrepare, Command: "true"},
 		{ID: deploy.TaskRelease, Stage: deploy.StagePrepare, Command: "true"},
@@ -161,6 +165,7 @@ func TestDeployFromRequiresResumeOnlyPastTheReleaseTask(t *testing.T) {
 // releases a live lock and puts two runs on the same release directory,
 // including its migrations. Only a lock that is gone or stale makes it ours.
 func TestResumeRefusesARunningReleaseUnderAFreshLock(t *testing.T) {
+	t.Parallel()
 	host := deploy.HostForTest(t.TempDir(), deploy.LocalRunner{})
 	ctx := context.Background()
 	if err := os.MkdirAll(host.ReleasePath("2")+"/.dep", 0o755); err != nil {
@@ -214,6 +219,7 @@ func (r lockProbeTransportRunner) Run(ctx context.Context, command string, opts 
 // running right now and put two runs on the same release directory, migrations
 // included — the exact outcome the lock exists to prevent.
 func TestResumeRefusesWhenTheLockCannotBeChecked(t *testing.T) {
+	t.Parallel()
 	host := deploy.HostForTest(t.TempDir(), deploy.LocalRunner{})
 	ctx := context.Background()
 	if err := os.MkdirAll(host.ReleasePath("2")+"/.dep", 0o755); err != nil {
@@ -245,6 +251,7 @@ func TestResumeRefusesWhenTheLockCannotBeChecked(t *testing.T) {
 // A failed release below a newer live one is history, not work in progress:
 // resuming it would activate an older revision over the live release.
 func TestResumeRefusesAReleaseOlderThanTheLiveOne(t *testing.T) {
+	t.Parallel()
 	host := deploy.HostForTest(t.TempDir(), deploy.LocalRunner{})
 	ctx := context.Background()
 	for number, status := range map[string]string{"3": deploy.StatusFailed, "4": deploy.StatusOK} {
@@ -280,6 +287,7 @@ func TestResumeRefusesAReleaseOlderThanTheLiveOne(t *testing.T) {
 // older release, never this one: refusing it leaves `deploy unlock --force` and a
 // fresh full deploy as the only way to close a maintenance window.
 func TestResumeContinuesTheLiveReleaseWhenItIsUnfinished(t *testing.T) {
+	t.Parallel()
 	host := deploy.HostForTest(t.TempDir(), deploy.LocalRunner{})
 	ctx := context.Background()
 	if err := os.MkdirAll(host.ReleasePath("3")+"/.dep", 0o755); err != nil {
@@ -312,6 +320,7 @@ func TestResumeContinuesTheLiveReleaseWhenItIsUnfinished(t *testing.T) {
 // restored, and the error names a command that works: the lock belongs to the
 // caller and is already released, so telling the operator to unlock is wrong.
 func TestAFailedInPlaceRollbackLeavesTheTargetUsable(t *testing.T) {
+	t.Parallel()
 	host := deploy.HostForTest(t.TempDir(), deploy.LocalRunner{})
 	ctx := context.Background()
 	target := deploy.NewReleaseForTest("5", "rev-5", "main")
@@ -369,6 +378,7 @@ func TestAFailedInPlaceRollbackLeavesTheTargetUsable(t *testing.T) {
 // maintenance:enable, which is why shaping the plan alone was not enough. If the
 // tail fails the window stays open, the same policy the deploy lock follows.
 func TestInPlaceRollbackOpensTheWindowBeforeItsTail(t *testing.T) {
+	t.Parallel()
 	host := deploy.HostForTest(t.TempDir(), deploy.LocalRunner{})
 	log := filepath.Join(t.TempDir(), "window.log")
 	echo := func(line string) string { return "echo " + line + " >> " + log }
@@ -415,6 +425,7 @@ func TestInPlaceRollbackOpensTheWindowBeforeItsTail(t *testing.T) {
 // therefore does not verify when a restore follows; the rollback verifies once,
 // afterwards.
 func TestInPlaceRollbackHoldsBackVerifyWhenARestoreFollows(t *testing.T) {
+	t.Parallel()
 	log := filepath.Join(t.TempDir(), "tail.log")
 	echo := func(line string) string { return "echo " + line + " >> " + log }
 	tasks := []deploy.Task{
@@ -466,6 +477,7 @@ func TestInPlaceRollbackHoldsBackVerifyWhenARestoreFollows(t *testing.T) {
 // properties the caller relies on when it folds `--with-db` and `--no-verify`
 // into the same three closures.
 func TestAfterRestoreRunsRestoreThenFlushThenVerify(t *testing.T) {
+	t.Parallel()
 	var order []string
 	step := func(name string) func() error {
 		return func() error {

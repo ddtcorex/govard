@@ -12,6 +12,7 @@ import (
 )
 
 func TestDBBackupIsANoOpUnlessRequested(t *testing.T) {
+	t.Parallel()
 	host := deploy.HostForTest(t.TempDir(), deploy.LocalRunner{})
 	release := deploy.NewReleaseForTest("1", "abcdef", "main")
 	release.Path = host.ReleasePath("1")
@@ -30,6 +31,7 @@ func TestDBBackupIsANoOpUnlessRequested(t *testing.T) {
 }
 
 func TestDBBackupWritesIntoTheReleasesBackupDirectoryAndRecordsIt(t *testing.T) {
+	t.Parallel()
 	host := deploy.HostForTest(t.TempDir(), deploy.LocalRunner{})
 	release := deploy.NewReleaseForTest("3", "abcdef", "main")
 	release.Path = host.ReleasePath("3")
@@ -56,6 +58,7 @@ func TestDBBackupWritesIntoTheReleasesBackupDirectoryAndRecordsIt(t *testing.T) 
 }
 
 func TestDBRestoreRefusesAReleaseWithoutARecordedBackup(t *testing.T) {
+	t.Parallel()
 	host := deploy.HostForTest(t.TempDir(), deploy.LocalRunner{})
 	release := deploy.NewReleaseForTest("2", "abcdef", "main")
 	release.Path = host.ReleasePath("2")
@@ -70,6 +73,7 @@ func TestDBRestoreRefusesAReleaseWithoutARecordedBackup(t *testing.T) {
 }
 
 func TestDBRestoreReadsThePathFromTheReleaseRecord(t *testing.T) {
+	t.Parallel()
 	host := deploy.HostForTest(t.TempDir(), deploy.LocalRunner{})
 	backup := filepath.Join(host.DeployPath, "shared", "backups", "deploy", "2", "dump.sql")
 	if err := os.MkdirAll(filepath.Dir(backup), 0o755); err != nil {
@@ -115,6 +119,7 @@ func (r captureRunner) Run(ctx context.Context, command string, opts deploy.RunO
 // was before them. Release 5's own dump is the state before *its* migrations —
 // an older schema than the code being restored.
 func TestRollbackRestoresTheDumpOfTheReleaseAfterTheTarget(t *testing.T) {
+	t.Parallel()
 	host := deploy.HostForTest(t.TempDir(), deploy.LocalRunner{})
 	for _, seed := range []struct{ number, dump string }{
 		{"5", "/shared/backups/deploy/5/dump.sql"},
@@ -151,6 +156,7 @@ func TestRollbackRestoresTheDumpOfTheReleaseAfterTheTarget(t *testing.T) {
 // recorded no dump there is no state to return to, and restoring an older
 // release's dump would put the wrong schema under the restored code.
 func TestRollbackRefusesWhenTheReleaseAfterTheTargetHasNoDump(t *testing.T) {
+	t.Parallel()
 	host := deploy.HostForTest(t.TempDir(), deploy.LocalRunner{})
 	five := deploy.NewReleaseForTest("5", "rev-5", "main")
 	five.Status = deploy.StatusOK
@@ -185,6 +191,7 @@ func TestRollbackRefusesWhenTheReleaseAfterTheTargetHasNoDump(t *testing.T) {
 // written — the failure the operator sees is `db:backup` "failing", with the
 // database untouched and nothing recorded.
 func TestDBBackupQuotesADeployPathWithASpace(t *testing.T) {
+	t.Parallel()
 	host := deploy.HostForTest(filepath.Join(t.TempDir(), "deploy root"), deploy.LocalRunner{})
 	release := deploy.NewReleaseForTest("1", "abcdef", "main")
 	release.Path = host.ReleasePath("1")

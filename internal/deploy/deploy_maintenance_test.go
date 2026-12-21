@@ -22,6 +22,7 @@ import (
 // Executed, because the property is about what the commands do to a directory
 // tree, not about the order of two ids in a list.
 func TestExecutorMaintainsTheServedReleaseAcrossASymlinkSwap(t *testing.T) {
+	t.Parallel()
 	deployPath := t.TempDir()
 	host := deploy.HostForTest(deployPath, deploy.LocalRunner{})
 	host.CurrentPath = filepath.Join(deployPath, "public_html")

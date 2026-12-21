@@ -25,6 +25,7 @@ func buildRecipe(t *testing.T) deploy.Recipe {
 	return recipe
 }
 
+// serial: uses testutil.SeedBuildRepo (calls testutil.HermeticPHP, which calls t.Setenv)
 func TestBuildArtifactDirMaterialisesTheRevisionAndRecordsIt(t *testing.T) {
 	work, revision := testutil.SeedBuildRepo(t)
 	output := filepath.Join(t.TempDir(), "artifact")
@@ -70,6 +71,7 @@ func TestBuildArtifactDirMaterialisesTheRevisionAndRecordsIt(t *testing.T) {
 	}
 }
 
+// serial: uses testutil.SeedBuildRepo (calls testutil.HermeticPHP, which calls t.Setenv)
 func TestBuildArtifactDirRunsTheBuildTaskInTheArtifactDirectory(t *testing.T) {
 	work, revision := testutil.SeedBuildRepo(t)
 	output := filepath.Join(t.TempDir(), "artifact")
@@ -107,6 +109,7 @@ func TestBuildArtifactDirRunsTheBuildTaskInTheArtifactDirectory(t *testing.T) {
 	}
 }
 
+// serial: uses testutil.SeedBuildRepo (calls testutil.HermeticPHP, which calls t.Setenv)
 func TestBuildArtifactDirRefusesANonEmptyOutputDirectory(t *testing.T) {
 	work, revision := testutil.SeedBuildRepo(t)
 	output := filepath.Join(t.TempDir(), "artifact")
@@ -140,6 +143,7 @@ func TestBuildArtifactDirRefusesANonEmptyOutputDirectory(t *testing.T) {
 	}
 }
 
+// serial: uses testutil.SeedBuildRepo (calls testutil.HermeticPHP, which calls t.Setenv)
 func TestBuildArtifactDirWithoutBuildTasksIsStillAnArtifact(t *testing.T) {
 	work, revision := testutil.SeedBuildRepo(t)
 	output := filepath.Join(t.TempDir(), "artifact")
@@ -163,6 +167,7 @@ func TestBuildArtifactDirWithoutBuildTasksIsStillAnArtifact(t *testing.T) {
 	}
 }
 
+// serial: uses testutil.SeedBuildRepo (calls testutil.HermeticPHP, which calls t.Setenv)
 func TestBuildArtifactDirRequiresTheRevisionInTheCheckout(t *testing.T) {
 	work, _ := testutil.SeedBuildRepo(t)
 	_, err := deploy.BuildArtifactDir(context.Background(), deploy.BuildRequest{
@@ -179,6 +184,7 @@ func TestBuildArtifactDirRequiresTheRevisionInTheCheckout(t *testing.T) {
 	}
 }
 
+// serial: uses testutil.SeedBuildRepo (calls testutil.HermeticPHP, which calls t.Setenv)
 func TestBuildArtifactDirRequiresAnOutputDirectory(t *testing.T) {
 	work, revision := testutil.SeedBuildRepo(t)
 	if _, err := deploy.BuildArtifactDir(context.Background(), deploy.BuildRequest{
@@ -234,6 +240,7 @@ func seedPlainBuildRepo(t *testing.T) (string, string) {
 	return work, runGit("rev-parse", "HEAD")
 }
 
+// serial: uses testutil.SeedBuildRepo (calls testutil.HermeticPHP, which calls t.Setenv)
 func TestBuildArtifactDirRecordsPHPForAComposerProject(t *testing.T) {
 	work, revision := testutil.SeedBuildRepo(t)
 	runner := &countingRunner{base: deploy.LocalRunner{}}
@@ -257,6 +264,7 @@ func TestBuildArtifactDirRecordsPHPForAComposerProject(t *testing.T) {
 }
 
 func TestBuildArtifactDirDoesNotProbePHPForANonPHPProject(t *testing.T) {
+	t.Parallel()
 	work, revision := seedPlainBuildRepo(t)
 	runner := &countingRunner{base: deploy.LocalRunner{}}
 
@@ -290,6 +298,7 @@ func TestBuildArtifactDirDoesNotProbePHPForANonPHPProject(t *testing.T) {
 // target's 4791-byte shared configuration with it, and the release failed with
 // `Connection "default" is not defined` — after a successful upload, with the
 // maintenance window already open.
+// serial: uses testutil.SeedBuildRepo (calls testutil.HermeticPHP, which calls t.Setenv)
 func TestBuildArtifactDirDoesNotCarryTheTargetsSharedState(t *testing.T) {
 	work, revision := testutil.SeedBuildRepo(t)
 	output := filepath.Join(t.TempDir(), "artifact")
@@ -330,6 +339,7 @@ func TestBuildArtifactDirDoesNotCarryTheTargetsSharedState(t *testing.T) {
 // machine. Before this, `govard deploy build` ran it and died: static content
 // deployment compiled every theme and then asked for a store that only exists in
 // the target's database.
+// serial: uses testutil.SeedBuildRepo (calls testutil.HermeticPHP, which calls t.Setenv)
 func TestBuildArtifactDirLeavesApplicationTasksToTheTarget(t *testing.T) {
 	work, revision := testutil.SeedBuildRepo(t)
 	output := filepath.Join(t.TempDir(), "artifact")
@@ -361,6 +371,7 @@ func TestBuildArtifactDirLeavesApplicationTasksToTheTarget(t *testing.T) {
 // A task gated on the migration probe must not run on the build machine
 // either: there is no database there, so the probe cannot answer and the task
 // cannot be decided. It travels to the target like a NeedsApplication task.
+// serial: uses testutil.SeedBuildRepo (calls testutil.HermeticPHP, which calls t.Setenv)
 func TestBuildArtifactDirLeavesMigrationTasksToTheTarget(t *testing.T) {
 	work, revision := testutil.SeedBuildRepo(t)
 	output := filepath.Join(t.TempDir(), "artifact")

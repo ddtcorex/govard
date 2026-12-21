@@ -23,6 +23,7 @@ import (
 // pipeline runs the real commands through the local shell against a temporary
 // deploy path, so the whole flow is exercised without a server.
 func TestLocalEndToEndDeployPublishesAndVerifies(t *testing.T) {
+	t.Parallel()
 	origin, revision := testutil.SeedGitRepo(t)
 	root := t.TempDir()
 	cfg := testutil.DeployRemoteConfig(t, root, origin)
@@ -87,6 +88,7 @@ func TestLocalEndToEndDeployPublishesAndVerifies(t *testing.T) {
 }
 
 func TestLocalEndToEndStopsOnFailureAndKeepsTheLock(t *testing.T) {
+	t.Parallel()
 	origin, revision := testutil.SeedGitRepo(t)
 	root := t.TempDir()
 	cfg := testutil.DeployRemoteConfig(t, root, origin)
@@ -138,6 +140,7 @@ func TestLocalEndToEndStopsOnFailureAndKeepsTheLock(t *testing.T) {
 }
 
 func TestLocalEndToEndHooksRunWhereThePlanSays(t *testing.T) {
+	t.Parallel()
 	origin, revision := testutil.SeedGitRepo(t)
 	root := t.TempDir()
 	cfg := testutil.DeployRemoteConfig(t, root, origin)
@@ -175,6 +178,7 @@ func TestLocalEndToEndHooksRunWhereThePlanSays(t *testing.T) {
 }
 
 func TestDeployKeepsHookPreDeployBehaviour(t *testing.T) {
+	t.Parallel()
 	root := t.TempDir()
 	marker := filepath.Join(root, "hooked.txt")
 	testutil.WriteFile(t, filepath.Join(root, ".govard.yml"), `
@@ -208,6 +212,7 @@ remotes:
 }
 
 func TestExecutorSkipsAnAlreadyDeployedRevisionUnlessForced(t *testing.T) {
+	t.Parallel()
 	origin, revision := testutil.SeedGitRepo(t)
 	root := t.TempDir()
 	cfg := testutil.DeployRemoteConfig(t, root, origin)
@@ -269,6 +274,7 @@ func TestExecutorSkipsAnAlreadyDeployedRevisionUnlessForced(t *testing.T) {
 }
 
 func TestIncompleteReleaseFindsTheNewestFailedRelease(t *testing.T) {
+	t.Parallel()
 	host := deploy.HostForTest(t.TempDir(), deploy.LocalRunner{})
 	ctx := context.Background()
 
@@ -326,6 +332,7 @@ func TestIncompleteReleaseFindsTheNewestFailedRelease(t *testing.T) {
 	}
 }
 
+// serial: uses testutil.HermeticPHP (t.Setenv)
 func TestResumeContinuesTheFailedReleaseInsteadOfStartingANewOne(t *testing.T) {
 	testutil.HermeticPHP(t)
 	origin, revision := testutil.SeedGitRepo(t)
@@ -431,6 +438,7 @@ func TestResumeContinuesTheFailedReleaseInsteadOfStartingANewOne(t *testing.T) {
 // directory is there, the step cannot succeed, and the record now says the step
 // never succeeded.
 func TestASecondResumeDoesNotRepeatWhatTheFirstCarriedOver(t *testing.T) {
+	t.Parallel()
 	origin, revision := testutil.SeedGitRepo(t)
 	root := t.TempDir()
 	cfg := testutil.DeployRemoteConfig(t, root, origin)
@@ -528,6 +536,7 @@ func resumeRecord(incomplete *deploy.Release) *deploy.Release {
 // all (and still report success) and would lose the dump path of a release whose
 // dump is sitting on the server.
 func TestResumeContinuesTheWholeStoredRecord(t *testing.T) {
+	t.Parallel()
 	host := deploy.HostForTest(t.TempDir(), deploy.LocalRunner{})
 	ctx := context.Background()
 
@@ -574,6 +583,7 @@ func TestResumeContinuesTheWholeStoredRecord(t *testing.T) {
 }
 
 func TestResumeWithoutAnUnfinishedReleaseLeavesTheNewRecordAlone(t *testing.T) {
+	t.Parallel()
 	host := deploy.HostForTest(t.TempDir(), deploy.LocalRunner{})
 	ctx := context.Background()
 
@@ -594,6 +604,7 @@ func TestResumeWithoutAnUnfinishedReleaseLeavesTheNewRecordAlone(t *testing.T) {
 // turns a retry into a success that never happened. Only the symlink layout had
 // this covered.
 func TestAnInPlaceTargetIsAlreadyDeployedOnlyWithAFinishedRecord(t *testing.T) {
+	t.Parallel()
 	origin, revision := testutil.SeedGitRepo(t)
 	ctx := context.Background()
 	root := t.TempDir()
@@ -655,6 +666,7 @@ func TestAnInPlaceTargetIsAlreadyDeployedOnlyWithAFinishedRecord(t *testing.T) {
 // release printed "already deployed" in 1.3s and exited 0 — a success reported
 // over a site that was down.
 func TestAResumeNeverTakesTheAlreadyDeployedShortcut(t *testing.T) {
+	t.Parallel()
 	origin, revision := testutil.SeedGitRepo(t)
 	ctx := context.Background()
 	root := t.TempDir()
@@ -704,6 +716,7 @@ func TestAResumeNeverTakesTheAlreadyDeployedShortcut(t *testing.T) {
 // output the operator reads. The warning used to be parked on StepContext.Notes,
 // which only `deploy check` printed, so a real run computed it and dropped it.
 func TestInPlacePublishWithoutSyncPathsWarnsDuringRealDeploy(t *testing.T) {
+	t.Parallel()
 	origin, revision := testutil.SeedGitRepo(t)
 	root := t.TempDir()
 	cfg := testutil.DeployRemoteConfig(t, root, origin)
@@ -737,6 +750,7 @@ func TestInPlacePublishWithoutSyncPathsWarnsDuringRealDeploy(t *testing.T) {
 // Under --json stdout is one document, so the human warning about a verify URL
 // that does not answer yet has to land on stderr, through the same stream the
 // stage timeline uses.
+// serial: uses os.Chdir
 func TestVerifyURLWarningGoesToStderrUnderJSON(t *testing.T) {
 	origin, revision := testutil.SeedGitRepo(t)
 	root := t.TempDir()
@@ -785,6 +799,7 @@ func TestVerifyURLWarningGoesToStderrUnderJSON(t *testing.T) {
 // `deploy --resume --json` keeps stdout for one JSON document: the "resuming
 // release" notice goes to the writer the run points at stderr, not to stdout.
 func TestResumeNoticeGoesToTheRunsOutputWriter(t *testing.T) {
+	t.Parallel()
 	host := deploy.HostForTest(t.TempDir(), deploy.LocalRunner{})
 	ctx := context.Background()
 

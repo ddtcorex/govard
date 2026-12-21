@@ -27,6 +27,7 @@ func executorForTest(t *testing.T, tasks []deploy.Task) (deploy.Host, deploy.Pla
 }
 
 func TestExecutorRunsStepsInOrderAndRecordsStatus(t *testing.T) {
+	t.Parallel()
 	host, plan := executorForTest(t, []deploy.Task{
 		{ID: deploy.TaskCheck, Stage: deploy.StagePrepare, Command: "echo one"},
 		{ID: deploy.TaskCompile, Stage: deploy.StageBuild}, // no command: skipped
@@ -62,6 +63,7 @@ func TestExecutorRunsStepsInOrderAndRecordsStatus(t *testing.T) {
 }
 
 func TestExecutorStopsAtTheFirstFailureAndKeepsTheLockInPublish(t *testing.T) {
+	t.Parallel()
 	host, plan := executorForTest(t, []deploy.Task{
 		{ID: deploy.TaskCheck, Stage: deploy.StagePrepare, Command: "true"},
 		{ID: deploy.TaskActivate, Stage: deploy.StagePublish, Command: "exit 3"},
@@ -119,6 +121,7 @@ func lockRecipe(t *testing.T, failing string) (deploy.Host, deploy.Plan) {
 // releases it, because nothing live has changed and the next attempt must not
 // be blocked by a lock nothing is using.
 func TestExecutorReleasesTheLockWhenAFailureHappensBeforePublish(t *testing.T) {
+	t.Parallel()
 	for _, failing := range []string{deploy.TaskCheck, deploy.TaskRelease, deploy.TaskCode, deploy.TaskVendors} {
 		t.Run(failing, func(t *testing.T) {
 			host, plan := lockRecipe(t, failing)
@@ -138,6 +141,7 @@ func TestExecutorReleasesTheLockWhenAFailureHappensBeforePublish(t *testing.T) {
 }
 
 func TestExecutorKeepsTheLockWhenAPublishFailureHappens(t *testing.T) {
+	t.Parallel()
 	for _, failing := range []string{deploy.TaskMaintenanceEnable, deploy.TaskDBMigrate, deploy.TaskActivate} {
 		t.Run(failing, func(t *testing.T) {
 			host, plan := lockRecipe(t, failing)
@@ -157,6 +161,7 @@ func TestExecutorKeepsTheLockWhenAPublishFailureHappens(t *testing.T) {
 }
 
 func TestLockPolicyFollowsTheFailureStage(t *testing.T) {
+	t.Parallel()
 	for stage, kept := range map[deploy.Stage]bool{
 		deploy.StagePrepare: false,
 		deploy.StageBuild:   false,
@@ -173,6 +178,7 @@ func TestLockPolicyFollowsTheFailureStage(t *testing.T) {
 // The printed recovery hint has to name the command that actually works: a run
 // holding the lock cannot simply be retried, because the retry is refused.
 func TestRecoveryHintNamesTheCommandThatWorks(t *testing.T) {
+	t.Parallel()
 	resumed := deploy.RecoveryHint("production", deploy.Outcome{LockHeld: true})
 	if !strings.Contains(resumed, "--resume") {
 		t.Errorf("a kept lock must be recovered with --resume, got %q", resumed)
@@ -190,6 +196,7 @@ func TestRecoveryHintNamesTheCommandThatWorks(t *testing.T) {
 // included: one consistent form rather than a per-remote special case. This
 // asserts the sandbox case stays in step with that convention.
 func TestRecoveryHintNamesTheRemoteUnambiguously(t *testing.T) {
+	t.Parallel()
 	for _, hint := range []string{
 		deploy.RecoveryHint(deploy.SandboxRemoteName, deploy.Outcome{LockHeld: true}),
 		deploy.RecoveryHint(deploy.SandboxRemoteName, deploy.Outcome{}),
@@ -212,6 +219,7 @@ func TestRecoveryHintNamesTheRemoteUnambiguously(t *testing.T) {
 }
 
 func TestExecutorTreatsOptionalFailuresAsNonFatal(t *testing.T) {
+	t.Parallel()
 	host, plan := executorForTest(t, []deploy.Task{
 		{ID: deploy.TaskCheck, Stage: deploy.StagePrepare, Command: "exit 5", Optional: true},
 		{ID: deploy.TaskRecord, Stage: deploy.StagePublish, Command: "true"},
@@ -227,6 +235,7 @@ func TestExecutorTreatsOptionalFailuresAsNonFatal(t *testing.T) {
 }
 
 func TestExecutorFromSkipsEverythingBeforeTheNamedTask(t *testing.T) {
+	t.Parallel()
 	host := deploy.HostForTest(t.TempDir(), deploy.LocalRunner{})
 	marker := func(name string) string { return "touch " + filepath.Join(host.DeployPath, name) }
 
@@ -278,6 +287,7 @@ func TestExecutorFromSkipsEverythingBeforeTheNamedTask(t *testing.T) {
 // `setup:di:compile` on the target — exactly what artifact mode exists to move
 // off the production box.
 func TestExecutorDoesNotRunAStepThePlanMarkedSkipped(t *testing.T) {
+	t.Parallel()
 	marker := filepath.Join(t.TempDir(), "build-ran")
 	host, plan := executorForTest(t, []deploy.Task{
 		{ID: deploy.TaskVendors, Stage: deploy.StageBuild, Command: "touch " + marker},
@@ -308,6 +318,7 @@ func TestExecutorDoesNotRunAStepThePlanMarkedSkipped(t *testing.T) {
 // Locking is on unless the operator turns it off, and the zero value of the
 // option must not be able to turn it off by accident.
 func TestLockingIsOnWhenTheOptionIsNotSet(t *testing.T) {
+	t.Parallel()
 	host, plan := lockRecipe(t, "")
 	outcome, err := deploy.NewExecutor(host, deploy.Options{CommandTimeout: time.Minute}, io.Discard).
 		Run(context.Background(), plan, deploy.NewVars(), deploy.NewReleaseForTest("1", "abc", "local"))
@@ -333,6 +344,7 @@ func TestLockingIsOnWhenTheOptionIsNotSet(t *testing.T) {
 // worse than ignoring the flag: the run would finish by removing whatever lock
 // it found, including one belonging to a deploy that is still running.
 func TestDisabledLockingTakesNoLockAndLeavesOtherLocksAlone(t *testing.T) {
+	t.Parallel()
 	host, plan := lockRecipe(t, "")
 	ctx := context.Background()
 	if _, err := host.Runner().Run(ctx, "mkdir -p "+host.LockPath(), deploy.RunOptions{}); err != nil {
@@ -360,6 +372,7 @@ func TestDisabledLockingTakesNoLockAndLeavesOtherLocksAlone(t *testing.T) {
 
 // The warning has to reach the operator's screen, not just exist as a function.
 func TestExecutorPrintsTheMissingVerifyWarning(t *testing.T) {
+	t.Parallel()
 	host := deploy.HostForTest(t.TempDir(), deploy.LocalRunner{})
 	recipe := deploy.DefaultRecipe()
 	deploy.OverrideTaskForTest(&recipe, deploy.TaskDBMigrate, deploy.Task{
@@ -385,6 +398,7 @@ func TestExecutorPrintsTheMissingVerifyWarning(t *testing.T) {
 // limit, because a slow step there is holding the site down. Outside the window
 // the ordinary command timeout applies.
 func TestExecutorBoundsInWindowStepsMoreTightly(t *testing.T) {
+	t.Parallel()
 	build := func() (deploy.Host, deploy.Plan) {
 		recipe := deploy.DefaultRecipe()
 		for _, id := range deploy.TaskIDList() {
@@ -449,6 +463,7 @@ func TestExecutorBoundsInWindowStepsMoreTightly(t *testing.T) {
 // Nothing observed it mid-deploy, so a run that died in the build stage left no
 // evidence of how far it had got.
 func TestExecutorKeepsTheReleaseRecordCurrent(t *testing.T) {
+	t.Parallel()
 	host := deploy.HostForTest(t.TempDir(), deploy.LocalRunner{})
 	recordPath := host.ReleaseRecordPath("1")
 	snapshot := filepath.Join(t.TempDir(), "record-seen-from-deploy-code")
@@ -502,6 +517,7 @@ func TestExecutorKeepsTheReleaseRecordCurrent(t *testing.T) {
 // ever filled in: the variable was always empty and the field never written, so a
 // recipe could not address the release it was replacing.
 func TestExecutorRecordsThePreviousReleaseAndExposesItsPath(t *testing.T) {
+	t.Parallel()
 	host := deploy.HostForTest(t.TempDir(), deploy.LocalRunner{})
 	ctx := context.Background()
 	runner := host.Runner()
@@ -552,6 +568,7 @@ func TestExecutorRecordsThePreviousReleaseAndExposesItsPath(t *testing.T) {
 // retry after a deploy that failed post-activation reported "already deployed"
 // and exited 0 — success reported for a release whose record says it failed.
 func TestNoOpFastPathRequiresACompleteRecord(t *testing.T) {
+	t.Parallel()
 	seed := func(status string) (deploy.Host, deploy.Plan) {
 		t.Helper()
 		host := deploy.HostForTest(t.TempDir(), deploy.LocalRunner{})
@@ -628,6 +645,7 @@ func (r *recordingRunner) Run(ctx context.Context, command string, opts deploy.R
 //
 // The handoff must keep the secret out of the target's process list (argv) and
 // out of the deploy log, so it travels on the step's standard input.
+// serial: uses t.Setenv
 func TestComposerAuthIsHandedToTheDependencyStepThroughStdin(t *testing.T) {
 	const secret = `{"http-basic":{"repo.example.com":{"username":"u","password":"s3cret"}}}`
 	t.Setenv("COMPOSER_AUTH", secret)
@@ -682,6 +700,7 @@ func TestComposerAuthIsHandedToTheDependencyStepThroughStdin(t *testing.T) {
 // for real — with COMPOSER_AUTH removed from the environment, which is the
 // situation a remote command is in.
 func TestComposerAuthPreludeSetsTheEnvironmentFromStdin(t *testing.T) {
+	t.Parallel()
 	const secret = "credential-value"
 	marker := filepath.Join(t.TempDir(), "seen")
 
@@ -708,6 +727,7 @@ func TestComposerAuthPreludeSetsTheEnvironmentFromStdin(t *testing.T) {
 	}
 }
 
+// serial: uses t.Setenv
 func TestNoComposerAuthLeavesTheCommandAlone(t *testing.T) {
 	t.Setenv("COMPOSER_AUTH", "")
 
@@ -753,6 +773,7 @@ func TestNoComposerAuthLeavesTheCommandAlone(t *testing.T) {
 // hint has to name that ambiguity before suggesting --resume, which re-runs the
 // step.
 func TestRecoveryHintWarnsBeforeResumingAfterADroppedConnection(t *testing.T) {
+	t.Parallel()
 	hint := deploy.RecoveryHint("production", deploy.Outcome{LockHeld: true, ConnectionMayHaveDropped: true})
 	for _, want := range []string{"255", "may have dropped", "may still be running", "deploy status production"} {
 		if !strings.Contains(hint, want) {
@@ -770,6 +791,7 @@ func TestRecoveryHintWarnsBeforeResumingAfterADroppedConnection(t *testing.T) {
 // operator to `deploy status` first — the remote step was never signalled and may
 // be running, which is the whole reason the sentinel exists.
 func TestRecoveryHintOffersARetryWhenTheDroppedRunKeptNoLock(t *testing.T) {
+	t.Parallel()
 	hint := deploy.RecoveryHint("production", deploy.Outcome{ConnectionMayHaveDropped: true})
 	for _, want := range []string{"255", "may still be running", "deploy status production", "`govard deploy --remote production`"} {
 		if !strings.Contains(hint, want) {
@@ -787,6 +809,7 @@ func TestRecoveryHintOffersARetryWhenTheDroppedRunKeptNoLock(t *testing.T) {
 // the same lock. The hint has to name the run that holds it and the two commands
 // that actually recover: continue it, or release it deliberately.
 func TestRecoveryHintNamesTheOtherRunWhenTheLockIsHeld(t *testing.T) {
+	t.Parallel()
 	hint := deploy.RecoveryHint("production", deploy.Outcome{LockHeldByAnother: true})
 	for _, want := range []string{"another deploy holds", "deploy status production", "--resume", "unlock", "--force"} {
 		if !strings.Contains(hint, want) {
@@ -802,6 +825,7 @@ func TestRecoveryHintNamesTheOtherRunWhenTheLockIsHeld(t *testing.T) {
 // `deploy:lock` is a prepare-stage failure, which by the lock policy means "the
 // lock was released", and the outcome has to carry the different truth.
 func TestExecutorRecordsALockAnotherRunHolds(t *testing.T) {
+	t.Parallel()
 	// RecipeForTest does not wire the core implementations, so the lock is named
 	// explicitly: the point of the test is what the executor does with the
 	// refusal `CoreLock` produces, not that a task id happened to have a core.
@@ -842,6 +866,7 @@ func (droppedRunner) Run(ctx context.Context, command string, opts deploy.RunOpt
 // resumes into a step that may still be running. Found live: killing sshd
 // mid-step produced exactly that.
 func TestExecutorRecordsADroppedConnectionInTheOutcome(t *testing.T) {
+	t.Parallel()
 	host, plan := executorForTest(t, []deploy.Task{
 		{ID: deploy.TaskActivate, Stage: deploy.StagePublish, Command: "sleep 300 # dropped-connection"},
 	})
@@ -873,6 +898,7 @@ func TestExecutorRecordsADroppedConnectionInTheOutcome(t *testing.T) {
 // fact the hint is built on, and the operator gets the generic "the lock was
 // kept" text for a connection that may have dropped.
 func TestAVerifyFailureKeepsTheDroppedConnectionSentinel(t *testing.T) {
+	t.Parallel()
 	host, plan := executorForTest(t, []deploy.Task{
 		{ID: deploy.TaskVerify, Stage: deploy.StageVerify, Core: deploy.CoreVerify},
 	})

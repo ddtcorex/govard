@@ -13,6 +13,7 @@ import (
 // A task the recipe never filled used to be skipped without a word. The reason
 // names the task so the operator can tell "not implemented here" from a gate.
 func TestUnimplementedRecipeTaskIsSkippedWithAReason(t *testing.T) {
+	t.Parallel()
 	host := deploy.HostForTest(t.TempDir(), deploy.LocalRunner{})
 	plan, err := deploy.BuildPlanForTest(deploy.RecipeForTest("test", []deploy.Task{
 		{ID: deploy.TaskCompile, Stage: deploy.StageBuild},
@@ -47,6 +48,7 @@ func TestUnimplementedRecipeTaskIsSkippedWithAReason(t *testing.T) {
 }
 
 func TestResumeCarriedStepsSayTheyCompletedInTheInterruptedRun(t *testing.T) {
+	t.Parallel()
 	host := deploy.HostForTest(t.TempDir(), deploy.LocalRunner{})
 	plan, err := deploy.BuildPlanForTest(deploy.RecipeForTest("test", []deploy.Task{
 		{ID: deploy.TaskVendors, Stage: deploy.StageBuild, Command: "true"},
@@ -77,6 +79,7 @@ func TestResumeCarriedStepsSayTheyCompletedInTheInterruptedRun(t *testing.T) {
 }
 
 func TestStepsBeforeFromSayTheyWereNotRunBecauseOfResume(t *testing.T) {
+	t.Parallel()
 	host := deploy.HostForTest(t.TempDir(), deploy.LocalRunner{})
 	plan, err := deploy.BuildPlanForTest(deploy.RecipeForTest("test", []deploy.Task{
 		{ID: deploy.TaskVendors, Stage: deploy.StageBuild, Command: "true"},

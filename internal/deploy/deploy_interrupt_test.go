@@ -130,6 +130,7 @@ remotes:
 
 // Before the maintenance window: the lock goes back, so a retry is allowed
 // instead of the operator hunting for a lock nobody holds.
+// serial: uses testutil.HermeticPHP (t.Setenv)
 func TestAnInterruptedBuildReleasesTheLock(t *testing.T) {
 	testutil.HermeticPHP(t)
 	host, release, err := interruptedDeploy(t, "build:vendors")
@@ -149,6 +150,7 @@ func TestAnInterruptedBuildReleasesTheLock(t *testing.T) {
 // it. Releasing the lock here would let a second run start on top of a database
 // that may be mid-migration.
 func TestAnInterruptedPublishKeepsTheLock(t *testing.T) {
+	t.Parallel()
 	host, release, err := interruptedDeploy(t, "db:migrate")
 	if err == nil {
 		t.Fatal("an interrupted deploy must fail")

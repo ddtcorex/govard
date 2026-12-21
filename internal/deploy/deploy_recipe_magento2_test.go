@@ -22,6 +22,7 @@ var magento2FilledTasks = []string{
 }
 
 func TestMagento2RecipeOnlyDeclaresNeutralTaskIDs(t *testing.T) {
+	t.Parallel()
 	recipe := magento2.DeployRecipe()
 	if recipe.ID != "magento2" {
 		t.Fatalf("recipe ID = %q, want magento2", recipe.ID)
@@ -44,6 +45,7 @@ func TestMagento2RecipeOnlyDeclaresNeutralTaskIDs(t *testing.T) {
 }
 
 func TestMagento2RecipeFillsTheFrameworkSpecificTasks(t *testing.T) {
+	t.Parallel()
 	recipe := magento2.DeployRecipe()
 
 	// The engine implements these itself; a recipe must not shadow them.
@@ -70,6 +72,7 @@ func TestMagento2RecipeFillsTheFrameworkSpecificTasks(t *testing.T) {
 // application the web server is serving, which before the swap is the previous
 // release.
 func TestMagento2RecipeCommandsEnterTheDirectoryTheyActOn(t *testing.T) {
+	t.Parallel()
 	recipe := magento2.DeployRecipe()
 
 	for _, task := range recipe.Tasks {
@@ -83,6 +86,7 @@ func TestMagento2RecipeCommandsEnterTheDirectoryTheyActOn(t *testing.T) {
 }
 
 func TestMagento2RecipeUsesTheConfiguredPHPBinary(t *testing.T) {
+	t.Parallel()
 	recipe := magento2.DeployRecipe()
 
 	for _, id := range []string{"build:compile", "build:assets", "app:configure", "db:migrate", "app:cache:flush"} {
@@ -104,6 +108,7 @@ func TestMagento2RecipeUsesTheConfiguredPHPBinary(t *testing.T) {
 // the three markers are present would pass for any order, including the broken
 // one.
 func TestMagento2CompileStepRebuildsTheAutoloaderWithoutStaleGeneratedCode(t *testing.T) {
+	t.Parallel()
 	template := magento2.DeployRecipe().Task("build:compile").Command
 
 	clear := strings.Index(template, "rm -rf generated/code")
@@ -236,6 +241,7 @@ func readClassmap(t *testing.T, dir string) string {
 }
 
 func TestMagento2RecipeStaticContentIsDeterministic(t *testing.T) {
+	t.Parallel()
 	command := magento2.DeployRecipe().Task("build:assets").Command
 
 	for _, want := range []string{
@@ -258,6 +264,7 @@ func TestMagento2RecipeStaticContentIsDeterministic(t *testing.T) {
 // already shell-quoted, so it compared `'developer'` with `developer` and passed
 // while developer mode deployed static content anyway.
 func TestMagento2RecipeSkipsStaticContentInDeveloperMode(t *testing.T) {
+	t.Parallel()
 	if calls := assetCalls(t, map[string]any{"mage_mode": "developer"}); len(calls) != 0 {
 		t.Fatalf("developer mode must deploy no static content, got %v", calls)
 	}
@@ -267,6 +274,7 @@ func TestMagento2RecipeSkipsStaticContentInDeveloperMode(t *testing.T) {
 }
 
 func TestMagento2RecipePatchesStepIsGuardedNotSwallowed(t *testing.T) {
+	t.Parallel()
 	command := magento2.DeployRecipe().Task("build:patches").Command
 
 	if !strings.Contains(command, "ece-patches") {
@@ -284,6 +292,7 @@ func TestMagento2RecipePatchesStepIsGuardedNotSwallowed(t *testing.T) {
 // patches are in fact applied — observed on a real 2.4.9 project, where the
 // release could not get past `build:patches`.
 func TestMagento2RecipePatchesStepDoesNotReapplyAnAppliedSet(t *testing.T) {
+	t.Parallel()
 	command := magento2.DeployRecipe().Task("build:patches").Command
 
 	gate := strings.Index(command, "verify --cloud-only")
@@ -308,6 +317,7 @@ func TestMagento2RecipePatchesStepDoesNotReapplyAnAppliedSet(t *testing.T) {
 }
 
 func TestMagento2RecipeBackupWritesThroughTheEngine(t *testing.T) {
+	t.Parallel()
 	task := magento2.DeployRecipe().Task("db:backup")
 
 	if task.Command != "" {
@@ -322,6 +332,7 @@ func TestMagento2RecipeBackupWritesThroughTheEngine(t *testing.T) {
 }
 
 func TestMagento2RecipeDefaultsCoverTheSharedLayout(t *testing.T) {
+	t.Parallel()
 	defaults := magento2.DeployRecipe().Defaults
 
 	for _, key := range []string{"shared_files", "shared_dirs", "writable_dirs", "sync_paths"} {
@@ -350,6 +361,7 @@ func TestMagento2RecipeDefaultsCoverTheSharedLayout(t *testing.T) {
 }
 
 func TestMagento2RecipeDeclaresArgumentListsAsArgsSpecs(t *testing.T) {
+	t.Parallel()
 	defaults := magento2.DeployRecipe().Defaults
 
 	locales, ok := defaults["static_content_locales"].(deploy.ArgsSpec)
@@ -366,6 +378,7 @@ func TestMagento2RecipeDeclaresArgumentListsAsArgsSpecs(t *testing.T) {
 // layer actually defines, with nothing configured but the defaults. A template
 // that references an undefined variable is a deploy that dies mid-pipeline.
 func TestMagento2RecipeCommandsAllExpand(t *testing.T) {
+	t.Parallel()
 	recipe := magento2.DeployRecipe()
 
 	options := deploy.WithRecipeDefaultsForTest(recipe, deploy.Options{
@@ -402,6 +415,7 @@ func TestMagento2RecipeCommandsAllExpand(t *testing.T) {
 // The two checks the engine cannot supply: an application check that needs the
 // database, and the in-place artifact comparison. Spec 11 names both.
 func TestMagento2RecipeDeclaresItsVerificationChecks(t *testing.T) {
+	t.Parallel()
 	recipe := magento2.DeployRecipe()
 	byID := map[string]deploy.Check{}
 	for _, check := range recipe.Checks {
@@ -534,6 +548,7 @@ func recipeCallArgs(call string) string {
 // definition (Magento_Deploy\Console\DeployStaticOptions), and the order — admin
 // first, frontend second — is the one the reference deploy tool uses.
 func TestMagento2SplitStaticDeploymentRunsBothAreasInOrder(t *testing.T) {
+	t.Parallel()
 	calls := assetCalls(t, map[string]any{
 		"split_static_deployment": true,
 		"magento_themes":          []string{"Acme/theme"},
@@ -581,6 +596,7 @@ func TestMagento2SplitStaticDeploymentRunsBothAreasInOrder(t *testing.T) {
 // overrides `--language`) and `-t Acme/other --language de_DE` is invisible in the
 // template and decides whether a store view gets its locales.
 func TestMagento2ThemeMapLocalesReachMagentoAsLanguageFlags(t *testing.T) {
+	t.Parallel()
 	calls := assetCalls(t, map[string]any{
 		"magento_themes": map[string]any{
 			"Acme/theme": []any{"en_US"},
@@ -603,6 +619,7 @@ func TestMagento2ThemeMapLocalesReachMagentoAsLanguageFlags(t *testing.T) {
 // project that needs `--no-parent`, `-s standard` or `--exclude-theme` has to
 // write raw flags into the theme list, which is a setting about themes.
 func TestMagento2StaticDeployOptionsArePassedThroughEveryPass(t *testing.T) {
+	t.Parallel()
 	calls := assetCalls(t, map[string]any{"static_deploy_options": "--no-parent -s standard"})
 	if len(calls) != 1 {
 		t.Fatalf("one pass without the split, got %v", calls)
@@ -636,6 +653,7 @@ func TestMagento2StaticDeployOptionsArePassedThroughEveryPass(t *testing.T) {
 }
 
 func TestMagento2StaticContentStaysSinglePassByDefault(t *testing.T) {
+	t.Parallel()
 	calls := assetCalls(t, map[string]any{"magento_themes": []string{"Acme/theme"}})
 	if len(calls) != 1 {
 		t.Fatalf("without the split there must be one pass, got %v", calls)
@@ -649,6 +667,7 @@ func TestMagento2StaticContentStaysSinglePassByDefault(t *testing.T) {
 }
 
 func TestMagento2StaticContentIsSkippedInDeveloperMode(t *testing.T) {
+	t.Parallel()
 	calls := assetCalls(t, map[string]any{
 		"mage_mode":               "developer",
 		"split_static_deployment": true,
@@ -661,6 +680,7 @@ func TestMagento2StaticContentIsSkippedInDeveloperMode(t *testing.T) {
 // A recipe that declares the same setting twice is a copy-paste bug that
 // validation tolerates silently, because the last declaration wins.
 func TestMagento2RecipeDeclaresEachSettingOnce(t *testing.T) {
+	t.Parallel()
 	seen := map[string]bool{}
 	for _, setting := range magento2.DeployRecipe().Settings {
 		if seen[setting.Key] {
@@ -682,6 +702,7 @@ func TestMagento2RecipeDeclaresEachSettingOnce(t *testing.T) {
 // `queue:consumers:restart` is the poison pill running consumers check between
 // messages — the only stop signal there is.
 func TestMagento2WorkerControlActuallyRuns(t *testing.T) {
+	t.Parallel()
 	pause := recipeCalls(t, deploy.TaskWorkersPause, map[string]any{"worker_control": true})
 	if !strings.Contains(strings.Join(pause, "\n"), "cron:remove") ||
 		!strings.Contains(strings.Join(pause, "\n"), "queue:consumers:restart") {
@@ -710,6 +731,7 @@ func TestMagento2WorkerControlActuallyRuns(t *testing.T) {
 // nothing while the resume schedules `.deployer/releases/<n>/bin/magento`, a
 // directory no web server serves.
 func TestMagento2WorkerControlActsOnTheServedApplication(t *testing.T) {
+	t.Parallel()
 	for id, want := range map[string]string{
 		deploy.TaskWorkersPause:  "queue:consumers:restart",
 		deploy.TaskWorkersResume: "cron:install",
@@ -737,6 +759,7 @@ func TestMagento2WorkerControlActsOnTheServedApplication(t *testing.T) {
 // there, and the step must not fail the run — the same tolerance
 // `maintenance:enable` already has.
 func TestMagento2WorkerPauseToleratesAnUnrunnableDocroot(t *testing.T) {
+	t.Parallel()
 	recipe := magento2.DeployRecipe()
 	release := t.TempDir()
 	host := deploy.HostForTest(t.TempDir(), deploy.LocalRunner{})
@@ -772,6 +795,7 @@ func TestMagento2WorkerPauseToleratesAnUnrunnableDocroot(t *testing.T) {
 // The flush is the step that was measurably wrong on a real in-place target: the
 // cache the served application reads is the docroot's.
 func TestMagento2CacheFlushRunsInTheServedRoot(t *testing.T) {
+	t.Parallel()
 	calls := recipeCalls(t, deploy.TaskAppCacheFlush, map[string]any{})
 	if len(calls) != 1 {
 		t.Fatalf("one cache:flush call expected, got %v", calls)
@@ -790,6 +814,7 @@ func TestMagento2CacheFlushRunsInTheServedRoot(t *testing.T) {
 // ONE quoted word — `'npm ci && npm run build'` — so the shell reported a command
 // that does not exist and every Hyvä deploy failed at build:frontend.
 func TestMagento2FrontendBuildRunsTheConfiguredCommandInsideTheTheme(t *testing.T) {
+	t.Parallel()
 	release := t.TempDir()
 	log := filepath.Join(t.TempDir(), "frontend.log")
 	theme := filepath.Join(release, "app/design/frontend/Acme/hyva/web/tailwind")
@@ -856,6 +881,7 @@ func TestMagento2FrontendBuildRunsTheConfiguredCommandInsideTheTheme(t *testing.
 // step is a shell loop and reading it proves neither that both iterations run nor
 // that each runs in its own directory.
 func TestMagento2FrontendBuildBuildsEveryThemeDirectory(t *testing.T) {
+	t.Parallel()
 	release := t.TempDir()
 	log := filepath.Join(t.TempDir(), "frontend.log")
 	dirs := []string{
@@ -921,6 +947,7 @@ func TestMagento2FrontendBuildBuildsEveryThemeDirectory(t *testing.T) {
 }
 
 func TestMagento2FrontendBuildIsSkippedWithoutAThemeDirectory(t *testing.T) {
+	t.Parallel()
 	release := t.TempDir()
 	marker := filepath.Join(t.TempDir(), "ran")
 	recipe := magento2.DeployRecipe()
@@ -945,6 +972,7 @@ func TestMagento2FrontendBuildIsSkippedWithoutAThemeDirectory(t *testing.T) {
 // The same defect made the runtime reload a command that does not exist, so the
 // opcache/realpath mitigation spec 9.1 asks for never ran.
 func TestMagento2RuntimeReloadCommandActuallyRuns(t *testing.T) {
+	t.Parallel()
 	release := t.TempDir()
 	marker := filepath.Join(t.TempDir(), "reloaded")
 	recipe := magento2.DeployRecipe()
@@ -978,6 +1006,7 @@ func TestMagento2RuntimeReloadCommandActuallyRuns(t *testing.T) {
 // cache step a syntax error — caught by running the recipe in the sandbox, not by
 // reading it.
 func TestMagento2UnsetRuntimeReloadIsANoOp(t *testing.T) {
+	t.Parallel()
 	release := t.TempDir()
 	recipe := magento2.DeployRecipe()
 	host := deploy.HostForTest(t.TempDir(), deploy.LocalRunner{})
@@ -1009,6 +1038,7 @@ func TestMagento2UnsetRuntimeReloadIsANoOp(t *testing.T) {
 // check-platform-reqs` there then reported every other extension as satisfied — so
 // `curl` was the one gap in this list.
 func TestMagento2SandboxRequirementsCoverThePlatformCheck(t *testing.T) {
+	t.Parallel()
 	requirements := magento2.DeployRecipe().Sandbox
 
 	extensions := map[string]bool{}
@@ -1041,6 +1071,7 @@ func TestMagento2SandboxRequirementsCoverThePlatformCheck(t *testing.T) {
 // recipe that asks for a cache the entrypoint never starts is a rehearsal that
 // fails for a reason no target would have.
 func TestMagento2SandboxImageStartsTheServicesTheRecipeAsksFor(t *testing.T) {
+	t.Parallel()
 	dockerfile, err := deploy.SandboxDockerfile(deploy.SandboxSpec{Profile: deploy.SandboxProfileFull, PHP: "8.4", Requirements: magento2.DeployRecipe().Sandbox})
 	if err != nil {
 		t.Fatalf("render: %v", err)
@@ -1069,6 +1100,7 @@ func TestMagento2SandboxImageStartsTheServicesTheRecipeAsksFor(t *testing.T) {
 // The recipe therefore marks the task as needing the application, and artifact
 // mode leaves it in the deploy: the target runs it after receiving the artifact.
 func TestMagento2StaticContentRunsOnTheTargetNotTheBuilder(t *testing.T) {
+	t.Parallel()
 	recipe := magento2.DeployRecipe()
 	if task := recipe.Task(deploy.TaskAssets); !task.NeedsApplication {
 		t.Fatal("build:assets must be marked as needing the deployed application")
@@ -1101,6 +1133,7 @@ func TestMagento2StaticContentRunsOnTheTargetNotTheBuilder(t *testing.T) {
 // on setup:db:status (exit 0 = current, 1/2 = migrate) while compile, the
 // cache flush and the backup always run.
 func TestMagento2ConditionalMigrateProbeAndFlags(t *testing.T) {
+	t.Parallel()
 	recipe := magento2.DeployRecipe()
 	if recipe.MigrationProbe == nil || recipe.MigrationProbe.Command == "" {
 		t.Fatal("magento2 recipe declares no migration probe")
@@ -1135,6 +1168,7 @@ func TestMagento2ConditionalMigrateProbeAndFlags(t *testing.T) {
 // same reason; the rehearsal box follows suit while production targets keep
 // real known_hosts.
 func TestMagento2SandboxImageDisablesGitHostKeyChecking(t *testing.T) {
+	t.Parallel()
 	dockerfile, err := deploy.SandboxDockerfile(deploy.SandboxSpec{Profile: deploy.SandboxProfileFull, PHP: "8.5", Requirements: magento2.DeployRecipe().Sandbox})
 	if err != nil {
 		t.Fatalf("render: %v", err)
@@ -1145,6 +1179,7 @@ func TestMagento2SandboxImageDisablesGitHostKeyChecking(t *testing.T) {
 }
 
 func TestMagento2SandboxSSHSeesGitSSHCommand(t *testing.T) {
+	t.Parallel()
 	dockerfile, err := deploy.SandboxDockerfile(deploy.SandboxSpec{Profile: deploy.SandboxProfileFull, PHP: "8.5", Requirements: magento2.DeployRecipe().Sandbox})
 	if err != nil {
 		t.Fatalf("render: %v", err)
@@ -1164,6 +1199,7 @@ func TestMagento2SandboxSSHSeesGitSSHCommand(t *testing.T) {
 // copy used to stay there for good — one full dump per rollback, in the directory
 // nothing prunes. It is removed again whether the tool succeeds or fails.
 func TestMagento2RestoreLeavesNoCopyInVarBackups(t *testing.T) {
+	t.Parallel()
 	for _, tc := range []struct {
 		name    string
 		stub    string
@@ -1244,6 +1280,7 @@ exit 1
 // `rollback --with-db` failed with "No such file or directory". The restore now
 // creates the directory it needs.
 func TestMagento2RestoreWorksWhenTheReleaseHasNoVarBackups(t *testing.T) {
+	t.Parallel()
 	host := deploy.HostForTest(t.TempDir(), deploy.LocalRunner{})
 	release := deploy.NewReleaseForTest("1", "abcdef", "main")
 	release.Path = host.ReleasePath("1")
@@ -1281,6 +1318,7 @@ func TestMagento2RestoreWorksWhenTheReleaseHasNoVarBackups(t *testing.T) {
 // merged layout built weeks earlier naming a class the release had removed —
 // HTTP 500 after every deploy until the file cache was deleted by hand.
 func TestMagento2CacheFlushPurgesTheFileCacheLeftovers(t *testing.T) {
+	t.Parallel()
 	command := magento2.DeployRecipe().Task(deploy.TaskAppCacheFlush).Command
 
 	for _, want := range []string{
@@ -1324,6 +1362,7 @@ func TestMagento2CacheFlushPurgesTheFileCacheLeftovers(t *testing.T) {
 // neither that the entries are gone nor that the directories a deploy does not
 // own (sessions, build output) survive.
 func TestMagento2CacheFlushPurgeRemovesOrphansAndKeepsSessions(t *testing.T) {
+	t.Parallel()
 	recipe := magento2.DeployRecipe()
 	host := deploy.HostForTest(t.TempDir(), deploy.LocalRunner{})
 	if err := os.MkdirAll(host.CurrentPath, 0o755); err != nil {
@@ -1372,6 +1411,7 @@ func TestMagento2CacheFlushPurgeRemovesOrphansAndKeepsSessions(t *testing.T) {
 // into them. A tree of empty directories is not a cache to purge, so it is not
 // reported as one.
 func TestMagento2CacheFlushPurgeKeepsTheCacheDirectories(t *testing.T) {
+	t.Parallel()
 	recipe := magento2.DeployRecipe()
 	host := deploy.HostForTest(t.TempDir(), deploy.LocalRunner{})
 	hashDir := filepath.Join(host.CurrentPath, "var/cache/f9e_/L/K")
@@ -1414,6 +1454,7 @@ func TestMagento2CacheFlushPurgeKeepsTheCacheDirectories(t *testing.T) {
 // directory it exists to clean — silently. The same run covers a project without
 // var/page_cache at all, which must not fail the step.
 func TestMagento2CacheFlushPurgeFollowsASymlinkedCacheDirectory(t *testing.T) {
+	t.Parallel()
 	shared := filepath.Join(t.TempDir(), "shared-cache")
 	orphan := filepath.Join(shared, "f9e_/L/K/entry")
 	testutil.WriteFile(t, orphan, "x")
@@ -1454,6 +1495,7 @@ func TestMagento2CacheFlushPurgeFollowsASymlinkedCacheDirectory(t *testing.T) {
 // after it, so a purge that cannot remove entries must warn and let the chain
 // finish: a hard failure here leaves the site in maintenance mode.
 func TestMagento2CacheFlushPurgeWarnsWhenItCannotRemove(t *testing.T) {
+	t.Parallel()
 	if os.Geteuid() == 0 {
 		t.Skip("root ignores directory permissions, so there is nothing to fail here")
 	}
@@ -1502,6 +1544,7 @@ func TestMagento2CacheFlushPurgeWarnsWhenItCannotRemove(t *testing.T) {
 // the web-server user are different accounts on many targets (php-fpm writing
 // `var/cache` with a 0077 umask is enough), so it is not hypothetical.
 func TestMagento2CacheFlushPurgeNamesAnUnreadableCacheDirectory(t *testing.T) {
+	t.Parallel()
 	if os.Geteuid() == 0 {
 		t.Skip("root ignores directory permissions, so there is nothing to fail here")
 	}
@@ -1535,6 +1578,7 @@ func TestMagento2CacheFlushPurgeNamesAnUnreadableCacheDirectory(t *testing.T) {
 // task writes pub/static, and that the version marker the storefront needs to
 // start (deployed_version.txt) lives in it, so the whole directory is the unit.
 func TestMagento2RecipeDeclaresTheStaticContentItProduces(t *testing.T) {
+	t.Parallel()
 	got := magento2.DeployRecipe().Task(deploy.TaskAssets).ReusableOutputs
 	if len(got) != 1 || got[0] != "pub/static" {
 		t.Fatalf("ReusableOutputs = %v, want [pub/static]", got)

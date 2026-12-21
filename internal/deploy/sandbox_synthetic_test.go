@@ -10,6 +10,7 @@ import (
 	"govard/internal/testutil"
 )
 
+// serial: uses runtime.StubSatisfiedCapabilitiesForTest
 func TestResolveSyntheticSandboxRemoteReportsAbsentWithNoContainer(t *testing.T) {
 	restore := runtime.StubSatisfiedCapabilitiesForTest(runtime.CapDocker)
 	defer restore()
@@ -25,6 +26,7 @@ func TestResolveSyntheticSandboxRemoteReportsAbsentWithNoContainer(t *testing.T)
 	}
 }
 
+// serial: uses runtime.StubSatisfiedCapabilitiesForTest
 func TestResolveSyntheticSandboxRemoteReportsDormantWhenStopped(t *testing.T) {
 	restore := runtime.StubSatisfiedCapabilitiesForTest(runtime.CapDocker)
 	defer restore()
@@ -41,6 +43,7 @@ func TestResolveSyntheticSandboxRemoteReportsDormantWhenStopped(t *testing.T) {
 	}
 }
 
+// serial: uses runtime.StubSatisfiedCapabilitiesForTest
 func TestResolveSyntheticSandboxRemoteBuildsARemoteWhenRunning(t *testing.T) {
 	restore := runtime.StubSatisfiedCapabilitiesForTest(runtime.CapDocker)
 	defer restore()
@@ -65,6 +68,7 @@ func TestResolveSyntheticSandboxRemoteBuildsARemoteWhenRunning(t *testing.T) {
 	}
 }
 
+// serial: uses runtime.StubSatisfiedCapabilitiesForTest
 func TestSyntheticSandboxDormantPreservesProfileAndPHP(t *testing.T) {
 	restore := runtime.StubSatisfiedCapabilitiesForTest(runtime.CapDocker)
 	defer restore()
@@ -95,6 +99,7 @@ func TestSyntheticSandboxDormantPreservesProfileAndPHP(t *testing.T) {
 // A dormant container's PHP label is only a fallback when it names a real
 // series: a value the creation could never have written (the --php flag is
 // validated first) is ignored rather than reported, mirroring the reuse path.
+// serial: uses runtime.StubSatisfiedCapabilitiesForTest
 func TestSyntheticSandboxDormantIgnoresGarbagePHPLabel(t *testing.T) {
 	restore := runtime.StubSatisfiedCapabilitiesForTest(runtime.CapDocker)
 	defer restore()
@@ -116,6 +121,7 @@ func TestSyntheticSandboxDormantIgnoresGarbagePHPLabel(t *testing.T) {
 	}
 }
 
+// serial: uses runtime.StubProbesForTest
 func TestResolveSyntheticSandboxRemoteRequiresDockerExplicitly(t *testing.T) {
 	restore := runtime.StubProbesForTest(func(context.Context) error {
 		return errors.New("Cannot connect to the Docker daemon")

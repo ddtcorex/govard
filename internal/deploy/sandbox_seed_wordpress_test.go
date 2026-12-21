@@ -11,6 +11,7 @@ import (
 // The WordPress seed copied the database only, so siteurl and home kept the
 // origin URL and the first deploy check was refused with a redirect.
 func TestWordPressSandboxSeedRewritesSiteURLAndHome(t *testing.T) {
+	t.Parallel()
 	definition, ok := engine.SandboxSeedFor("wordpress")
 	if !ok {
 		t.Fatal("wordpress must register a sandbox seed definition")
@@ -28,6 +29,7 @@ func TestWordPressSandboxSeedRewritesSiteURLAndHome(t *testing.T) {
 }
 
 func TestWordPressSandboxSeedQuotesTheURL(t *testing.T) {
+	t.Parallel()
 	definition, _ := engine.SandboxSeedFor("wordpress")
 	if definition.DBRewrite == nil {
 		t.Skip("covered by the registration test")

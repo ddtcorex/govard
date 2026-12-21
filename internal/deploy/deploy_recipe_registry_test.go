@@ -11,6 +11,7 @@ import (
 // closing an import cycle through the framework types, so this seam is the only
 // place a framework recipe can enter.
 func TestDeployRecipeIsReachableThroughTheFrameworkRegistry(t *testing.T) {
+	t.Parallel()
 	// The example is found rather than named. Naming a framework here is what
 	// broke this test the day that framework got a recipe, and the subject is
 	// the registry seam, not any particular framework: the fallback has to work
@@ -48,6 +49,7 @@ func TestDeployRecipeIsReachableThroughTheFrameworkRegistry(t *testing.T) {
 // recipe that only appears on the parent proves the threading carries through
 // the inheritance path, not just through a direct definition.
 func TestDeployRecipeIsInheritedByAChildFramework(t *testing.T) {
+	t.Parallel()
 	parent, ok := frameworks.DeployRecipe("magento2")
 	if !ok {
 		t.Fatal("magento2 reported no deploy recipe")

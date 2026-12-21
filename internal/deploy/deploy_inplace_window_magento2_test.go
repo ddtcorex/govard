@@ -16,6 +16,7 @@ import (
 // the window is set and what a first deploy without a served application does;
 // this file pins that the probe cannot switch it off in place.)
 func TestMagento2InPlaceDeployAlwaysOpensTheMaintenanceWindow(t *testing.T) {
+	t.Parallel()
 	plan, err := deploy.BuildPlanForTest(magento2.DeployRecipe(), nil)
 	if err != nil {
 		t.Fatalf("plan: %v", err)

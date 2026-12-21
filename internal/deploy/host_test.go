@@ -11,6 +11,7 @@ import (
 	"govard/internal/testutil"
 )
 
+// serial: uses deploy.StubResolveSyntheticSandboxRemoteForTest
 func TestHostForConfigResolvesSandbox(t *testing.T) {
 	restore := deploy.StubResolveSyntheticSandboxRemoteForTest(func(ctx context.Context, projectName string) (engine.RemoteConfig, deploy.SandboxLiveness, error) {
 		return engine.RemoteConfig{
@@ -29,6 +30,7 @@ func TestHostForConfigResolvesSandbox(t *testing.T) {
 	}
 }
 
+// serial: uses deploy.StubResolveSyntheticSandboxRemoteForTest
 func TestHostForConfigSurfacesTheAbsentError(t *testing.T) {
 	restore := deploy.StubResolveSyntheticSandboxRemoteForTest(func(ctx context.Context, projectName string) (engine.RemoteConfig, deploy.SandboxLiveness, error) {
 		return engine.RemoteConfig{}, deploy.SandboxLivenessAbsent, fmt.Errorf(
@@ -46,6 +48,7 @@ func TestHostForConfigSurfacesTheAbsentError(t *testing.T) {
 // on this path at all: `protected` is the one field that is about the operator's
 // intent rather than the container, and a Host built from the un-overlaid
 // synthetic remote could never honour it.
+// serial: uses deploy.StubResolveSyntheticSandboxRemoteForTest
 func TestHostForConfigLayersConfiguredSandboxProtection(t *testing.T) {
 	restore := deploy.StubResolveSyntheticSandboxRemoteForTest(func(ctx context.Context, projectName string) (engine.RemoteConfig, deploy.SandboxLiveness, error) {
 		base := testutil.OverlayBase()

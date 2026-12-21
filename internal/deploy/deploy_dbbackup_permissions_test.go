@@ -16,6 +16,7 @@ import (
 // owns the directory it writes into, and the default umask on a shared host
 // leaves both the directory and the file readable by every local user, so the
 // modes are set explicitly rather than inherited.
+// serial: uses syscall.Umask, which changes the process-wide umask
 func TestDBBackupDirectoryAndFileArePrivate(t *testing.T) {
 	previous := syscall.Umask(0o022)
 	t.Cleanup(func() { syscall.Umask(previous) })

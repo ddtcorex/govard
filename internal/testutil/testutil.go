@@ -116,18 +116,10 @@ func RepoRoot() string {
 }
 
 // Chdir changes the working directory to dir for the duration of the test.
+// It panics when the test is parallel, matching t.Chdir.
 func Chdir(t testing.TB, dir string) {
 	t.Helper()
-	cwd, err := os.Getwd()
-	if err != nil {
-		t.Fatalf("getwd: %v", err)
-	}
-	if err := os.Chdir(dir); err != nil {
-		t.Fatalf("chdir to %s: %v", dir, err)
-	}
-	t.Cleanup(func() {
-		_ = os.Chdir(cwd)
-	})
+	t.Chdir(dir)
 }
 
 // ChdirRepo changes the working directory to the repository root for the

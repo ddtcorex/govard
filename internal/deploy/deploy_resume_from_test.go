@@ -40,6 +40,7 @@ func resumeFromRecord(t *testing.T, host deploy.Host) *deploy.Release {
 // `--from` under `--resume` names the first step to run again: steps the record
 // marks ok at or after it are repeated, earlier ones stay carried over.
 func TestResumeWithFromRerunsRecordedStepsFromThatTask(t *testing.T) {
+	t.Parallel()
 	host := deploy.HostForTest(t.TempDir(), deploy.LocalRunner{})
 	dir := t.TempDir()
 	marks := map[string]string{
@@ -67,6 +68,7 @@ func TestResumeWithFromRerunsRecordedStepsFromThatTask(t *testing.T) {
 
 // Without --from a resume still skips what the record marks ok.
 func TestResumeWithoutFromStillSkipsCompletedSteps(t *testing.T) {
+	t.Parallel()
 	host := deploy.HostForTest(t.TempDir(), deploy.LocalRunner{})
 	dir := t.TempDir()
 	marks := map[string]string{
@@ -92,6 +94,7 @@ func TestResumeWithoutFromStillSkipsCompletedSteps(t *testing.T) {
 // deploy:shared is idempotent and is what links a shared file seeded after the
 // first run failed, so a resume repeats it even though the record says ok.
 func TestResumeRelinksSharedEntries(t *testing.T) {
+	t.Parallel()
 	host := deploy.HostForTest(t.TempDir(), deploy.LocalRunner{})
 	ctx := context.Background()
 	release := deploy.NewReleaseForTest("3", "abc", "local")

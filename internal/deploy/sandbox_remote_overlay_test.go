@@ -14,6 +14,7 @@ import (
 // block below is hostile on every identity field at once, so a leak shows up as
 // a wrong host rather than as a subtle wrong-key comparison.
 func TestSandboxRemoteOverlayKeepsContainerIdentity(t *testing.T) {
+	t.Parallel()
 	hostile := engine.RemoteConfigMap{"sandbox": {
 		Host: "legacy.example.com", User: "intruder", Port: 22, Path: "/wrong",
 		URL: "https://legacy.example.com", Local: true, Sandbox: false,
@@ -52,6 +53,7 @@ func TestSandboxRemoteOverlayKeepsContainerIdentity(t *testing.T) {
 // block *may* change is exactly capabilities, protected and deploy settings,
 // minus the four that describe the container itself.
 func TestSandboxRemoteOverlayAppliesOnlyAllowedKeys(t *testing.T) {
+	t.Parallel()
 	configured := engine.RemoteConfigMap{"sandbox": {
 		Host:         "legacy.example.com",
 		Capabilities: &engine.RemoteCapabilities{DB: engine.BoolPtr(false)},
@@ -95,6 +97,7 @@ func TestSandboxRemoteOverlayAppliesOnlyAllowedKeys(t *testing.T) {
 // php_version from configuration, or the deploy fails a PHP preflight for a
 // reason that has nothing to do with the target machine.
 func TestSandboxRemoteOverlayDropsPinnedSettingsTheContainerLacks(t *testing.T) {
+	t.Parallel()
 	base := testutil.OverlayBase()
 	base.Deploy.Settings = map[string]any{"owner": "1000:1000"}
 	configured := engine.RemoteConfigMap{"sandbox": {
@@ -118,6 +121,7 @@ func TestSandboxRemoteOverlayDropsPinnedSettingsTheContainerLacks(t *testing.T) 
 // a project that configures nothing gets byte-identical container identity, and
 // a block under any other remote name is not this function's business.
 func TestSandboxRemoteOverlayLeavesBaseAloneWithoutABlock(t *testing.T) {
+	t.Parallel()
 	base := testutil.OverlayBase()
 
 	got := deploy.SandboxRemoteOverlay(base, nil)
@@ -136,6 +140,7 @@ func TestSandboxRemoteOverlayLeavesBaseAloneWithoutABlock(t *testing.T) {
 // overlay aligned with `remote list` and ensureRemoteKnown, which both match the
 // synthetic name case-insensitively; a block keyed "Sandbox" is the same block.
 func TestSandboxRemoteOverlayMatchesTheBlockNameCaseInsensitively(t *testing.T) {
+	t.Parallel()
 	configured := engine.RemoteConfigMap{"Sandbox": {
 		Host:      "legacy.example.com",
 		Protected: engine.BoolPtr(true),
@@ -162,6 +167,7 @@ func TestSandboxRemoteOverlayMatchesTheBlockNameCaseInsensitively(t *testing.T) 
 // exact spelling wins; the case-insensitive match is the fallback for a
 // hand-edited block that is the only one present.
 func TestSandboxRemoteOverlayPrefersTheExactBlockName(t *testing.T) {
+	t.Parallel()
 	both := engine.RemoteConfigMap{
 		"sandbox": {Deploy: &engine.DeployConfig{KeepReleases: 3}},
 		"Sandbox": {Deploy: &engine.DeployConfig{KeepReleases: 9}},

@@ -9,6 +9,7 @@ import (
 )
 
 func TestSSHRunnerArgsAreNonInteractiveAndPassTheCommand(t *testing.T) {
+	t.Parallel()
 	runner := deploy.SSHRunner{
 		RemoteName: "staging",
 		Config: engine.RemoteConfig{

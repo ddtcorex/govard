@@ -29,6 +29,7 @@ func containerRunnerFixture() deploy.ContainerRunner {
 }
 
 func TestContainerRunnerBuildsTheDockerExecArgv(t *testing.T) {
+	t.Parallel()
 	runner := containerRunnerFixture()
 	noUser := containerRunnerFixture()
 	noUser.User = ""
@@ -121,6 +122,7 @@ func TestContainerRunnerBuildsTheDockerExecArgv(t *testing.T) {
 }
 
 func TestContainerRunnerMapsPathsInsideTheProjectRoot(t *testing.T) {
+	t.Parallel()
 	runner := containerRunnerFixture()
 
 	cases := []struct {
@@ -149,6 +151,7 @@ func TestContainerRunnerMapsPathsInsideTheProjectRoot(t *testing.T) {
 }
 
 func TestContainerRunnerRefusesAPathItCannotMap(t *testing.T) {
+	t.Parallel()
 	runner := containerRunnerFixture()
 
 	cases := []struct {
@@ -188,6 +191,7 @@ func TestContainerRunnerRefusesAPathItCannotMap(t *testing.T) {
 }
 
 func TestContainerRunnerRefusesToMapWithoutARoot(t *testing.T) {
+	t.Parallel()
 	// Half-configured is not a mapping: with no local root to measure from, and
 	// with no container root to map into, every answer would be a guess.
 	noLocal := containerRunnerFixture()
@@ -203,6 +207,7 @@ func TestContainerRunnerRefusesToMapWithoutARoot(t *testing.T) {
 	}
 }
 
+// serial: uses t.Setenv
 func TestContainerRunnerRefusesBeforeItReachesDocker(t *testing.T) {
 	// The control case matters as much as the refusals: a stub that cannot be
 	// reached would make every "docker was not called" assertion below pass for
@@ -278,6 +283,7 @@ func TestContainerRunnerRefusesBeforeItReachesDocker(t *testing.T) {
 	}
 }
 
+// serial: uses t.Setenv
 func TestContainerRunnerBoundsWhatItKeepsOfAChattyStep(t *testing.T) {
 	// 300 KiB on stderr, past the 256 KiB the engine keeps. The tail is the part
 	// that explains a failure, so it is the part that has to survive.
@@ -301,6 +307,7 @@ func TestContainerRunnerBoundsWhatItKeepsOfAChattyStep(t *testing.T) {
 	}
 }
 
+// serial: uses t.Setenv
 func TestContainerRunnerHonoursRunOptionsTimeout(t *testing.T) {
 	// Only the step sleeps: the teardown exec that follows the timeout returns at
 	// once, as it would against a container whose step already ended.
@@ -331,6 +338,7 @@ func TestContainerRunnerHonoursRunOptionsTimeout(t *testing.T) {
 
 // A teardown that could not run leaves the step possibly alive inside the
 // container, and the operator must be told that rather than assume it stopped.
+// serial: uses t.Setenv
 func TestContainerRunnerSaysWhenTheTeardownFailed(t *testing.T) {
 	argvFile := dockerStub(t, "case \"$*\" in *'kill -TERM'*) echo 'Error response from daemon: container is not running' >&2; exit 1 ;; esac\nsleep 30\n")
 

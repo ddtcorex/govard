@@ -29,6 +29,7 @@ import (
 // Only the process group plus a final kill reaches it, which is why the
 // assertion is what it is.
 func TestAnInterruptedLocalCommandTakesItsChildrenWithIt(t *testing.T) {
+	t.Parallel()
 	dir := t.TempDir()
 	pidFile := filepath.Join(dir, "work.pid")
 
@@ -70,6 +71,7 @@ func TestAnInterruptedLocalCommandTakesItsChildrenWithIt(t *testing.T) {
 // leave the target as quiet as the other; this is the timeout half, and it is
 // the half that runs without anyone watching.
 func TestATimedOutLocalCommandTakesItsChildrenWithIt(t *testing.T) {
+	t.Parallel()
 	dir := t.TempDir()
 	pidFile := filepath.Join(dir, "work.pid")
 

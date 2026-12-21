@@ -15,6 +15,7 @@ import (
 // land on it, and the derived `{{secure_base_url}}*` URLs resolve dynamically
 // and need no change.
 func TestSandboxBaseURLStatementsPointEveryScopeAtTheSandbox(t *testing.T) {
+	t.Parallel()
 	env := []byte(`<?php return ['db' => ['table_prefix' => 'mg_']];` + "\n")
 	got := magento2.SandboxBaseURLStatements(env, "http://127.0.0.1:32768/")
 	if len(got) != 1 {
@@ -33,6 +34,7 @@ func TestSandboxBaseURLStatementsPointEveryScopeAtTheSandbox(t *testing.T) {
 }
 
 func TestSandboxBaseURLStatementsWithoutAPrefix(t *testing.T) {
+	t.Parallel()
 	env := []byte("<?php return [];\n")
 	got := magento2.SandboxBaseURLStatements(env, "http://127.0.0.1:32768/")
 	if len(got) != 1 || !strings.Contains(got[0], "UPDATE core_config_data") {
@@ -43,6 +45,7 @@ func TestSandboxBaseURLStatementsWithoutAPrefix(t *testing.T) {
 // A prefix that cannot name a table must yield nothing, not corrupt SQL: the
 // value comes from the origin's file, which the seed does not control.
 func TestSandboxBaseURLStatementsRefuseAnInvalidPrefix(t *testing.T) {
+	t.Parallel()
 	env := []byte("<?php return ['db' => ['table_prefix' => 'mg-; DROP']];\n")
 	if got := magento2.SandboxBaseURLStatements(env, "http://127.0.0.1:32768/"); len(got) != 0 {
 		t.Fatalf("statements = %v, want nothing rather than corrupt SQL", got)
@@ -50,6 +53,7 @@ func TestSandboxBaseURLStatementsRefuseAnInvalidPrefix(t *testing.T) {
 }
 
 func TestSandboxBaseURLStatementsEscapeTheURL(t *testing.T) {
+	t.Parallel()
 	env := []byte("<?php return [];\n")
 	got := magento2.SandboxBaseURLStatements(env, "http://127.0.0.1:32768/o'clock/")
 	if len(got) != 1 || !strings.Contains(got[0], "o''clock") {

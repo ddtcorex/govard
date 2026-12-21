@@ -20,6 +20,7 @@ var laravelFilledTasks = []string{
 }
 
 func TestLaravelRecipeOnlyDeclaresNeutralTaskIDs(t *testing.T) {
+	t.Parallel()
 	recipe := laravel.DeployRecipe()
 	if recipe.ID != "laravel" {
 		t.Fatalf("recipe ID = %q, want laravel", recipe.ID)
@@ -42,6 +43,7 @@ func TestLaravelRecipeOnlyDeclaresNeutralTaskIDs(t *testing.T) {
 }
 
 func TestLaravelRecipeLeavesTheEngineTasksToTheEngine(t *testing.T) {
+	t.Parallel()
 	recipe := laravel.DeployRecipe()
 
 	for _, id := range []string{"deploy:check", "deploy:lock", "deploy:release", "deploy:code",
@@ -69,6 +71,7 @@ func TestLaravelRecipeLeavesTheEngineTasksToTheEngine(t *testing.T) {
 // it acts on: the release being built, or the *current* path for maintenance,
 // which belongs to the application the web server is serving.
 func TestLaravelRecipeCommandsEnterTheDirectoryTheyActOn(t *testing.T) {
+	t.Parallel()
 	for _, task := range laravel.DeployRecipe().Tasks {
 		if task.Command == "" {
 			continue
@@ -82,6 +85,7 @@ func TestLaravelRecipeCommandsEnterTheDirectoryTheyActOn(t *testing.T) {
 // A template that references an undefined variable dies mid-pipeline, and the
 // shell reports the empty word rather than the typo.
 func TestLaravelRecipeCommandsAllExpand(t *testing.T) {
+	t.Parallel()
 	recipe := laravel.DeployRecipe()
 
 	options := deploy.WithRecipeDefaultsForTest(recipe, deploy.Options{
@@ -107,6 +111,7 @@ func TestLaravelRecipeCommandsAllExpand(t *testing.T) {
 }
 
 func TestLaravelRecipeDeclaresEachSettingOnce(t *testing.T) {
+	t.Parallel()
 	seen := map[string]bool{}
 	for _, setting := range laravel.DeployRecipe().Settings {
 		if seen[setting.Key] {
@@ -125,6 +130,7 @@ func TestLaravelRecipeDeclaresEachSettingOnce(t *testing.T) {
 // into `storage/framework/down`, which is inside a shared directory, so it
 // survives the release swap.
 func TestLaravelMaintenanceGuardsOnTheServedApplication(t *testing.T) {
+	t.Parallel()
 	recipe := laravel.DeployRecipe()
 	for _, id := range []string{"maintenance:enable", "maintenance:disable"} {
 		command := recipe.Task(id).Command
@@ -143,6 +149,7 @@ func TestLaravelMaintenanceGuardsOnTheServedApplication(t *testing.T) {
 }
 
 func TestLaravelMigrationForcesNonInteractiveMode(t *testing.T) {
+	t.Parallel()
 	command := laravel.DeployRecipe().Task("db:migrate").Command
 	if !strings.Contains(command, "artisan migrate --force") {
 		t.Fatalf("db:migrate must pass --force: a production deploy cannot answer a prompt:\n%s", command)
@@ -156,6 +163,7 @@ func TestLaravelMigrationForcesNonInteractiveMode(t *testing.T) {
 // prints an error and still returns 0), so the step is safe on a re-run and on
 // an in-place docroot that already has the link.
 func TestLaravelConfigureLinksThePublicStorageDisk(t *testing.T) {
+	t.Parallel()
 	command := laravel.DeployRecipe().Task("app:configure").Command
 	if !strings.Contains(command, "storage:link") {
 		t.Fatalf("app:configure must create the public storage link, or a fresh release serves no media:\n%s", command)
@@ -170,6 +178,7 @@ func TestLaravelConfigureLinksThePublicStorageDisk(t *testing.T) {
 // absent, while `db:show` reports the connection and exits 0. `about` passes
 // with no database at all, which is why it is not used.
 func TestLaravelVerifyCheckProvesTheDatabaseConnection(t *testing.T) {
+	t.Parallel()
 	checks := laravel.DeployRecipe().Checks
 	if len(checks) != 1 {
 		t.Fatalf("want exactly one framework check, got %d", len(checks))
@@ -204,6 +213,7 @@ func TestLaravelVerifyCheckProvesTheDatabaseConnection(t *testing.T) {
 // overrides `.env` — measured by pointing a cached release at a dead database
 // port and watching it still connect.
 func TestLaravelCachesAreBuiltOnTheTarget(t *testing.T) {
+	t.Parallel()
 	recipe := laravel.DeployRecipe()
 	flush := recipe.Task("app:cache:flush").Command
 	for _, want := range []string{"optimize:clear", "artisan optimize"} {
@@ -222,6 +232,7 @@ func TestLaravelCachesAreBuiltOnTheTarget(t *testing.T) {
 // store, so the recipe cannot detect a project whose cache would swallow it —
 // the docs say the store has to be persistent.
 func TestLaravelWorkerPauseIsGuardedAndGraceful(t *testing.T) {
+	t.Parallel()
 	command := laravel.DeployRecipe().Task("app:workers:pause").Command
 	if !strings.Contains(command, "{{settings.worker_control}} = true") {
 		t.Fatalf("app:workers:pause must be guarded by worker_control:\n%s", command)
@@ -232,6 +243,7 @@ func TestLaravelWorkerPauseIsGuardedAndGraceful(t *testing.T) {
 }
 
 func TestLaravelSandboxRequirementsCoverTheFramework(t *testing.T) {
+	t.Parallel()
 	sandbox := laravel.DeployRecipe().Sandbox
 	extensions := strings.Join(sandbox.Extensions, " ")
 	for _, want := range []string{"mbstring", "curl", "xml", "zip", "mysql", "sqlite3"} {

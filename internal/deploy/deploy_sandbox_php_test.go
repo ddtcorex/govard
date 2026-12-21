@@ -19,6 +19,7 @@ import (
 // gap, and what follows is the contract it has to keep.
 
 func TestSandboxPHPIsAClosedSet(t *testing.T) {
+	t.Parallel()
 	for _, php := range []string{"", "  ", "8.4", " 8.4 ", "8.2", "7.4", "10.0"} {
 		if _, err := deploy.ValidateSandboxPHP(php); err != nil {
 			t.Errorf("ValidateSandboxPHP(%q) = %v, want no error", php, err)
@@ -34,6 +35,7 @@ func TestSandboxPHPIsAClosedSet(t *testing.T) {
 }
 
 func TestSandboxPHPSeriesIsNormalized(t *testing.T) {
+	t.Parallel()
 	series, err := deploy.ValidateSandboxPHP("  8.4\t")
 	if err != nil {
 		t.Fatalf("validate: %v", err)
@@ -53,6 +55,7 @@ func TestSandboxPHPSeriesIsNormalized(t *testing.T) {
 }
 
 func TestSandboxDockerfileInstallsTheRequestedSeries(t *testing.T) {
+	t.Parallel()
 	requirements := deploy.SandboxRequirements{
 		Extensions: []string{"bcmath", "intl"},
 		Services:   []string{"mariadb"},
@@ -101,6 +104,7 @@ func TestSandboxDockerfileInstallsTheRequestedSeries(t *testing.T) {
 }
 
 func TestSandboxDockerfileWithoutPHPKeepsTheBaseImage(t *testing.T) {
+	t.Parallel()
 	// Two lists or a half-migrated render would put the base series and the
 	// requested one in the same image.
 	dockerfile, err := deploy.SandboxDockerfile(deploy.SandboxSpec{
@@ -123,6 +127,7 @@ func TestSandboxDockerfileWithoutPHPKeepsTheBaseImage(t *testing.T) {
 }
 
 func TestSandboxDockerfileIsParseable(t *testing.T) {
+	t.Parallel()
 	// The renderer builds the file out of Go raw strings, where a `\n` written
 	// for a newline stays two characters: the build then dies with "unknown
 	// instruction: \nRUN" — a failure the unit suite must catch, because the
@@ -179,6 +184,7 @@ func TestSandboxDockerfileIsParseable(t *testing.T) {
 }
 
 func TestSandboxBasicProfileNeverGetsPHP(t *testing.T) {
+	t.Parallel()
 	// `basic` is the profile that promises no PHP at all; a series must not turn
 	// it into a PHP image, and the composer phar step must not run without an
 	// interpreter to invoke it.
@@ -194,6 +200,7 @@ func TestSandboxBasicProfileNeverGetsPHP(t *testing.T) {
 }
 
 func TestSandboxImageTagTracksThePHPSeries(t *testing.T) {
+	t.Parallel()
 	// The image tag is the hash of the rendered Dockerfile, so a series that did
 	// not move the tag would silently reuse an image built for another PHP.
 	tagFor := func(php string) string {
@@ -221,6 +228,7 @@ func TestSandboxImageTagTracksThePHPSeries(t *testing.T) {
 }
 
 func TestSandboxUpRefusesAnUnsupportedPHPBeforeTouchingTheRuntime(t *testing.T) {
+	t.Parallel()
 	root := testutil.SandboxProject(t)
 	fake := testutil.SandboxFake()
 
@@ -239,6 +247,7 @@ func TestSandboxUpRefusesAnUnsupportedPHPBeforeTouchingTheRuntime(t *testing.T) 
 	}
 }
 
+// serial: uses deploy.StubResolveSyntheticSandboxRemoteForTest; uses runtime.StubSatisfiedCapabilitiesForTest
 func TestSandboxUpDeclaresThePHPItShipped(t *testing.T) {
 	// The pipeline refuses to run when the target's PHP does not match the
 	// series the connection declares, so an image pinned to 8.4 whose remote
@@ -303,6 +312,7 @@ func TestSandboxUpDeclaresThePHPItShipped(t *testing.T) {
 	}
 }
 
+// serial: uses runtime.StubSatisfiedCapabilitiesForTest
 func TestSandboxUpWithoutPHPDeclaresNoSeries(t *testing.T) {
 	// A project that never asked for a series must not be gated on one: the
 	// image keeps the distribution's PHP and the remote keeps quiet about it.
@@ -346,6 +356,7 @@ func TestSandboxUpWithoutPHPDeclaresNoSeries(t *testing.T) {
 // `--php` dropped `php_version` (after which `sandbox status` reported no series
 // for a php-8.4 image, and an artifact deploy lost the mismatch check), while
 // `up --php 8.3` on a php-8.4 container declared 8.3 without touching the image.
+// serial: uses deploy.StubResolveSyntheticSandboxRemoteForTest; uses runtime.StubSatisfiedCapabilitiesForTest
 func TestSandboxUpKeepsTheSeriesAReusedContainerShips(t *testing.T) {
 	root := testutil.SandboxProject(t)
 	fake := testutil.SandboxFake().ContainerProfile(deploy.SandboxProfileFull).ContainerPHP("8.4")
@@ -414,6 +425,7 @@ func TestSandboxUpKeepsTheSeriesAReusedContainerShips(t *testing.T) {
 // Re-running `up` to start it must still keep the series from the container's
 // own PHP label, and a disagreeing --php must be refused with --recreate —
 // the same contract the running path keeps through the remote.
+// serial: uses deploy.StubResolveSyntheticSandboxRemoteForTest; uses runtime.StubSatisfiedCapabilitiesForTest
 func TestSandboxUpKeepsTheSeriesOfADormantContainer(t *testing.T) {
 	root := testutil.SandboxProject(t)
 	fake := testutil.SandboxFake().ContainerProfile(deploy.SandboxProfileFull).ContainerPHP("8.4")
@@ -458,6 +470,7 @@ func TestSandboxUpKeepsTheSeriesOfADormantContainer(t *testing.T) {
 // The stack's series is a default for the image a new sandbox is built from,
 // and only that: a fresh container built without `--php` installs it.
 func TestSandboxUpBuildsTheDefaultSeriesForANewContainer(t *testing.T) {
+	t.Parallel()
 	root := testutil.SandboxProject(t)
 	fake := testutil.AbsentContainerFake()
 	fake.Fail["image inspect"] = "Error: No such image"
@@ -484,6 +497,7 @@ func TestSandboxUpBuildsTheDefaultSeriesForANewContainer(t *testing.T) {
 // it as a series its image does not ship. Found in review: an 8.4 sandbox was
 // refused with a `--php 8.5 --recreate` hint nobody asked for, and a sandbox
 // built on the base image (no series label) was reported as PHP 8.5.
+// serial: uses deploy.StubResolveSyntheticSandboxRemoteForTest; uses runtime.StubSatisfiedCapabilitiesForTest
 func TestSandboxUpKeepsAReusedContainerAgainstTheDefaultSeries(t *testing.T) {
 	probe := func(context.Context, string, int, time.Duration) error { return nil }
 	for _, tc := range []struct {
@@ -530,6 +544,7 @@ func TestSandboxUpKeepsAReusedContainerAgainstTheDefaultSeries(t *testing.T) {
 // not silently build the base image's older series for a project that needs a
 // newer one (found live: a PHP 8.5 origin rehearsed on PHP 8.2).
 func TestSandboxPHPDefaultsToTheStackVersion(t *testing.T) {
+	t.Parallel()
 	for _, tc := range []struct{ stack, want string }{
 		{"", ""},
 		{"  ", ""},
@@ -555,6 +570,7 @@ func TestSandboxPHPDefaultsToTheStackVersion(t *testing.T) {
 // Images with a node toolchain track Node 24, the series the projects deploy
 // with; basic ships no node and stays untouched.
 func TestSandboxImageTracksNode24ForNodeProfiles(t *testing.T) {
+	t.Parallel()
 	for _, profile := range []string{deploy.SandboxProfilePHP, deploy.SandboxProfileFull} {
 		dockerfile, err := deploy.SandboxDockerfile(deploy.SandboxSpec{Profile: profile, Requirements: deploy.SandboxRequirements{}})
 		if err != nil {

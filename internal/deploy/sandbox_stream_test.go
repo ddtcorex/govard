@@ -33,6 +33,7 @@ func (w *stallingTail) Write(p []byte) (int, error) {
 // rehearsal: `exec: WaitDelay expired before I/O complete`, reported as a timed
 // out command, and the import failed on a statement cut in half.
 func TestSandboxStreamDeliversTheWholeOutputToASlowConsumer(t *testing.T) {
+	t.Parallel()
 	const total = 4000000
 	sink := &stallingTail{total: total, stall: 1500 * time.Millisecond}
 	run := deploy.NewSandboxCommandRunnerForTest("head")
@@ -50,6 +51,7 @@ func TestSandboxStreamDeliversTheWholeOutputToASlowConsumer(t *testing.T) {
 // Delivering the whole stream must not cost the ability to stop: a cancelled
 // run still ends promptly with the process killed.
 func TestSandboxStreamStillStopsOnCancel(t *testing.T) {
+	t.Parallel()
 	ctx, cancel := context.WithTimeout(context.Background(), 300*time.Millisecond)
 	defer cancel()
 	run := deploy.NewSandboxCommandRunnerForTest("sleep")
@@ -67,6 +69,7 @@ func TestSandboxStreamStillStopsOnCancel(t *testing.T) {
 // report that rather than wait: the seed's import closes the pipe this way when
 // the client exits.
 func TestSandboxStreamReportsAConsumerThatGaveUp(t *testing.T) {
+	t.Parallel()
 	reader, writer := io.Pipe()
 	_ = reader.CloseWithError(errors.New("import gave up"))
 	run := deploy.NewSandboxCommandRunnerForTest("head")

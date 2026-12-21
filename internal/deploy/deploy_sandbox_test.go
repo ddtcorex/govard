@@ -20,6 +20,7 @@ import (
 
 // The sandbox ships three profiles; a fourth is a typo, not a new size.
 func TestSandboxProfilesAreAClosedSet(t *testing.T) {
+	t.Parallel()
 	for _, profile := range []string{"", "basic", "php", "full", "BASIC", " php "} {
 		if _, err := deploy.ValidateSandboxProfile(profile); err != nil {
 			t.Errorf("ValidateSandboxProfile(%q) = %v, want no error", profile, err)
@@ -33,6 +34,7 @@ func TestSandboxProfilesAreAClosedSet(t *testing.T) {
 }
 
 func TestSandboxDockerfileContainsWhatTheProfilePromises(t *testing.T) {
+	t.Parallel()
 	cases := []struct {
 		profile string
 		want    []string
@@ -76,6 +78,7 @@ func TestSandboxDockerfileContainsWhatTheProfilePromises(t *testing.T) {
 }
 
 func TestSandboxDeployerIsNotALockedAccount(t *testing.T) {
+	t.Parallel()
 	// sshd refuses a locked account before it ever looks at authorized_keys, so
 	// a `useradd` that leaves the password field as `!` produces a sandbox no
 	// deploy can reach. The `*` field means no password can match, which is
@@ -90,6 +93,7 @@ func TestSandboxDeployerIsNotALockedAccount(t *testing.T) {
 }
 
 func TestSandboxMirrorIsASafeGitDirectory(t *testing.T) {
+	t.Parallel()
 	// The mirror is bind-mounted from the host, so the container's deployer is
 	// usually not its owner — git then refuses with "detected dubious
 	// ownership" and the deploy cannot materialise a revision. It only shows up
@@ -105,6 +109,7 @@ func TestSandboxMirrorIsASafeGitDirectory(t *testing.T) {
 }
 
 func TestSandboxDockerfileCarriesTheFrameworkRequirements(t *testing.T) {
+	t.Parallel()
 	requirements := deploy.SandboxRequirements{
 		Packages:   []string{"libxslt1-dev"},
 		Extensions: []string{"bcmath", "intl"},
@@ -128,6 +133,7 @@ func TestSandboxDockerfileCarriesTheFrameworkRequirements(t *testing.T) {
 }
 
 func TestSandboxDockerfileIsByteStable(t *testing.T) {
+	t.Parallel()
 	requirements := deploy.SandboxRequirements{
 		Extensions: []string{"intl", "bcmath"},
 		Services:   []string{"redis", "mariadb"},
@@ -162,6 +168,7 @@ func TestSandboxDockerfileIsByteStable(t *testing.T) {
 }
 
 func TestSandboxImageTagTracksTheDockerfile(t *testing.T) {
+	t.Parallel()
 	spec := deploy.SandboxSpec{Project: "sample-project", Profile: deploy.SandboxProfilePHP}
 	tag, err := deploy.SandboxImageTag(spec)
 	if err != nil {
@@ -200,6 +207,7 @@ func TestSandboxImageTagTracksTheDockerfile(t *testing.T) {
 }
 
 func TestSandboxImageTagIsADockerLegalName(t *testing.T) {
+	t.Parallel()
 	// Docker refuses a repository name with uppercase or spaces, and a project
 	// name comes from `.govard.yml` untouched.
 	tag, err := deploy.SandboxImageTag(deploy.SandboxSpec{Project: "My Project", Profile: deploy.SandboxProfileBasic})
@@ -218,6 +226,7 @@ func TestSandboxImageTagIsADockerLegalName(t *testing.T) {
 }
 
 func TestMagento2RecipeAsksForTheSandboxItNeeds(t *testing.T) {
+	t.Parallel()
 	// Through the registry the command layer uses, so the test sees the recipe
 	// a real deploy would run.
 	recipe, ok := frameworks.DeployRecipe("magento2")
@@ -236,6 +245,7 @@ func TestMagento2RecipeAsksForTheSandboxItNeeds(t *testing.T) {
 }
 
 func TestSandboxRunRequestPublishesADockerChosenPort(t *testing.T) {
+	t.Parallel()
 	fake := testutil.NewFakeSandboxRuntime()
 	runtime := deploy.NewDockerCLIForTest(fake.Run)
 
@@ -267,6 +277,7 @@ func TestSandboxRunRequestPublishesADockerChosenPort(t *testing.T) {
 }
 
 func TestSandboxRunContainerLabelsThePHPSeries(t *testing.T) {
+	t.Parallel()
 	fake := testutil.NewFakeSandboxRuntime()
 	runtime := deploy.NewDockerCLIForTest(fake.Run)
 	if err := runtime.RunContainer(context.Background(), deploy.SandboxRunRequest{
@@ -285,6 +296,7 @@ func TestSandboxRunContainerLabelsThePHPSeries(t *testing.T) {
 }
 
 func TestSandboxRuntimeReadsBackThePublishedPort(t *testing.T) {
+	t.Parallel()
 	fake := testutil.NewFakeSandboxRuntime()
 	fake.Answers["port govard-sample-project-sandbox 22/tcp"] = "127.0.0.1:49153\n"
 	runtime := deploy.NewDockerCLIForTest(fake.Run)
@@ -299,6 +311,7 @@ func TestSandboxRuntimeReadsBackThePublishedPort(t *testing.T) {
 }
 
 func TestSandboxRuntimeReportsAnUnpublishedPort(t *testing.T) {
+	t.Parallel()
 	fake := testutil.NewFakeSandboxRuntime()
 	fake.Fail["port "] = "Error: No public port '22/tcp' published"
 	runtime := deploy.NewDockerCLIForTest(fake.Run)
@@ -309,6 +322,7 @@ func TestSandboxRuntimeReportsAnUnpublishedPort(t *testing.T) {
 }
 
 func TestSandboxRuntimeDistinguishesAMissingImage(t *testing.T) {
+	t.Parallel()
 	absent := testutil.NewFakeSandboxRuntime()
 	absent.Fail["image inspect"] = "Error response from daemon: No such image: govard-sandbox:absent"
 	exists, err := deploy.NewDockerCLIForTest(absent.Run).ImageExists(context.Background(), "govard-sandbox:absent")
@@ -331,6 +345,7 @@ func TestSandboxRuntimeDistinguishesAMissingImage(t *testing.T) {
 }
 
 func TestSandboxRuntimeSurfacesStderrFromAFailedCommand(t *testing.T) {
+	t.Parallel()
 	fake := testutil.NewFakeSandboxRuntime()
 	fake.Fail["build"] = "the daemon is not running"
 	runtime := deploy.NewDockerCLIForTest(fake.Run)
@@ -349,6 +364,7 @@ func TestSandboxRuntimeSurfacesStderrFromAFailedCommand(t *testing.T) {
 }
 
 func TestSandboxRuntimeStreamsTheBuildOutput(t *testing.T) {
+	t.Parallel()
 	fake := testutil.NewFakeSandboxRuntime()
 	runtime := deploy.NewDockerCLIForTest(fake.Run)
 
@@ -368,6 +384,7 @@ func TestSandboxRuntimeStreamsTheBuildOutput(t *testing.T) {
 }
 
 func TestSandboxRuntimeReadsTheRecordedPackageVersions(t *testing.T) {
+	t.Parallel()
 	fake := testutil.NewFakeSandboxRuntime()
 	fake.Answers["--entrypoint cat"] = "rsync=3.2.7-1\n"
 	runtime := deploy.NewDockerCLIForTest(fake.Run)
@@ -391,6 +408,7 @@ func mustReadFile(t *testing.T, path string) []byte {
 }
 
 func TestSandboxKeyIsAnOpenSSHKeyPair(t *testing.T) {
+	t.Parallel()
 	dir := t.TempDir()
 	pair, err := deploy.EnsureSandboxKey(dir)
 	if err != nil {
@@ -429,6 +447,7 @@ func TestSandboxKeyIsAnOpenSSHKeyPair(t *testing.T) {
 }
 
 func TestSandboxKeyIsReadableByOpenSSH(t *testing.T) {
+	t.Parallel()
 	sshKeygen, err := exec.LookPath("ssh-keygen")
 	if err != nil {
 		t.Skip("ssh-keygen is not installed; the live sandbox run covers this")
@@ -451,6 +470,7 @@ func TestSandboxKeyIsReadableByOpenSSH(t *testing.T) {
 	}
 }
 
+// serial: uses runtime.StubSatisfiedCapabilitiesForTest
 func TestSandboxUpCreatesAResolvableContainer(t *testing.T) {
 	root := testutil.SandboxProject(t)
 	fake := testutil.AbsentContainerFake()
@@ -503,6 +523,7 @@ func TestSandboxUpCreatesAResolvableContainer(t *testing.T) {
 }
 
 func TestSandboxUpNeverTouchesTheLocalConfigFile(t *testing.T) {
+	t.Parallel()
 	root := testutil.SandboxProject(t)
 	fake := testutil.AbsentContainerFake()
 	fake.Fail["image inspect"] = "Error: No such image"
@@ -521,6 +542,7 @@ func TestSandboxUpNeverTouchesTheLocalConfigFile(t *testing.T) {
 }
 
 func TestSandboxUpReusesAnExistingSandbox(t *testing.T) {
+	t.Parallel()
 	root := testutil.SandboxProject(t)
 	fake := testutil.SandboxFake()
 	fake.Answers["image inspect"] = "sha256:abc\n"
@@ -568,6 +590,7 @@ func TestSandboxUpReusesAnExistingSandbox(t *testing.T) {
 // "File not found". Found on a real sandbox right after a successful deploy,
 // when the next revision was committed and `up` was run to refresh the mirror.
 func TestSandboxUpDoesNotReshapeAnExistingTarget(t *testing.T) {
+	t.Parallel()
 	root := testutil.SandboxProject(t)
 	fake := testutil.SandboxFake()
 	fake.Answers["image inspect"] = "sha256:abc\n"
@@ -595,6 +618,7 @@ func TestSandboxUpDoesNotReshapeAnExistingTarget(t *testing.T) {
 // The shape is still applied where it is meaningful: when the container is
 // created, and when the operator asks for it by naming one.
 func TestSandboxUpShapesTheTargetOnCreateOrOnRequest(t *testing.T) {
+	t.Parallel()
 	root := testutil.SandboxProject(t)
 	created := testutil.AbsentContainerFake()
 	created.Fail["image inspect"] = "Error: No such image"
@@ -628,6 +652,7 @@ func TestSandboxUpShapesTheTargetOnCreateOrOnRequest(t *testing.T) {
 }
 
 func TestSandboxRecreateRebuilds(t *testing.T) {
+	t.Parallel()
 	root := testutil.SandboxProject(t)
 	fake := testutil.SandboxFake()
 	fake.Answers["image inspect"] = "sha256:abc\n"
@@ -649,6 +674,7 @@ func TestSandboxRecreateRebuilds(t *testing.T) {
 	}
 }
 
+// serial: uses runtime.StubSatisfiedCapabilitiesForTest
 func TestSandboxDownRemovesTheContainer(t *testing.T) {
 	root := testutil.SandboxProject(t)
 	fake := testutil.SandboxFake()
@@ -701,6 +727,7 @@ func TestSandboxDownRemovesTheContainer(t *testing.T) {
 }
 
 func TestSandboxDownPurgeRemovesTheState(t *testing.T) {
+	t.Parallel()
 	root := testutil.SandboxProject(t)
 	fake := testutil.SandboxFake()
 	fake.Answers["image inspect"] = "sha256:abc\n"
@@ -731,6 +758,7 @@ func TestSandboxDownPurgeRemovesTheState(t *testing.T) {
 }
 
 func TestSandboxResetSeedsADeployerOwnedTarget(t *testing.T) {
+	t.Parallel()
 	root := testutil.SandboxProject(t)
 	fake := testutil.SandboxFake()
 
@@ -754,6 +782,7 @@ func TestSandboxResetSeedsADeployerOwnedTarget(t *testing.T) {
 }
 
 func TestSandboxResetRefusesWithoutAContainer(t *testing.T) {
+	t.Parallel()
 	root := testutil.SandboxProject(t)
 	fake := testutil.AbsentContainerFake()
 	_, err := deploy.SandboxReset(context.Background(), deploy.NewDockerCLIForTest(fake.Run), deploy.SandboxRequest{
@@ -765,6 +794,7 @@ func TestSandboxResetRefusesWithoutAContainer(t *testing.T) {
 	}
 }
 
+// serial: uses runtime.StubSatisfiedCapabilitiesForTest
 func TestSandboxDocRootRealInitialisesAGitCheckout(t *testing.T) {
 	root := testutil.SandboxProject(t)
 	fake := testutil.SandboxFake().ContainerProfile(deploy.SandboxProfileBasic)
@@ -821,6 +851,7 @@ func TestSandboxDocRootRealInitialisesAGitCheckout(t *testing.T) {
 }
 
 func TestSandboxUpRejectsAnUnknownProfileOrDocRoot(t *testing.T) {
+	t.Parallel()
 	root := testutil.SandboxProject(t)
 	fake := testutil.SandboxFake()
 	runtime := deploy.NewDockerCLIForTest(fake.Run)
@@ -838,6 +869,7 @@ func TestSandboxUpRejectsAnUnknownProfileOrDocRoot(t *testing.T) {
 }
 
 func TestSandboxStatusReportsAStoppedSandbox(t *testing.T) {
+	t.Parallel()
 	root := testutil.SandboxProject(t)
 	fake := testutil.SandboxFake().ContainerProfile("full").ContainerPHP("8.4")
 	fake.Answers["inspect --format {{.State.Running}}"] = "false\n"
@@ -861,6 +893,7 @@ func TestSandboxStatusReportsAStoppedSandbox(t *testing.T) {
 }
 
 func TestSandboxSSHArgsUseTheGeneratedKeyAndPort(t *testing.T) {
+	t.Parallel()
 	root := testutil.SandboxProject(t)
 	args := deploy.SandboxSSHArgs(deploy.SandboxRequest{ProjectRoot: root}, &deploy.SandboxState{Port: 49153})
 	joined := strings.Join(args, " ")
@@ -872,6 +905,7 @@ func TestSandboxSSHArgsUseTheGeneratedKeyAndPort(t *testing.T) {
 }
 
 func TestSandboxSSHArgsInteractiveForceATTY(t *testing.T) {
+	t.Parallel()
 	root := testutil.SandboxProject(t)
 	args := deploy.SandboxSSHArgs(deploy.SandboxRequest{ProjectRoot: root}, &deploy.SandboxState{Port: 49153})
 	if args[0] != "-t" {
@@ -883,6 +917,7 @@ func TestSandboxSSHArgsInteractiveForceATTY(t *testing.T) {
 }
 
 func TestSandboxSSHCommandArgsDoNotForceATTYAndPassTheCommand(t *testing.T) {
+	t.Parallel()
 	root := testutil.SandboxProject(t)
 	args := deploy.SandboxSSHCommandArgs(deploy.SandboxRequest{ProjectRoot: root}, &deploy.SandboxState{Port: 49153}, []string{"cat", ">", "f"})
 	for _, arg := range args {
@@ -907,6 +942,7 @@ func TestSandboxSSHCommandArgsDoNotForceATTYAndPassTheCommand(t *testing.T) {
 }
 
 func TestRefreshSandboxMirrorMakesLocalBranchesDeployable(t *testing.T) {
+	t.Parallel()
 	root := testutil.SandboxProject(t)
 	mirror := filepath.Join(t.TempDir(), "repo.git")
 	if err := deploy.RefreshSandboxMirrorForTest(context.Background(), deploy.LocalRunner{}, root, mirror); err != nil {
@@ -937,6 +973,7 @@ func runGitOutput(t *testing.T, dir string, args ...string) string {
 // second `up` reusing it fails much later with "revision is not present in the
 // deploy mirror".
 func TestSandboxContainerNameIsPerProjectPath(t *testing.T) {
+	t.Parallel()
 	first := deploy.SandboxContainerName("sample-project", "/home/dev/one/sample-project")
 	second := deploy.SandboxContainerName("sample-project", "/home/dev/two/sample-project")
 	if first == second {
@@ -977,6 +1014,7 @@ func sandboxServicesLine(t *testing.T, dockerfile string) string {
 // leave the target exactly as the last deploy left it. The current path is as
 // much the application here as it is for a running container.
 func TestSandboxUpStartsAStoppedContainerWithoutReshaping(t *testing.T) {
+	t.Parallel()
 	root := testutil.SandboxProject(t)
 	fake := testutil.SandboxFake()
 	fake.Answers["inspect --format {{.State.Running}}"] = "false\n"
@@ -1023,6 +1061,7 @@ func (r *flakyRunner) Run(_ context.Context, command string, _ deploy.RunOptions
 // accepts a TCP connection before sshd is ready, and a deploy started in that
 // window fails its first step with exit 255.
 func TestDialSandboxSSHWaitsForARealLogin(t *testing.T) {
+	t.Parallel()
 	runner := &flakyRunner{failures: 2}
 	if err := deploy.DialSandboxSSH(context.Background(), runner, "/keys/id_ed25519", "127.0.0.1", 49153, 10*time.Second); err != nil {
 		t.Fatalf("dial: %v", err)
@@ -1042,6 +1081,7 @@ func TestDialSandboxSSHWaitsForARealLogin(t *testing.T) {
 }
 
 func TestDialSandboxSSHReportsWhatKeptFailing(t *testing.T) {
+	t.Parallel()
 	runner := &flakyRunner{failures: 1 << 30}
 	err := deploy.DialSandboxSSH(context.Background(), runner, "/keys/id_ed25519", "127.0.0.1", 49153, 400*time.Millisecond)
 	if err == nil {
@@ -1079,6 +1119,7 @@ func (r *sshNotReadyRunner) Run(ctx context.Context, command string, opts deploy
 // uses by default is a login over the sandbox key; this asserts the wiring, which
 // the unit test above cannot see.
 func TestSandboxUpProvesTheTargetAnswersBeforeItReportsReady(t *testing.T) {
+	t.Parallel()
 	root := testutil.SandboxProject(t)
 	fake := testutil.SandboxFake()
 	fake.Answers["image inspect"] = "sha256:abc\n"
@@ -1110,6 +1151,7 @@ func TestSandboxUpProvesTheTargetAnswersBeforeItReportsReady(t *testing.T) {
 // not have that tag it built the image, and `--recreate` would then have handed
 // back a container without the services the first one had. Found live — a `full`
 // sandbox reported itself as the `php` profile whose image tag did not exist.
+// serial: uses runtime.StubSatisfiedCapabilitiesForTest
 func TestSandboxUpDescribesAReusedContainerAsWhatItIs(t *testing.T) {
 	root := testutil.SandboxProject(t)
 	fake := testutil.SandboxFake().ContainerProfile(deploy.SandboxProfileBasic)
@@ -1180,6 +1222,7 @@ func TestSandboxUpDescribesAReusedContainerAsWhatItIs(t *testing.T) {
 // `composer install --prefer-dist` aborted on a real project's patch while the
 // same command with `--prefer-source` succeeded — that path uses `git apply`.
 func TestSandboxInstallsThePatcherComposerShellsOutTo(t *testing.T) {
+	t.Parallel()
 	dockerfile, err := deploy.SandboxDockerfile(deploy.SandboxSpec{Profile: deploy.SandboxProfilePHP, PHP: "8.4"})
 	if err != nil {
 		t.Fatalf("render: %v", err)
@@ -1192,6 +1235,7 @@ func TestSandboxInstallsThePatcherComposerShellsOutTo(t *testing.T) {
 }
 
 func TestDockerCLIEnsureNetworkConnectedIsIdempotent(t *testing.T) {
+	t.Parallel()
 	fake := testutil.NewFakeSandboxRuntime()
 	// No scripted answer needed: an unconfigured fake command succeeds by
 	// default (see testutil.FakeSandboxRuntime.Run) -- setting fake.Fail[...] to an
@@ -1209,6 +1253,7 @@ func TestDockerCLIEnsureNetworkConnectedIsIdempotent(t *testing.T) {
 }
 
 func TestDockerCLIEnsureNetworkConnectedTreatsAlreadyConnectedAsSuccess(t *testing.T) {
+	t.Parallel()
 	fake := testutil.NewFakeSandboxRuntime()
 	fake.Fail["network connect"] = "Error response from daemon: endpoint with name sandbox-ctr already exists in network govard-proxy"
 	cli := deploy.NewDockerCLIForTest(fake.Run)
@@ -1220,6 +1265,7 @@ func TestDockerCLIEnsureNetworkConnectedTreatsAlreadyConnectedAsSuccess(t *testi
 }
 
 func TestDockerCLIEnsureNetworkConnectedTreatsMissingNetworkAsSoftFailure(t *testing.T) {
+	t.Parallel()
 	fake := testutil.NewFakeSandboxRuntime()
 	fake.Fail["network connect"] = "Error response from daemon: network govard-proxy not found"
 	cli := deploy.NewDockerCLIForTest(fake.Run)
@@ -1233,6 +1279,7 @@ func TestDockerCLIEnsureNetworkConnectedTreatsMissingNetworkAsSoftFailure(t *tes
 	}
 }
 
+// serial: uses t.Setenv
 func TestSandboxUpJoinsTheGatewayNetworkAndRegistersTheTarget(t *testing.T) {
 	t.Setenv("GOVARD_HOME_DIR", t.TempDir())
 	fake := testutil.AbsentContainerFake()
@@ -1268,6 +1315,7 @@ func TestSandboxUpJoinsTheGatewayNetworkAndRegistersTheTarget(t *testing.T) {
 	}
 }
 
+// serial: uses t.Setenv
 func TestSandboxUpMapsUnderscoredProjectToGatewayUsername(t *testing.T) {
 	t.Setenv("GOVARD_HOME_DIR", t.TempDir())
 	fake := testutil.AbsentContainerFake()
@@ -1301,6 +1349,7 @@ func TestSandboxUpMapsUnderscoredProjectToGatewayUsername(t *testing.T) {
 	}
 }
 
+// serial: uses t.Setenv
 func TestSandboxDownPrunesTheGatewayTarget(t *testing.T) {
 	t.Setenv("GOVARD_HOME_DIR", t.TempDir())
 	fake := testutil.AbsentContainerFake()
@@ -1331,6 +1380,7 @@ func TestSandboxDownPrunesTheGatewayTarget(t *testing.T) {
 	}
 }
 
+// serial: uses t.Setenv
 func TestSandboxDownPrunesGatewayTargetWhenProjectNameEmpty(t *testing.T) {
 	t.Setenv("GOVARD_HOME_DIR", t.TempDir())
 	root := testutil.SandboxProject(t)
@@ -1372,6 +1422,7 @@ domain: prune-empty-name.test
 	}
 }
 
+// serial: uses t.Setenv
 func TestSandboxDownPrunesNormalizedGatewayTarget(t *testing.T) {
 	t.Setenv("GOVARD_HOME_DIR", t.TempDir())
 	fake := testutil.AbsentContainerFake()
@@ -1420,6 +1471,7 @@ func TestSandboxDownPrunesNormalizedGatewayTarget(t *testing.T) {
 	}
 }
 
+// serial: uses t.Setenv
 func TestSandboxDownRemovesRawGatewayTargetForUnroutableProjectName(t *testing.T) {
 	t.Setenv("GOVARD_HOME_DIR", t.TempDir())
 	if _, ok := gateway.RouteUsername("my.project"); ok {
@@ -1470,6 +1522,7 @@ func TestSandboxDownRemovesRawGatewayTargetForUnroutableProjectName(t *testing.T
 // A database the sandbox refuses must be reported before the working container
 // is removed: --recreate that deletes the sandbox and then fails loses it.
 func TestSandboxRecreateRefusedDatabaseKeepsTheContainer(t *testing.T) {
+	t.Parallel()
 	root := testutil.SandboxProject(t)
 	fake := testutil.SandboxFake()
 	fake.Answers["image inspect"] = "sha256:abc\n"
@@ -1494,6 +1547,7 @@ func TestSandboxRecreateRefusedDatabaseKeepsTheContainer(t *testing.T) {
 // behind, and `--purge` used to remove only the image of the container that
 // existed at that moment.
 func TestSandboxDownPurgeRemovesTheImagesOfEveryProfile(t *testing.T) {
+	t.Parallel()
 	root := testutil.SandboxProject(t)
 	fake := testutil.SandboxFake()
 	fake.Answers["images --format"] = strings.Join([]string{
@@ -1527,6 +1581,7 @@ func TestSandboxDownPurgeRemovesTheImagesOfEveryProfile(t *testing.T) {
 
 // Without --purge no image is touched.
 func TestSandboxDownKeepsTheImagesWithoutPurge(t *testing.T) {
+	t.Parallel()
 	root := testutil.SandboxProject(t)
 	fake := testutil.SandboxFake()
 	fake.Answers["images --format"] = "govard-sandbox:sample-project-php-0123456789ab\n"
@@ -1542,6 +1597,7 @@ func TestSandboxDownKeepsTheImagesWithoutPurge(t *testing.T) {
 }
 
 func TestSandboxSSHRequiresTheDashBeforeACommand(t *testing.T) {
+	t.Parallel()
 	if err := cmd.SandboxSSHArgsValidForTest(nil, -1); err != nil {
 		t.Fatalf("a bare sandbox ssh opens the shell: %v", err)
 	}

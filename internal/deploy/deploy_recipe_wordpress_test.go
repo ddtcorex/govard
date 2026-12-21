@@ -17,6 +17,7 @@ var wordpressFilledTasks = []string{
 }
 
 func TestWordPressRecipeOnlyDeclaresNeutralTaskIDs(t *testing.T) {
+	t.Parallel()
 	recipe := wordpress.DeployRecipe()
 	if recipe.ID != "wordpress" {
 		t.Fatalf("recipe ID = %q, want wordpress", recipe.ID)
@@ -51,6 +52,7 @@ func TestWordPressRecipeOnlyDeclaresNeutralTaskIDs(t *testing.T) {
 // a test, not `|| true`: a project that has one and fails to install must fail
 // the deploy.
 func TestWordPressDependencyInstallIsGuarded(t *testing.T) {
+	t.Parallel()
 	command := wordpress.DeployRecipe().Task("build:vendors").Command
 	if !strings.Contains(command, "composer.json") {
 		t.Fatalf("build:vendors is not guarded on composer.json:\n%s", command)
@@ -65,6 +67,7 @@ func TestWordPressDependencyInstallIsGuarded(t *testing.T) {
 // govard can install on a target, so the second half boots WordPress the way
 // wp-cli itself does.
 func TestWordPressHybridCommandsPreferWpCliAndFallBackToPHP(t *testing.T) {
+	t.Parallel()
 	recipe := wordpress.DeployRecipe()
 	// `db:migrate` changes the database and can run from either directory;
 	// `app:cache:flush` rewrites the docroot's `.htaccess`, so it has to run in
@@ -102,6 +105,7 @@ func TestWordPressHybridCommandsPreferWpCliAndFallBackToPHP(t *testing.T) {
 // of a migration, and a failure at minute nine would put traffic back on a
 // half-migrated database.
 func TestWordPressMaintenanceOutlivesTheTenMinuteExpiry(t *testing.T) {
+	t.Parallel()
 	command := wordpress.DeployRecipe().Task("maintenance:enable").Command
 	if !strings.Contains(command, "time() + 86400") {
 		t.Fatalf("maintenance:enable must write a timestamp ahead of the clock:\n%s", command)
@@ -120,6 +124,7 @@ func TestWordPressMaintenanceOutlivesTheTenMinuteExpiry(t *testing.T) {
 // `wp-content/maintenance.php` must keep it, so the drop-in carries a marker and
 // only a marked file is removed.
 func TestWordPressMaintenanceDisableOnlyRemovesItsOwnDropIn(t *testing.T) {
+	t.Parallel()
 	command := wordpress.DeployRecipe().Task("maintenance:disable").Command
 	if !strings.Contains(command, "govard deploy maintenance") {
 		t.Fatalf("maintenance:disable does not recognise its own drop-in:\n%s", command)
@@ -134,6 +139,7 @@ func TestWordPressMaintenanceDisableOnlyRemovesItsOwnDropIn(t *testing.T) {
 // `wp db export` reads the connection from wp-config.php, so credentials never
 // have to be duplicated into the project configuration.
 func TestWordPressBackupUsesWpCli(t *testing.T) {
+	t.Parallel()
 	recipe := wordpress.DeployRecipe()
 	backup := recipe.Task("db:backup")
 	if backup.Core == nil {
@@ -147,6 +153,7 @@ func TestWordPressBackupUsesWpCli(t *testing.T) {
 // The verify check has to prove the site is installed against its database, not
 // only that PHP runs.
 func TestWordPressVerifyCheckProvesTheInstall(t *testing.T) {
+	t.Parallel()
 	checks := wordpress.DeployRecipe().Checks
 	if len(checks) != 1 {
 		t.Fatalf("want exactly one framework check, got %d", len(checks))
@@ -169,6 +176,7 @@ func TestWordPressVerifyCheckProvesTheInstall(t *testing.T) {
 }
 
 func TestWordPressRecipeCommandsAllExpand(t *testing.T) {
+	t.Parallel()
 	recipe := wordpress.DeployRecipe()
 	options := deploy.WithRecipeDefaultsForTest(recipe, deploy.Options{Revision: "abcdef123456", Settings: map[string]any{}})
 	host := deploy.HostForTest(t.TempDir(), deploy.LocalRunner{})
@@ -194,6 +202,7 @@ func TestWordPressRecipeCommandsAllExpand(t *testing.T) {
 }
 
 func TestWordPressRecipeDeclaresEachSettingOnce(t *testing.T) {
+	t.Parallel()
 	seen := map[string]bool{}
 	for _, setting := range wordpress.DeployRecipe().Settings {
 		if seen[setting.Key] {
@@ -210,6 +219,7 @@ func TestWordPressRecipeDeclaresEachSettingOnce(t *testing.T) {
 // wp-cli itself: the sandbox has to ask for both, or the rehearsal proves a
 // branch no server runs.
 func TestWordPressSandboxProvidesWpCliAndADatabaseClient(t *testing.T) {
+	t.Parallel()
 	sandbox := wordpress.DeployRecipe().Sandbox
 	if strings.Join(sortedWordsForTest(sandbox.Tools), ",") != "wp-cli" {
 		t.Fatalf("the WordPress sandbox must install wp-cli, got %v", sandbox.Tools)

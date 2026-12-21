@@ -21,6 +21,7 @@ import (
 // of a running step before this: `setup:di:compile`, `npm ci` and an in-place rsync
 // of a large release showed nothing until they finished.
 func TestVerboseStreamsCommandOutputLive(t *testing.T) {
+	t.Parallel()
 	live := &syncBuffer{}
 	result, err := (deploy.LocalRunner{}).Run(context.Background(), "printf 'compiling\\n'; echo 'warning: slow' >&2",
 		deploy.RunOptions{Out: live})
@@ -40,6 +41,7 @@ func TestVerboseStreamsCommandOutputLive(t *testing.T) {
 // Presence is not liveness: output has to arrive *while* the command runs, or the
 // flag buys nothing over waiting for the step to end.
 func TestVerboseOutputStreamsBeforeTheCommandFinishes(t *testing.T) {
+	t.Parallel()
 	first := make(chan string, 1)
 	live := writerFunc(func(p []byte) (int, error) {
 		select {
@@ -83,6 +85,7 @@ func TestVerboseOutputStreamsBeforeTheCommandFinishes(t *testing.T) {
 // to the single parseable document M9 guarantees: a verbose run may not mix log
 // lines into machine output.
 func TestVerboseOutputIsIndentedAndSuppressedByJSON(t *testing.T) {
+	t.Parallel()
 	recipe := deploy.RecipeForTest("stream", []deploy.Task{
 		{ID: deploy.TaskRecord, Stage: deploy.StagePublish, Command: "printf 'raw-line\\n'"},
 	})
@@ -121,6 +124,7 @@ func TestVerboseOutputIsIndentedAndSuppressedByJSON(t *testing.T) {
 
 // A step that says nothing looks exactly like a step that is hung. The heartbeat
 // covers both, so it must not depend on the command printing anything.
+// serial: uses deploy.SetHeartbeatForTest
 func TestHeartbeatReportsAStepThatIsStillRunning(t *testing.T) {
 	restore := deploy.SetHeartbeatForTest(40 * time.Millisecond)
 	defer restore()
@@ -168,6 +172,7 @@ func TestHeartbeatReportsAStepThatIsStillRunning(t *testing.T) {
 // read it in. Both gates are rendered into the command, so both are asserted on the
 // command the step actually builds.
 func TestRsyncProgressOnlyWhenATerminalIsWatching(t *testing.T) {
+	t.Parallel()
 	origin, revision := testutil.SeedGitRepo(t)
 	deployPath := t.TempDir()
 	release := filepath.Join(deployPath, "releases", "2")
@@ -260,6 +265,7 @@ var _ io.Writer = writerFunc(nil)
 // and its longest ones are the ones worth watching (a database restore, a
 // re-activation). It has to offer the same visibility instead of being the one path
 // where a long command says nothing.
+// serial: uses deploy.SetHeartbeatForTest
 func TestRollbackStepsStreamAndHeartbeatToo(t *testing.T) {
 	restore := deploy.SetHeartbeatForTest(40 * time.Millisecond)
 	defer restore()

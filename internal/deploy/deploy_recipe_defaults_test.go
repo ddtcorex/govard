@@ -15,6 +15,7 @@ func recipeWithDefaults(defaults map[string]any) deploy.Recipe {
 }
 
 func TestRecipeDefaultsAreLayeredUnderTheProjectConfiguration(t *testing.T) {
+	t.Parallel()
 	recipe := recipeWithDefaults(map[string]any{"shared_dirs": []string{"var/log", "pub/media"}})
 
 	options := deploy.WithRecipeDefaultsForTest(recipe, deploy.Options{
@@ -31,6 +32,7 @@ func TestRecipeDefaultsAreLayeredUnderTheProjectConfiguration(t *testing.T) {
 }
 
 func TestRecipeDefaultsDoNotMutateTheCallersSettings(t *testing.T) {
+	t.Parallel()
 	recipe := recipeWithDefaults(map[string]any{"frontend_dir": ""})
 	original := map[string]any{"shared_files": []string{"app/etc/env.php"}}
 
@@ -41,6 +43,7 @@ func TestRecipeDefaultsDoNotMutateTheCallersSettings(t *testing.T) {
 }
 
 func TestRecipeArgumentSpecsRenderEverySupportedShape(t *testing.T) {
+	t.Parallel()
 	spec := deploy.ArgsSpec{Flag: "-t"}
 
 	tests := []struct {
@@ -76,6 +79,7 @@ func TestRecipeArgumentSpecsRenderEverySupportedShape(t *testing.T) {
 // `--language en_US --language fr_FR -t Acme/a en_US` resolves to
 // theme=[Acme/a] and language=[en_US]: the project's locale list is discarded.
 func TestRecipeArgumentSpecsRenderMapValuesAsTheirOwnFlag(t *testing.T) {
+	t.Parallel()
 	spec := deploy.ArgsSpec{Flag: "-t", ValueFlag: "--language"}
 
 	got := deploy.RenderSettingArgsForTest(spec, map[string]any{
@@ -99,6 +103,7 @@ func TestRecipeArgumentSpecsRenderMapValuesAsTheirOwnFlag(t *testing.T) {
 // from the project, and unquoted a space would split one path into two words while
 // a stray `;` would add a command to the recipe's own loop.
 func TestRecipeArgumentSpecsRenderARecipesOwnWordList(t *testing.T) {
+	t.Parallel()
 	spec := deploy.ArgsSpec{Words: true}
 
 	if got := deploy.RenderSettingArgsForTest(spec, []string{"a b", "c"}); got != "'a b' 'c'" {
@@ -117,6 +122,7 @@ func TestRecipeArgumentSpecsRenderARecipesOwnWordList(t *testing.T) {
 }
 
 func TestRecipeArgumentSpecsBecomeSettingsVariables(t *testing.T) {
+	t.Parallel()
 	recipe := recipeWithDefaults(map[string]any{"magento_themes": deploy.ArgsSpec{Flag: "-t"}})
 
 	options := deploy.WithRecipeDefaultsForTest(recipe, deploy.Options{
@@ -139,6 +145,7 @@ func TestRecipeArgumentSpecsBecomeSettingsVariables(t *testing.T) {
 }
 
 func TestDeployVariablesSubstituteRenderedArgumentsVerbatim(t *testing.T) {
+	t.Parallel()
 	vars := deploy.NewVars().Set("quoted", "one two").SetRaw("rendered", "-t a -t b")
 
 	expanded, err := vars.Expand("cmd {{quoted}} {{rendered}}")
@@ -167,6 +174,7 @@ func equalStrings(value any, want []string) bool {
 }
 
 func TestSettingsBecomeVariablesWhateverTheirShape(t *testing.T) {
+	t.Parallel()
 	host := deploy.HostForTest(t.TempDir(), deploy.LocalRunner{})
 	vars := cmd.DeployVarsForTest(host, deploy.Options{
 		Revision: "abcdef123456",
@@ -224,6 +232,7 @@ func TestSettingsBecomeVariablesWhateverTheirShape(t *testing.T) {
 // a normal value must render byte for byte as before, which is what the rows
 // above this test pin.
 func TestRecipeArgumentSpecsQuoteAnUnsafeListElement(t *testing.T) {
+	t.Parallel()
 	list := deploy.ArgsSpec{Flag: "--language"}
 	got := deploy.RenderSettingArgsForTest(list, []string{"en_US", "fr_FR; id"})
 	if got != "--language en_US --language 'fr_FR; id'" {
