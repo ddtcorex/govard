@@ -725,6 +725,16 @@ func buildMagento2Commands(projectName string, config engine.Config, lockedKeys 
 		Optional: true,
 	})
 
+	if config.Stack.Features.Varnish {
+		// A page cached before Magento answered (nginx's 404 for an empty
+		// webroot) has no X-Magento-Tags, so cache:flush cannot purge it.
+		commands = append(commands, magentoCommand{
+			Desc:     "Clearing Varnish Cache",
+			Args:     []string{"exec", projectName + conventions.VarnishSuffix, "varnishadm", "ban", "req.url ~ ."},
+			Optional: true,
+		})
+	}
+
 	return commands
 }
 
