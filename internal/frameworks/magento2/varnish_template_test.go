@@ -35,16 +35,22 @@ func TestMagento2VarnishTemplateTracksOfficialMagentoDefaults(t *testing.T) {
 	}
 }
 
-// A cold Magento answers health_check.php in more than 2s, so a 2s probe marks
-// the only backend sick and Varnish serves 503 after every env up.
-func TestMagento2VarnishProbeStartsHealthyAndToleratesAColdBackend(t *testing.T) {
+// The backend probe is Magento's own (app/code/Magento/PageCache/etc/varnish7.vcl),
+// so local Varnish judges backend health exactly as production does. Govard
+// absorbs a cold backend in its own env up wait, never by loosening the probe.
+func TestMagento2VarnishProbeMatchesTheOfficialMagentoProbe(t *testing.T) {
 	content, err := os.ReadFile(filepath.Join(testutil.RepoRoot(), "internal", "frameworks", "magento2", "blueprint", "varnish", "default.vcl"))
 	if err != nil {
 		t.Fatalf("read default.vcl: %v", err)
 	}
-	for _, expected := range []string{".timeout = 10s;", ".threshold = 5;", ".initial = 5;"} {
-		if !strings.Contains(string(content), expected) {
-			t.Errorf("expected the backend probe to contain %q", expected)
-		}
+	official := `    .probe = {
+        .url = "/health_check.php";
+        .timeout = 2s;
+        .interval = 5s;
+        .window = 10;
+        .threshold = 5;
+   }`
+	if !strings.Contains(string(content), official) {
+		t.Errorf("expected the official Magento backend probe:\n%s", official)
 	}
 }
