@@ -16,7 +16,8 @@ func TestBootstrapPkgSymfonyFreshCommands(t *testing.T) {
 		version  string
 		expected string
 	}{
-		{"7.0", "symfony/skeleton"},
+		{"8.2", "symfony/skeleton:^8.0"},
+		{"7.0", "symfony/skeleton:^7.0"},
 		{"6.4", "symfony/skeleton:^6.0"},
 		{"5.4", "symfony/website-skeleton:^5.0"},
 		{"", "symfony/skeleton"},

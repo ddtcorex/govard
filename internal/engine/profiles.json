@@ -2,6 +2,12 @@
   "frameworks": {
     "laravel": [
       {
+        "major": 13,
+        "php_version": "8.4",
+        "db": "mariadb",
+        "db_version": "11.4"
+      },
+      {
         "major": 12,
         "php_version": "8.4",
         "db": "mariadb",
@@ -21,7 +27,7 @@
       },
       {
         "major": 9,
-        "php_version": "8.0",
+        "php_version": "8.1",
         "db": "mariadb",
         "db_version": "10.6"
       },
@@ -65,6 +71,12 @@
       }
     ],
     "symfony": [
+      {
+        "major": 8,
+        "php_version": "8.4",
+        "db": "mariadb",
+        "db_version": "11.4"
+      },
       {
         "major": 7,
         "minor_min": 2,
@@ -138,15 +150,8 @@
       },
       {
         "major": 6,
-        "minor_min": 3,
-        "php_version": "8.1",
-        "db": "mariadb",
-        "db_version": "10.6"
-      },
-      {
-        "major": 6,
         "minor_min": 0,
-        "php_version": "8.0",
+        "php_version": "8.1",
         "db": "mariadb",
         "db_version": "10.6"
       },
@@ -159,6 +164,12 @@
       }
     ],
     "drupal": [
+      {
+        "major": 12,
+        "php_version": "8.5",
+        "db": "mariadb",
+        "db_version": "11.4"
+      },
       {
         "major": 11,
         "php_version": "8.4",
@@ -173,7 +184,7 @@
       },
       {
         "major": 9,
-        "php_version": "8.0",
+        "php_version": "8.1",
         "db": "mariadb",
         "db_version": "10.6"
       },
@@ -190,6 +201,94 @@
         "php_version": "5.6",
         "db": "mariadb",
         "db_version": "10.1"
+      }
+    ],
+    "shopware": [
+      {
+        "major": 6,
+        "minor_min": 6,
+        "php_version": "8.4",
+        "db": "mariadb",
+        "db_version": "11.4"
+      },
+      {
+        "major": 6,
+        "minor_min": 5,
+        "php_version": "8.3",
+        "db": "mariadb",
+        "db_version": "11.4"
+      },
+      {
+        "major": 6,
+        "minor_min": 0,
+        "php_version": "7.4",
+        "db": "mariadb",
+        "db_version": "11.4"
+      }
+    ],
+    "cakephp": [
+      {
+        "major": 5,
+        "minor_min": 1,
+        "php_version": "8.4",
+        "db": "mariadb",
+        "db_version": "11.4"
+      },
+      {
+        "major": 5,
+        "minor_min": 0,
+        "php_version": "8.3",
+        "db": "mariadb",
+        "db_version": "11.4"
+      },
+      {
+        "major": 4,
+        "minor_min": 6,
+        "php_version": "8.4",
+        "db": "mariadb",
+        "db_version": "11.4"
+      },
+      {
+        "major": 4,
+        "minor_min": 0,
+        "php_version": "8.3",
+        "db": "mariadb",
+        "db_version": "11.4"
+      },
+      {
+        "major": 3,
+        "php_version": "7.4",
+        "db": "mariadb",
+        "db_version": "11.4"
+      }
+    ],
+    "prestashop": [
+      {
+        "major": 9,
+        "minor_min": 1,
+        "php_version": "8.5",
+        "db": "mariadb",
+        "db_version": "10.11"
+      },
+      {
+        "major": 9,
+        "minor_min": 0,
+        "php_version": "8.4",
+        "db": "mariadb",
+        "db_version": "10.11"
+      },
+      {
+        "major": 8,
+        "php_version": "8.1",
+        "db": "mariadb",
+        "db_version": "10.11"
+      },
+      {
+        "major": 1,
+        "php_version": "7.1",
+        "db": "mariadb",
+        "db_version": "10.11",
+        "composer_version": "2.2"
       }
     ]
   },
@@ -332,6 +431,195 @@
       "expected": {
         "php_version": "5.6",
         "db_version": "10.1"
+      }
+    },
+    {
+      "name": "Laravel 13 has its own profile",
+      "framework": "laravel",
+      "version": "13.48",
+      "source": "version-specific:laravel@13",
+      "expected": {
+        "php_version": "8.4",
+        "db_version": "11.4"
+      }
+    },
+    {
+      "name": "Laravel 9 uses a published PHP image",
+      "framework": "laravel",
+      "version": "9.52",
+      "source": "version-specific:laravel@9",
+      "expected": {
+        "php_version": "8.1",
+        "db_version": "10.6"
+      }
+    },
+    {
+      "name": "Symfony 8 has its own profile",
+      "framework": "symfony",
+      "version": "8.2",
+      "source": "version-specific:symfony@8",
+      "expected": {
+        "php_version": "8.4",
+        "db_version": "11.4"
+      }
+    },
+    {
+      "name": "Drupal 12 requires PHP 8.5",
+      "framework": "drupal",
+      "version": "12.0",
+      "source": "version-specific:drupal@12",
+      "expected": {
+        "php_version": "8.5",
+        "db_version": "11.4"
+      }
+    },
+    {
+      "name": "Drupal 9 uses a published PHP image",
+      "framework": "drupal",
+      "version": "9.5",
+      "source": "version-specific:drupal@9",
+      "expected": {
+        "php_version": "8.1",
+        "db_version": "10.6"
+      }
+    },
+    {
+      "name": "WordPress 6.0 uses a published PHP image",
+      "framework": "wordpress",
+      "version": "6.0",
+      "source": "version-specific:wordpress@6.0",
+      "expected": {
+        "php_version": "8.1",
+        "db_version": "10.6"
+      }
+    },
+    {
+      "name": "Shopware 6.7 profile",
+      "framework": "shopware",
+      "version": "v6.7.17.1",
+      "source": "version-specific:shopware@6.6",
+      "expected": {
+        "php_version": "8.4",
+        "db_version": "11.4"
+      }
+    },
+    {
+      "name": "Shopware 6.5 stops at PHP 8.3",
+      "framework": "shopware",
+      "version": "6.5.8",
+      "source": "version-specific:shopware@6.5",
+      "expected": {
+        "php_version": "8.3",
+        "db_version": "11.4"
+      }
+    },
+    {
+      "name": "Shopware 6.4 and older use PHP 7.4",
+      "framework": "shopware",
+      "version": "6.4.20",
+      "source": "version-specific:shopware@6.0",
+      "expected": {
+        "php_version": "7.4",
+        "db_version": "11.4"
+      }
+    },
+    {
+      "name": "CakePHP 5.4 profile",
+      "framework": "cakephp",
+      "version": "5.4",
+      "source": "version-specific:cakephp@5.1",
+      "expected": {
+        "php_version": "8.4",
+        "db_version": "11.4"
+      }
+    },
+    {
+      "name": "CakePHP 5.0 stops at PHP 8.3",
+      "framework": "cakephp",
+      "version": "5.0",
+      "source": "version-specific:cakephp@5.0",
+      "expected": {
+        "php_version": "8.3",
+        "db_version": "11.4"
+      }
+    },
+    {
+      "name": "CakePHP 4.6 profile",
+      "framework": "cakephp",
+      "version": "4.6",
+      "source": "version-specific:cakephp@4.6",
+      "expected": {
+        "php_version": "8.4",
+        "db_version": "11.4"
+      }
+    },
+    {
+      "name": "CakePHP 4.5 stops at PHP 8.3",
+      "framework": "cakephp",
+      "version": "4.5",
+      "source": "version-specific:cakephp@4.0",
+      "expected": {
+        "php_version": "8.3",
+        "db_version": "11.4"
+      }
+    },
+    {
+      "name": "CakePHP 3 stops at PHP 7.4",
+      "framework": "cakephp",
+      "version": "3.10",
+      "source": "version-specific:cakephp@3",
+      "expected": {
+        "php_version": "7.4",
+        "db_version": "11.4"
+      }
+    },
+    {
+      "name": "PrestaShop 9.1 profile",
+      "framework": "prestashop",
+      "version": "9.1",
+      "source": "version-specific:prestashop@9.1",
+      "expected": {
+        "php_version": "8.5",
+        "db_version": "10.11"
+      }
+    },
+    {
+      "name": "PrestaShop 9.0 stops at PHP 8.4",
+      "framework": "prestashop",
+      "version": "9.0",
+      "source": "version-specific:prestashop@9.0",
+      "expected": {
+        "php_version": "8.4",
+        "db_version": "10.11"
+      }
+    },
+    {
+      "name": "PrestaShop 8 stops at PHP 8.1",
+      "framework": "prestashop",
+      "version": "8.2",
+      "source": "version-specific:prestashop@8",
+      "expected": {
+        "php_version": "8.1",
+        "db_version": "10.11"
+      }
+    },
+    {
+      "name": "PrestaShop 1.7 uses the one PHP every 1.7 line accepts",
+      "framework": "prestashop",
+      "version": "1.7.8",
+      "source": "version-specific:prestashop@1",
+      "expected": {
+        "php_version": "7.1",
+        "db_version": "10.11"
+      }
+    },
+    {
+      "name": "Drupal without a version installs the newest major",
+      "framework": "drupal",
+      "version": "",
+      "source": "framework-defaults",
+      "expected": {
+        "php_version": "8.5"
       }
     }
   ]

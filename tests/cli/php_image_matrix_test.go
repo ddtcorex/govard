@@ -357,3 +357,32 @@ func phpImageBakeGroup(t *testing.T, bake, group string) map[string]bool {
 	}
 	return out
 }
+
+// A profile that names a PHP version without a php image leaves the project
+// unable to start: 8.0 was never built, yet three profiles pointed at it.
+func TestEveryFrameworkProfilePHPVersionHasABuiltImage(t *testing.T) {
+	var profiles struct {
+		Frameworks map[string][]struct {
+			Major      int    `json:"major"`
+			PHPVersion string `json:"php_version"`
+		} `json:"frameworks"`
+	}
+	if err := json.Unmarshal([]byte(testutil.ReadRepoFile(t, "internal/engine/profiles.json")), &profiles); err != nil {
+		t.Fatalf("parse profiles.json: %v", err)
+	}
+	if len(profiles.Frameworks) == 0 {
+		t.Fatal("expected at least one framework in profiles.json")
+	}
+
+	bake := testutil.ReadRepoFile(t, "docker/docker-bake.hcl")
+	for _, target := range []string{"php", "php-debug"} {
+		built := phpImageTargetMatrix(t, phpImageTargetBlock(t, bake, target))
+		for framework, rules := range profiles.Frameworks {
+			for _, rule := range rules {
+				if !built[rule.PHPVersion] {
+					t.Errorf("target %s has no image for %s %d php_version %q (matrix: %v)", target, framework, rule.Major, rule.PHPVersion, sortedKeys(built))
+				}
+			}
+		}
+	}
+}

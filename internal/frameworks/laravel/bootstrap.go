@@ -33,28 +33,8 @@ func (l *LaravelBootstrap) SupportsClone() bool {
 }
 
 func (l *LaravelBootstrap) FreshCommands() []string {
-	version := l.Options.Version
-	if version == "" {
-		version = "11"
-	}
-
-	var laravelVersion string
-	majorVersion := strings.Split(version, ".")[0]
-	switch majorVersion {
-	case "12":
-		laravelVersion = "laravel/laravel:^12.0"
-	case "11":
-		laravelVersion = "laravel/laravel:^11.0"
-	case "10":
-		laravelVersion = "laravel/laravel:^10.0"
-	case "9":
-		laravelVersion = "laravel/laravel:^9.0"
-	default:
-		laravelVersion = "laravel/laravel"
-	}
-
 	return []string{
-		"COMPOSER_NO_BLOCKING=1 COMPOSER_NO_AUDIT=1 composer create-project --no-audit --no-blocking " + laravelVersion + " .",
+		"COMPOSER_NO_BLOCKING=1 COMPOSER_NO_AUDIT=1 composer create-project --no-audit --no-blocking " + l.getLaravelVersion(l.Options.Version) + " .",
 	}
 }
 
@@ -207,13 +187,15 @@ func (l *LaravelBootstrap) PostClone(projectDir string) error {
 
 func (l *LaravelBootstrap) getLaravelVersion(version string) string {
 	if version == "" {
-		return "laravel/laravel:^11.0"
+		return "laravel/laravel:^13.0"
 	}
 
 	parts := strings.Split(version, ".")
 	major := parts[0]
 
 	switch major {
+	case "13":
+		return "laravel/laravel:^13.0"
 	case "12":
 		return "laravel/laravel:^12.0"
 	case "11":

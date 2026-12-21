@@ -32,26 +32,8 @@ func (d *DrupalBootstrap) SupportsClone() bool {
 }
 
 func (d *DrupalBootstrap) FreshCommands() []string {
-	version := d.Options.Version
-	if version == "" {
-		version = "10"
-	}
-
-	var template string
-	majorVersion := strings.Split(version, ".")[0]
-	switch majorVersion {
-	case "11":
-		template = "drupal/recommended-project"
-	case "10":
-		template = "drupal/recommended-project:^10"
-	case "9":
-		template = "drupal/recommended-project:^9"
-	default:
-		template = "drupal/recommended-project"
-	}
-
 	return []string{
-		"composer create-project " + template + " .",
+		"composer create-project " + d.getDrupalTemplate(d.Options.Version) + " .",
 	}
 }
 
@@ -188,8 +170,10 @@ func (d *DrupalBootstrap) getDrupalTemplate(version string) string {
 	major := parts[0]
 
 	switch major {
+	case "12":
+		return "drupal/recommended-project:^12"
 	case "11":
-		return "drupal/recommended-project"
+		return "drupal/recommended-project:^11"
 	case "10":
 		return "drupal/recommended-project:^10"
 	case "9":

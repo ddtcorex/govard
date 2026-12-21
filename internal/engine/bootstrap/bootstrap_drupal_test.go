@@ -17,7 +17,8 @@ func TestBootstrapPkgDrupalFreshCommands(t *testing.T) {
 		version  string
 		expected string
 	}{
-		{"11", "drupal/recommended-project"},
+		{"12.0", "drupal/recommended-project:^12"},
+		{"11", "drupal/recommended-project:^11"},
 		{"10", "drupal/recommended-project:^10"},
 		{"9", "drupal/recommended-project:^9"},
 		{"", "drupal/recommended-project"},
