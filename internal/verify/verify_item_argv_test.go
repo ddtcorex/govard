@@ -16,7 +16,7 @@ import (
 // error, a red the item can never clear. These tests pin each item that carried
 // one of those defects to the argv the command tree actually accepts.
 //
-// They capture through captureItemArgvs (tests/verify_guard_contract_test.go)
+// They capture through captureItemArgvs (internal/verify/verify_guard_contract_test.go)
 // rather than installing a fake of their own: the helper already answers every
 // item with ExitCode 1, which ends an item at its first govard invocation, and
 // both items below make exactly one — so the captured argv is the item's argv.

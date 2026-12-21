@@ -44,7 +44,7 @@ func TestResolveSyntheticSandboxRemoteReportsDormantWhenStopped(t *testing.T) {
 func TestResolveSyntheticSandboxRemoteBuildsARemoteWhenRunning(t *testing.T) {
 	restore := runtime.StubSatisfiedCapabilitiesForTest(runtime.CapDocker)
 	defer restore()
-	fake := testutil.SandboxFake() // must answer "true" to `inspect -f {{.State.Running}}` and a published SSH port, matching the existing testutil.SandboxFake() helper's defaults used throughout tests/deploy_sandbox_test.go
+	fake := testutil.SandboxFake() // must answer "true" to `inspect -f {{.State.Running}}` and a published SSH port, matching the existing testutil.SandboxFake() helper's defaults used throughout internal/deploy/deploy_sandbox_test.go
 	remote, liveness, err := deploy.ResolveSyntheticSandboxRemoteForTest(
 		context.Background(), deploy.NewDockerCLIForTest(fake.Run), deploy.LocalRunner{},
 		t.TempDir(), "sample-project")

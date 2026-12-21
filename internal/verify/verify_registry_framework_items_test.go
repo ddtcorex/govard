@@ -214,6 +214,6 @@ func TestVerifyFrameworkPhase5ItemArgv(t *testing.T) {
 }
 
 // A composed item's failure path is pinned out of process, in
-// tests/integration/verify_command_test.go: execGovard treats the running
+// tests/integration/cli/verify_command_test.go: execGovard treats the running
 // executable as a test binary whenever its path contains ".test", so every
 // in-process item is stubbed to exit 0 and GOVARD_VERIFY_BIN is ignored here.

@@ -17,8 +17,8 @@ func TestBootstrapPkgDefaultOptions(t *testing.T) {
 
 // Magento2FreshCommands/MageOSFreshCommands moved to
 // internal/frameworks/magento2 and internal/frameworks/mageos
-// respectively (see tests/magento2_bootstrap_test.go and
-// tests/mageos_bootstrap_test.go) - they're no longer part of the
+// respectively (see internal/frameworks/magento2/magento2_bootstrap_test.go and
+// internal/frameworks/mageos/mageos_bootstrap_test.go) - they're no longer part of the
 // bootstrap package.
 
 func TestBootstrapPkgRunUnsupportedFramework(t *testing.T) {

@@ -358,7 +358,7 @@ func TestRunBootstrapFrameworkFreshInstallForTestSymfonyUsesRegistryFreshInstall
 // magento2.FreshInstall), rather than only unit-testing the
 // pure magento2.BuildFreshCreateProjectCommand/
 // BuildSetupInstallArgs builder functions in isolation
-// (tests/magento_family_fresh_install_test.go) - this is the test that
+// (internal/frameworks/magento2/magento_family_fresh_install_test.go) - this is the test that
 // would catch a dispatcher wiring regression (e.g. magento2 silently
 // falling through to the wrong case, or losing FreshInstall/DisplayName).
 //

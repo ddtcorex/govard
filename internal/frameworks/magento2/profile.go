@@ -14,7 +14,8 @@ import (
 
 // profiles.json is decoded strictly in tests, so it cannot carry inline
 // source comments. Values checked against Adobe's documentation (fetched
-// 2026-10-01; the full table is in tests/magento_profile_pairing_test.go):
+// 2026-10-01; the full table is in
+// internal/frameworks/magento2/magento_profile_pairing_test.go):
 //   - search_version for every 2.4.4 to 2.4.9 patch: the on-premises table at
 //     https://experienceleague.adobe.com/en/docs/commerce-operations/installation-guide/system-requirements
 //
@@ -30,7 +31,8 @@ import (
 // Pins therefore stay on 2.4.0 to 2.4.6 only ("2.2"), and lines below 2.4.0
 // stay unpinned on purpose. setup:install search options exist only from
 // 2.4.0 (see magentoSearchInstallOptionsMinVersion in bootstrap.go). The
-// per-line table is tests/magento_install_profile_lines_test.go.
+// per-line table is
+// internal/frameworks/magento2/magento_install_profile_lines_test.go.
 //
 //go:embed profiles.json
 var profilesJSON embed.FS

@@ -78,8 +78,8 @@ internal/proxy/              Các helper định tuyến và TLS của Caddy pro
 internal/updater/            Logic thông báo và kiểm tra cập nhật phiên bản
 internal/ui/                 Các helper kết xuất terminal
 tests/cli/                   Các kiểm thử CLI đa package và guard hợp đồng
-tests/integration/           Các package kiểm thử tích hợp theo miền + harness dùng chung (có tag)
-tests/testdata/              Fixture dùng chung
+tests/integration/           Các package kiểm thử tích hợp, harness và fixture theo miền (có tag)
+tests/testdata/              Fixture snapshot framework
 desktop/frontend/tests/      Bộ kiểm thử Node cho frontend desktop
 install.sh                   Script cài đặt hợp nhất
 scripts/                     Script hỗ trợ build (macOS pkg, v.v.)
@@ -172,8 +172,8 @@ http://localhost:34115
 | `internal/<pkg>/` | Kiểm thử đơn vị đặt cạnh package mà chúng kiểm tra |
 | `tests/cli/` | Kiểm thử CLI black-box đa package và guard hợp đồng |
 | `tests/fixtures/` | Các file fixture dùng chung cho kiểm thử |
-| `tests/testdata/` | Fixture dùng chung (snapshot framework, project tích hợp) |
-| `tests/integration/` | Các package kiểm thử tích hợp theo miền + harness dùng chung |
+| `tests/testdata/` | Fixture snapshot framework |
+| `tests/integration/` | Các package kiểm thử tích hợp theo miền + harness dùng chung; project fixture ở `tests/integration/testdata/` |
 | `desktop/frontend/tests/` | Bộ kiểm thử Node test runner |
 
 ### Các quy tắc vệ sinh mã kiểm thử (Test Hygiene Rules)

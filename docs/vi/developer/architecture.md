@@ -162,8 +162,8 @@ Các thao tác trên Desktop gọi trực tiếp tới tầng CLI (ví dụ: `go
 ├── tests/                   Kiểm thử CLI đa package và tích hợp
 │   ├── cli/                 Kiểm thử CLI black-box đa package và guard hợp đồng
 │   ├── fixtures/            Các file fixture test dùng chung
-│   ├── testdata/            Fixture dùng chung (snapshot framework, project tích hợp)
-│   └── integration/         Các package test integration theo miền + harness dùng chung
+│   ├── testdata/            Fixture snapshot framework
+│   └── integration/         Các package test integration theo miền, harness + project fixture
 ├── docs/                    Tài liệu (VitePress)
 └── scripts/                 Script bổ trợ build (macOS pkg, v.v.)
 ```

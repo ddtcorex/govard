@@ -79,8 +79,8 @@ internal/proxy/              Caddy/proxy route and TLS helpers
 internal/updater/            Update-check notification logic
 internal/ui/                 Terminal rendering helpers
 tests/cli/                   Cross-package CLI tests and repository guards
-tests/integration/           Integration test packages and shared harness (tagged)
-tests/testdata/              Shared fixtures
+tests/integration/           Integration test packages, shared harness and fixture projects (tagged)
+tests/testdata/              Framework snapshot fixtures
 desktop/frontend/tests/      Node test runner suite for frontend
 install.sh                   Unified installer
 scripts/                     Build helpers (macOS pkg, etc.)
@@ -173,8 +173,8 @@ This loads the real backend bridge with live project data.
 | `internal/<pkg>/` | Unit tests beside the package they exercise |
 | `tests/cli/` | Cross-package CLI black-box tests and repository guards |
 | `tests/fixtures/` | Shared fixture files |
-| `tests/testdata/` | Shared fixtures (framework snapshots, integration projects) |
-| `tests/integration/` | Integration test packages per domain + shared harness |
+| `tests/testdata/` | Framework snapshot fixtures |
+| `tests/integration/` | Integration test packages per domain + shared harness; fixture projects under `tests/integration/testdata/` |
 | `desktop/frontend/tests/` | Node test runner suite |
 
 ### Test Hygiene Rules

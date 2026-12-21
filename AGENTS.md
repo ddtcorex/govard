@@ -59,8 +59,8 @@ docker/audit/                   # Lint image (glint) — Dockerfile + bin/glint 
 internal/<pkg>/*_test.go        # Unit tests beside the package they exercise
 internal/testutil/              # Shared test-only harness and helpers
 tests/cli/                      # Cross-package CLI tests and repository guards
-tests/integration/              # Integration test packages + shared harness
-tests/testdata/                 # Shared fixtures (framework snapshots, integration projects)
+tests/integration/              # Integration test packages, shared harness, fixture projects
+tests/testdata/                 # Framework snapshot fixtures
 desktop/frontend/tests/         # Frontend Node tests (unit, preview, behaviour)
 docs/                           # Documentation (VitePress)
 ```

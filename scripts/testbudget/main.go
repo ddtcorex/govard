@@ -9,7 +9,7 @@
 //
 // Usage:
 //
-//	testbudget -suite unit -- go test ./tests -short -json
+//	testbudget -suite unit -- go test $(go list ./... | grep -v '^govard/tests/integration') -short -json
 //
 // Everything after `--` is handed to go test verbatim.
 package main

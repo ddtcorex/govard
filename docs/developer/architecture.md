@@ -162,8 +162,8 @@ Desktop operations call the CLI command surface directly (e.g., `govard up`, `go
 ├── tests/                   Cross-package CLI and integration tests
 │   ├── cli/                 Cross-package CLI black-box tests and repository guards
 │   ├── fixtures/            Shared test fixtures
-│   ├── testdata/            Shared fixtures (framework snapshots, integration projects)
-│   └── integration/         Integration test packages per domain + shared harness
+│   ├── testdata/            Framework snapshot fixtures
+│   └── integration/         Integration test packages, shared harness + fixture projects
 ├── docs/                    Documentation (VitePress)
 └── scripts/                 Build helpers (macOS pkg, etc.)
 ```

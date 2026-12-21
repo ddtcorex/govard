@@ -90,7 +90,7 @@ func TestLinuxPackageLayout(t *testing.T) {
 	}
 	// The launcher name is the application id plus ".desktop", because that is
 	// the id GNOME Shell looks up for a Wayland window (see
-	// tests/linux_desktop_entry_test.go); derive both ends from the constant so
+	// internal/desktop/linux_desktop_entry_test.go); derive both ends from the constant so
 	// the two cannot drift apart again.
 	launcher := desktop.DesktopApplicationID + ".desktop"
 	if !releaseNFPMHasContent(desktopPkg, "./packaging/linux/"+launcher, "/usr/share/applications/"+launcher) {

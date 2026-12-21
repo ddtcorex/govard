@@ -1,4 +1,4 @@
-// tests/bootstrap_generic_fresh_install_test.go
+// internal/engine/bootstrap/bootstrap_generic_fresh_install_test.go
 package bootstrap_test
 
 import (

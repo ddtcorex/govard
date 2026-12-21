@@ -48,7 +48,7 @@ func TestBuildMagentoFreshCreateProjectCommandIncludesVersionWhenSet(t *testing.
 // TestBuildMagentoFreshCreateProjectCommandBuildsExpectedCommand covers the
 // same ground as the pre-migration
 // TestRunBootstrapFreshCreateProjectForTestBuildsExpectedCommand (deleted
-// from tests/bootstrap_fresh_install_test.go along with
+// from internal/cmd/bootstrap_fresh_install_test.go along with
 // cmd.RunBootstrapFreshCreateProjectForTest in Task 3) - the full composer
 // invocation (including the -n --ignore-platform-reqs flags, which are
 // easy to silently drop in a refactor since they're not exercised by any
