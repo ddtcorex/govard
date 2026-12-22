@@ -446,7 +446,7 @@ func TestStripDefinerStreamRefusesAnEndlessLine(t *testing.T) {
 	}
 }
 
-func TestSandboxDownVolumesRemovesDerivedVolumes(t *testing.T) {
+func TestSandboxDownVolumesRemovesOnlyTheSandboxDatabaseVolume(t *testing.T) {
 	t.Parallel()
 	origin, _ := testutil.SeedGitRepo(t)
 	root := t.TempDir()
@@ -467,8 +467,12 @@ func TestSandboxDownVolumesRemovesDerivedVolumes(t *testing.T) {
 	for _, call := range after {
 		joined += strings.Join(call, " ") + "\n"
 	}
-	if !strings.Contains(joined, "volume ls") || !strings.Contains(joined, "seed-shop-sandbox") {
-		t.Errorf("down --volumes must list the derived volumes, got:\n%s", joined)
+	if strings.Contains(joined, "com.docker.compose.project=") {
+		t.Errorf("down --volumes must not select the local environment's volumes, got:\n%s", joined)
+	}
+	want := deploy.SandboxDBVolumeLabel + "=" + deploy.SandboxContainerName(downRequest.ProjectName, root)
+	if !strings.Contains(joined, want) {
+		t.Errorf("down --volumes must list the sandbox database volume %s, got:\n%s", want, joined)
 	}
 }
 

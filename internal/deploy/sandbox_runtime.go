@@ -74,9 +74,9 @@ type SandboxRuntime interface {
 	// containers through this process without being held in it.
 	ExecStream(ctx context.Context, name string, env []string, stdin io.Reader, stdout io.Writer, args ...string) error
 	// RemoveVolumesByLabel deletes the named volumes carrying one label value
-	// (docker compose stamps com.docker.compose.project on every volume it
-	// creates). Zero matches is success: an `up` that never created named
-	// volumes has nothing to delete.
+	// (the sandbox stamps SandboxDBVolumeLabel on its database volume). Zero
+	// matches is success: an `up` that never created named volumes has nothing
+	// to delete.
 	RemoveVolumesByLabel(ctx context.Context, label, value string) error
 	// EnsureVolume creates a labelled named volume. An existing volume is left
 	// alone: docker ignores the labels of a second create, so its stamp stays.

@@ -1077,7 +1077,7 @@ export function DeployPanel({ bridge, onStatus, onToast, registerApi }: Props) {
                       setSandboxVolumes(event.target.checked)
                     }
                   />
-                  Volumes
+                  Sandbox database volume
                 </label>
                 <button
                   type="button"
