@@ -1,0 +1,10 @@
+{
+  "verify": [
+    "make bindings-check",
+    "make frontend",
+    "GOVARD_TEST_TIME_SCALE=2 make test",
+    "make build && rm -f bin/govard",
+    "make core-contract",
+    "make docs-check"
+  ]
+}

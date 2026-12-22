@@ -13,6 +13,7 @@ jobs:
   build:
     name: Build VitePress
     runs-on: ubuntu-latest
+    if: ${{ vars.GOVARD_CI != 'off' || (github.event_name != 'push' && github.event_name != 'pull_request') || github.event.pull_request.head.repo.fork == true || github.event.pull_request.user.login == 'dependabot[bot]' }}
     steps:
       - name: Checkout
         uses: actions/checkout@v6
@@ -24,18 +25,5 @@ jobs:
           cache: 'npm'
           cache-dependency-path: docs/package-lock.json
 
-      - name: Install dependencies
-        run: npm ci
-        working-directory: docs
-
-      - name: SEO and page metadata tests
-        run: npm run docs:test
-        working-directory: docs
-
-      - name: Build VitePress
-        run: npm run docs:build
-        working-directory: docs
-
-      - name: LLM output tests
-        run: npm run docs:verify-llms
-        working-directory: docs
+      - name: Run docs checks
+        run: make docs-check
