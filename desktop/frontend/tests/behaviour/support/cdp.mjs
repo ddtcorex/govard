@@ -25,7 +25,7 @@ export async function findFreePort() {
 function assertWebSocketAvailable() {
   if (typeof WebSocket !== "function") {
     throw new Error(
-      "desktop/frontend/tests/behaviour needs Node's built-in WebSocket (Node 24+, per docs/workflows/desktop-app.md); this process is missing it.",
+      "desktop/frontend/tests/behaviour needs Node's built-in WebSocket (Node 26+, per docs/workflows/desktop-app.md); this process is missing it.",
     );
   }
 }

@@ -14,11 +14,11 @@ export default defineConfig({
   // Tailwind v4 runs as a Vite plugin, so there is no PostCSS config and no
   // postcss/autoprefixer devDependency left.
   plugins: [tailwindcss(), previewRecordPlugin()],
-  // React 19's automatic JSX runtime, emitted by Vite's own esbuild transform so
+  // React 19's automatic JSX runtime, emitted by Vite's own Oxc transform so
   // no @vitejs/plugin-react dependency is needed. Fast Refresh is therefore not
   // available; the islands this serves are preview-only for now.
-  esbuild: {
-    jsx: "automatic",
+  oxc: {
+    jsx: { runtime: "automatic" },
   },
   build: {
     outDir: "dist",

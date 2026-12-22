@@ -103,8 +103,8 @@ sudo installer -pkg govard_<version>_Darwin_arm64.pkg -target /
 | Công cụ | Phiên bản yêu cầu |
 | :--- | :--- |
 | Go | `1.27.5+` |
-| Node.js | `20+` |
-| pnpm | 11.x (chỉ cho frontend desktop) |
+| Node.js | `26+` |
+| pnpm | 12.x (chỉ cho frontend desktop) |
 | golangci-lint | v2.15+ |
 | Docker + Docker Compose | Bản mới nhất (chỉ cho lệnh stack — bản thân CLI không phụ thuộc Docker) |
 | Wails | `v3` dưới dạng Go module tool (chỉ khi phát triển desktop, không cần cài global) |

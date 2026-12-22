@@ -81,7 +81,7 @@ jobs:
       - name: Set up Node.js
         uses: actions/setup-node@v7
         with:
-          node-version: "24"
+          node-version: "26"
 
       # pnpm is installed with npm rather than pnpm/action-setup: this repo
       # allows selected actions only, and that action is not on the allowlist,
@@ -207,7 +207,7 @@ jobs:
       - name: Set up Node.js
         uses: actions/setup-node@v7
         with:
-          node-version: "24"
+          node-version: "26"
 
       # The committed JS bindings must match the Go services, doc comments
       # included: a renamed method with no `make bindings` fails at runtime in
@@ -249,7 +249,7 @@ jobs:
       - name: Set up Node.js
         uses: actions/setup-node@v7
         with:
-          node-version: "24"
+          node-version: "26"
 
       # pnpm is installed with npm rather than pnpm/action-setup: this repo
       # allows selected actions only, and that action is not on the allowlist,

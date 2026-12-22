@@ -87,8 +87,8 @@ Ensure you have the following installed:
 | Tool | Required Version |
 | :--- | :--- |
 | Go | `1.27.5+` |
-| Node.js | `20+` |
-| pnpm | 11.x (desktop frontend only) |
+| Node.js | `26+` |
+| pnpm | 12.x (desktop frontend only) |
 | golangci-lint | v2.15+ |
 | Docker + Docker Compose | latest (stack commands only — the CLI itself has no Docker dependency) |
 | Wails | `v3` as a Go module tool (desktop development only, no global install) |

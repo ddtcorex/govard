@@ -9,7 +9,7 @@ Contents:
 
 ## Development
 
-Prerequisites: Go, Node.js 24+, pnpm, and on Linux `libgtk-4-dev` plus
+Prerequisites: Go, Node.js 26+, pnpm 12.x, and on Linux `libgtk-4-dev` plus
 `libwebkitgtk-6.0-dev` (the runtime needs `libgtk-4-1` and
 `libwebkitgtk-6.0-4`).
 
