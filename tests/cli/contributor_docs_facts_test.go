@@ -8,7 +8,7 @@ import (
 )
 
 // The Wails 3 migration moved the desktop frontend to Vite + React islands
-// and the toolchain to Node.js 24; contributor docs must not teach the old facts.
+// and the toolchain to Node.js 26; contributor docs must not teach the old facts.
 func TestContributorDocsDropStaleDesktopFacts(t *testing.T) {
 	for _, rel := range []string{
 		"AGENTS.md",
@@ -25,12 +25,18 @@ func TestContributorDocsDropStaleDesktopFacts(t *testing.T) {
 	if strings.Contains(agents, "Node.js 20") {
 		t.Error("AGENTS.md still lists Node.js 20 as the runtime")
 	}
-	if !strings.Contains(agents, "Node.js 24") {
-		t.Error("AGENTS.md must list Node.js 24 (the desktop toolchain and CI floor)")
+	if strings.Contains(agents, "Node.js 24") {
+		t.Error("AGENTS.md still lists Node.js 24 as the runtime")
+	}
+	if !strings.Contains(agents, "Node.js 26") {
+		t.Error("AGENTS.md must list Node.js 26 (the desktop toolchain and CI floor)")
 	}
 	readme := testutil.ReadRepoFile(t, "README.md")
-	if strings.Contains(readme, "needs Go 1.25+, Node 20+") {
-		t.Error("README.md contributor build floor must be Node 24+")
+	if strings.Contains(readme, "Node 24+") {
+		t.Error("README.md contributor build floor must be Node 26+")
+	}
+	if !strings.Contains(readme, "Node 26+") {
+		t.Error("README.md must list Node 26+ as the contributor build floor")
 	}
 	if !strings.Contains(readme, "Node 20+, CLI only") {
 		t.Error("README.md must keep the npm channel's own Node 20+ floor")

@@ -644,7 +644,7 @@ Current persisted preferences:
 
 ## Dev Mode
 
-Prerequisites: Go, Node.js 24+, pnpm, and on Linux `libgtk-4-dev` plus
+Prerequisites: Go, Node.js 26+, pnpm, and on Linux `libgtk-4-dev` plus
 `libwebkitgtk-6.0-dev`. The desktop UI is bundled by Vite into
 `desktop/frontend/dist`, which the Go binary embeds.
 

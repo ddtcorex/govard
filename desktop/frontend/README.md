@@ -1,7 +1,9 @@
 # Desktop Frontend
 
 The desktop UI embedded by the Govard Desktop binary. Plain ES modules bundled
-by Vite, styled with Tailwind 3 through PostCSS.
+by Vite, styled with Tailwind 4 through `@tailwindcss/vite`.
+
+Requires Node.js 26+ and pnpm 12.x.
 
 ## Commands
 

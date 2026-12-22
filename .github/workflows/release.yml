@@ -44,7 +44,7 @@ jobs:
       # Node and pnpm on this runner.
       - uses: actions/setup-node@v7
         with:
-          node-version: "24"
+          node-version: "26"
 
       # pnpm is installed with npm rather than pnpm/action-setup: this repo
       # allows selected actions only, and that action is not on the allowlist,
@@ -232,7 +232,7 @@ jobs:
 
       - uses: actions/setup-node@v7
         with:
-          node-version: "24"
+          node-version: "26"
           registry-url: https://registry.npmjs.org
 
       - name: Stamp wrapper version from tag

@@ -641,7 +641,7 @@ Các cấu hình ưu tiên hiện được ghi nhớ:
 
 ## Chế độ phát triển (Dev Mode)
 
-Yêu cầu: Go, Node.js 24+, pnpm, và trên Linux cần `libgtk-4-dev` cùng
+Yêu cầu: Go, Node.js 26+, pnpm, và trên Linux cần `libgtk-4-dev` cùng
 `libwebkitgtk-6.0-dev`. Giao diện desktop được Vite đóng gói vào
 `desktop/frontend/dist` và được nhúng thẳng vào binary Go.
 
