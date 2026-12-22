@@ -57,6 +57,19 @@ func TestDesktopOperationWatcherRefreshesOncePerPoll(t *testing.T) {
 		}
 	}
 
+	// A poll emits its notifications, persists its cursor to disk and only then
+	// refreshes, so a seen notification does not mean its refresh has run.
+	waitForRefreshes := func(want int64) {
+		t.Helper()
+		deadline := time.Now().Add(10 * time.Second)
+		for refreshes.Load() < want {
+			if time.Now().After(deadline) {
+				t.Fatalf("tray refreshed %d times, want %d", refreshes.Load(), want)
+			}
+			time.Sleep(pollInterval / 20)
+		}
+	}
+
 	ctx, cancel := context.WithCancel(context.Background())
 	defer cancel()
 	desktop.StartOperationWatcherForTest(app, ctx)
@@ -90,6 +103,8 @@ func TestDesktopOperationWatcherRefreshesOncePerPoll(t *testing.T) {
 		}
 	}
 
+	// The loop stops at the first poll that delivered a probe: one refresh.
+	waitForRefreshes(1)
 	refreshesAfterProbe := refreshes.Load()
 	notificationsAfterProbe := notifications()
 
@@ -98,9 +113,9 @@ func TestDesktopOperationWatcherRefreshesOncePerPoll(t *testing.T) {
 	}
 	waitForNotifications(notificationsAfterProbe + 3)
 
-	// The refresh runs in the same tick, just after the emissions, so give it a
-	// moment to be counted. The next tick is a full interval away, so nothing
-	// else can arrive inside this window.
+	// A refresh per event would follow the first one at once, so leave a moment
+	// for an extra one to be counted. The next tick is a full interval away.
+	waitForRefreshes(refreshesAfterProbe + 1)
 	time.Sleep(pollInterval / 6)
 
 	// Asserted as deltas from the probe, so the result does not depend on how
