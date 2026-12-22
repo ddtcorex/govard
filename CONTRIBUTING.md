@@ -43,7 +43,7 @@ Never commit directly to `master` (or `main`/`develop`). Start a feature branch 
 - `feat/<topic>` — new features
 - `docs/<topic>` — documentation-only changes
 
-Rebase (not merge) when the base moves: `git fetch origin && git rebase origin/master`.
+Rebase (not merge) when the base moves: `git fetch origin && git rebase origin/master`. Rebase locally and force-push your branch instead of using GitHub's Update branch button.
 
 ## Conventional Commits
 
@@ -74,6 +74,12 @@ make test              # full suite: lint + fmt-check + vet + unit tests
 make test-unit         # unit tests only
 make test-integration  # integration tests (requires Docker + built bin/govard-test)
 make build             # build CLI for current platform
+make core-contract     # build to a temp path and run the Docker-free contract
+make docs-check        # the four Docs Build Check commands
+
+# The project's verification list lives in .maestro/guard.json; run it with
+# maestro-guard verify (it refuses a dirty tree and records a pass per tree).
+
 
 # Direct equivalents
 go test $(go list ./... | grep -v '^govard/tests/integration')  # all unit tests
@@ -131,7 +137,7 @@ Do not claim verified/done/clean without having actually run the checks — be r
 1. Push your branch and open a PR into `master`.
 2. Fill out `.github/PULL_REQUEST_TEMPLATE.md` (Summary, Why, Changes, Validation, Linked Issues).
 3. Link the PR to the plan that produced it when the 3-phase workflow was used.
-4. Ensure CI (`make test` / `make build` via `.github/workflows/ci-pipeline.yml`) is green.
+4. Ensure CI (`make test` / `make build` via `.github/workflows/ci-pipeline.yml`) is green. `GOVARD_CI` is `off`, `fast` (default when missing) or `full`; forks and Dependabot pull requests always run at least `fast`. Before a release tag, run the CI workflow manually on the commit; Release runs no tests.
 5. After any squash/force-push, re-read the PR description and linked issue and update them if the diff no longer matches.
 
 ## Code Standards

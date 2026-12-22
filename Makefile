@@ -21,7 +21,7 @@ GOLANGCI_LINT_VERSION ?= v2.15.0
 GOLANGCI_LINT_BIN ?= $(shell go env GOPATH)/bin/golangci-lint
 LDFLAGS ?= -s -w -X govard/internal/cmd.Version=$(VERSION) -X govard/internal/desktop.Version=$(VERSION)
 
-.PHONY: help install install-release build-test-binary build-test-budget build frontend build-frontend bindings bindings-check font-check clean test test-unit test-coverage bench bench-report test-integration test-integration-ci test-frontend test-frontend-behaviour lint lint-desktop lint-install fmt fmt-check vet generate generate-check images push
+.PHONY: help install install-release build-test-binary build-test-budget build frontend build-frontend bindings bindings-check font-check clean test test-unit test-coverage bench bench-report test-integration test-integration-ci test-frontend test-frontend-behaviour core-contract docs-check lint lint-desktop lint-install fmt fmt-check vet generate generate-check images push
 
 help: ## Show this help
 	@grep -E '^[a-zA-Z_-]+:.*?## .*$$' $(MAKEFILE_LIST) | sort | awk 'BEGIN {FS = ":.*?## "}; {printf "\033[36m%-30s\033[0m %s\n", $$1, $$2}'
@@ -101,7 +101,7 @@ test: generate lint fmt-check vet test-frontend test-unit test-integration ## Ru
 
 fmt-check:
 	@echo "Checking code formatting..."
-	@unformatted="$$(find . -type f -name '*.go' -not -path './vendor/*' -print0 | xargs -0 gofmt -s -l)"; \
+	@unformatted="$$(find . -type f -name '*.go' -not -path './vendor/*' -print0 | xargs -0 "$$(go env GOROOT)/bin/gofmt" -s -l)"; \
 	if [ -n "$$unformatted" ]; then \
 		echo "The following files need formatting:"; \
 		echo "$$unformatted"; \
@@ -148,6 +148,23 @@ test-integration-ci: build-test-binary build-test-budget
 	@echo "Running integration tests (CI mode, time-budgeted)..."
 	$(TEST_BUDGET_BINARY) -suite integration -stale -- go test -p 1 -tags integration ./tests/integration/... -json -timeout 30m -parallel 4
 
+core-contract: ## Build to a temporary path and run the Docker-free contract in a container
+	@echo "Running the Docker-free core contract..."
+	@tmp="$$(mktemp -d)"; trap 'rm -rf "$$tmp"' EXIT; \
+	go build -o "$$tmp/govard" ./cmd/govard && \
+	docker run --rm \
+	  -v "$$tmp/govard:/govard:ro" \
+	  -v "$(CURDIR)/scripts/core-contract.sh:/core-contract.sh:ro" \
+	  debian:bookworm-slim /core-contract.sh /govard
+
+docs-check: ## Run the Docs Build Check workflow's four commands
+	@if git rev-parse --verify --quiet origin/master >/dev/null && git diff --quiet origin/master -- docs/; then \
+	  echo "docs-check: skipped (nothing under docs/ differs from origin/master)"; \
+	  exit 0; \
+	fi; \
+	echo "Running docs checks..."; \
+	cd $(CURDIR)/docs && npm ci && npm run docs:test && npm run docs:build && npm run docs:verify-llms
+
 test-frontend: font-check
 	@echo "Running frontend unit tests..."
 	node --test desktop/frontend/tests/*.test.mjs desktop/frontend/tests/preview/*.test.mjs
@@ -161,10 +178,13 @@ test-frontend-behaviour:
 	@test -x "$(CHROME_BIN)" || (echo "behaviour tests need Chrome; set CHROME_BIN (tried $$(command -v google-chrome), chromium, /opt/google/chrome/chrome)" && exit 1)
 	CHROME_BIN="$(CHROME_BIN)" node --test --test-concurrency=1 desktop/frontend/tests/behaviour/*.behaviour.test.mjs
 
-lint-install: ## Install golangci-lint if missing
-	@if ! command -v $(GOLANGCI_LINT_BIN) >/dev/null 2>&1 || ! $(GOLANGCI_LINT_BIN) version | grep -q $(GOLANGCI_LINT_VERSION); then \
-		echo "Installing golangci-lint $(GOLANGCI_LINT_VERSION)..."; \
-		go install github.com/golangci/golangci-lint/v2/cmd/golangci-lint@$(GOLANGCI_LINT_VERSION); \
+# go install pkg@version ignores go.mod, so it would build the linter with the
+# host's own Go, and a linter older than go.mod's Go refuses to run.
+lint-install: ## Install golangci-lint if missing or built with another Go
+	@gover="$$(go env GOVERSION)"; \
+	if ! $(GOLANGCI_LINT_BIN) version 2>/dev/null | grep -q "$(GOLANGCI_LINT_VERSION:v%=%) built with $$gover "; then \
+		echo "Installing golangci-lint $(GOLANGCI_LINT_VERSION) with $$gover..."; \
+		GOTOOLCHAIN="$$gover" go install github.com/golangci/golangci-lint/v2/cmd/golangci-lint@$(GOLANGCI_LINT_VERSION); \
 	fi
 
 lint: lint-install ## Run linter (synchronized with CI)

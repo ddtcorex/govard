@@ -361,6 +361,8 @@ scripts) — never commit a version literal for the release itself.
 
 **Verification:** `make test && make build && ./bin/govard version`
 
+Before tagging, run the CI workflow manually on the release commit and wait for it to be green; Release runs no tests. `maestro-guard verify` runs the same steps as `.maestro/guard.json` and must pass on the commit.
+
 ## Desktop App Development
 
 The desktop app runs on Wails v3, and the authoritative page is
@@ -397,6 +399,7 @@ matches the generated bindings.
 ## Project-Specific Notes
 
 - CI tracks `main`, `master`, `develop`; default is `master`
+- `GOVARD_CI` switches the fast CI jobs: `off` skips them on push and non-fork pull requests, `fast` runs them (the default), `full` adds Integration Tests, Release Snapshot and frontend behaviour. Forks, Dependabot, nightly and manual runs always run at least `fast`. `.maestro/guard.json` holds the verification steps; `maestro-guard verify` records a pass keyed by the tree.
 - Release tags: `vX.Y.Z`; beta releases use `vX.Y.Z-beta.N` (e.g. `v1.60.0-beta.1`), tagged directly from HEAD — skip the Release Checklist's version-bump/CHANGELOG steps for a beta cut. `.goreleaser.yml`'s `prerelease: auto` marks the resulting GitHub Release as a prerelease automatically, so it's excluded from `GET /releases/latest` and won't reach stable-channel users; opt in via `govard self-update --channel beta`.
 - Integration tests require built binary (`bin/govard-test`) and Docker
 - When uncertain, prefer compatibility over broad refactors
@@ -432,7 +435,7 @@ reference, VI counterpart).
 - Commit messages follow the workspace **Commit Message Format** (root `AGENTS.md` § Git Rules): Conventional Commits — `feat(govard): ...`, `fix(engine): ...` — English, imperative mood, subject ≤ 72 chars; one logical change per commit; never commit with red tests (`make test`).
 - When development on a feature branch is complete (tests passing, ready for review), proactively create a GitHub issue with full details (problem/motivation, scope, what changed) and a GitHub PR with full details (summary, rationale, test plan) that links back to that issue (e.g. `Closes #<issue>` in the PR body) — don't wait to be asked.
 - After every squash/force-push to an existing PR branch, re-read the PR description and linked issue (`gh pr view`, `gh issue view`) and update them if the shipped diff no longer matches — a squash easily leaves stale Summary/Validation bullets behind.
-- Pushes use `--no-verify` because the machine-local pre-push rehearse expects Node `ci.yml` while govard ships Go `ci-pipeline.yml` (pre-existing mismatch; real gate = CI on the PR).
+- When the base branch moves, rebase locally (`git fetch origin && git rebase origin/master`) and force-push your branch; do not use GitHub's Update branch button, which creates a merge commit whose tree has not passed local verification.
 
 ## Workflow Preferences
 

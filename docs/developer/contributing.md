@@ -272,15 +272,44 @@ succeeded or was skipped.
 | Quality Checks (Vet + Format) | `make vet lint`, gofmt check, `make generate-check` | Every run |
 | Fast Tests (Frontend + Unit) | `make font-check frontend test-unit test-frontend` | Every run |
 | Build Binaries | `make build` | Every run |
-| Core Contract (no Docker) | `scripts/core-contract.sh` on a host with no Docker | Every run |
-| Integration Tests | `make build-test-binary test-integration-ci` | Nightly, manual dispatch, or `GOVARD_CI_FULL=true` |
-| Release Snapshot | `make bindings-check lint-desktop`, GoReleaser `--snapshot` | `GOVARD_CI_FULL=true` |
+| Core Contract (no Docker) | `make core-contract` (same container command as CI) | Every run |
+| Integration Tests | `make build-test-binary test-integration-ci` | Nightly, manual dispatch, or `GOVARD_CI=full` |
+| Release Snapshot | `make bindings-check lint-desktop`, GoReleaser `--snapshot` | `GOVARD_CI=full` |
+| Docs Build Check | `make docs-check` (in `.github/workflows/docs-check.yml`) | Pull requests touching `docs/**` or its workflow |
 
 Fast Tests runs the unit suite under `-race`. Its Go build cache is saved only
 by a push to `master`, one entry per commit; a pull request restores the newest
 `master` entry by key prefix and recompiles only what it changed.
 
 CI tracks `main`, `master`, and `develop`. Default branch is `master`.
+
+### Verification steps and GOVARD_CI
+
+`.maestro/guard.json` lists the commands a push must pass:
+
+```bash
+maestro-guard verify   # runs the list on a clean tree, records a pass keyed by the tree
+```
+
+`make bindings-check`, `make frontend`, `make test`, `make build`, `make
+core-contract` and `make docs-check`. A push whose tree has no pass is denied by
+the guard; a dirty tree is refused, and a step that changes a tracked file or
+moves `HEAD` fails the run. `make docs-check` runs the four commands the Docs
+Build Check workflow runs, and `make core-contract` builds to a temporary path
+and runs the same container command as the Core Contract job.
+
+`GOVARD_CI` is one repository variable with three values: `off` skips the fast
+jobs on push and non-fork pull requests, `fast` is what runs today and what a
+missing or unknown value selects, and `full` adds Integration Tests, Release
+Snapshot and the frontend behaviour step. Pull requests from forks and from
+Dependabot always run at least `fast`, and nightly and manual runs stay on. When
+every job is skipped, `Verify` stays green and writes "Checks paused: GOVARD_CI
+is off" to the run summary.
+
+Before a release tag, run the CI workflow manually on the commit and wait for it
+to be green: Release runs no tests. When the base moves, rebase locally and
+force-push your branch; do not use GitHub's Update branch button, which creates
+a merge commit nobody verified locally.
 
 ---
 

@@ -22,12 +22,15 @@ permissions:
 
 env:
   GO_VERSION: "1.27.x"
-  # The slowest checks (Integration Tests ~5 min, Release Snapshot ~6 min and the
-  # Frontend behaviour step of Fast Tests) run only when the repository variable GOVARD_CI_FULL is "true". They are paused
-  # while one maintainer ships; re-enable with
-  #   gh variable set GOVARD_CI_FULL --body true -R ddtcorex/govard
-  # when more contributors need the full gate. The Verify gate treats a skipped
-  # job as passing, so branch protection keeps working either way.
+  # GOVARD_CI has three values: off skips the fast jobs on push and non-fork
+  # pull requests, fast (the default for a missing or unknown value) runs what
+  # runs today, and full adds the slowest checks (Integration Tests ~5 min,
+  # Release Snapshot ~6 min and the Frontend behaviour step of Fast Tests).
+  # Switch it with:
+  #   gh variable set GOVARD_CI --body fast -R ddtcorex/govard
+  # Forks and Dependabot pull requests always run at least fast. The Verify gate
+  # treats a skipped job as passing and writes a paused note when every job was
+  # skipped, so branch protection keeps working either way.
   # Integration Tests also run on the nightly schedule and on a manual dispatch,
   # so a broken environment still surfaces within a day without slowing a PR.
 
@@ -35,6 +38,7 @@ jobs:
   quality_checks:
     name: Quality Checks (Vet + Format)
     runs-on: ubuntu-latest
+    if: ${{ vars.GOVARD_CI != 'off' || (github.event_name != 'push' && github.event_name != 'pull_request') || github.event.pull_request.head.repo.fork == true || github.event.pull_request.user.login == 'dependabot[bot]' }}
     steps:
       - name: Checkout repository
         uses: actions/checkout@v6
@@ -69,6 +73,7 @@ jobs:
   fast_tests:
     name: Fast Tests (Frontend + Unit)
     runs-on: ubuntu-latest
+    if: ${{ vars.GOVARD_CI != 'off' || (github.event_name != 'push' && github.event_name != 'pull_request') || github.event.pull_request.head.repo.fork == true || github.event.pull_request.user.login == 'dependabot[bot]' }}
     steps:
       - name: Checkout repository
         uses: actions/checkout@v6
@@ -147,13 +152,13 @@ jobs:
 
       # Raw-CDP scenarios against preview.html; ubuntu-latest ships google-chrome.
       - name: Frontend behaviour tests (raw CDP)
-        # Paused with the other slow checks: runs only when GOVARD_CI_FULL is "true".
-        if: ${{ vars.GOVARD_CI_FULL == 'true' }}
+        # Paused with the other slow checks: runs only when GOVARD_CI is full.
+        if: ${{ vars.GOVARD_CI == 'full' }}
         run: make test-frontend-behaviour CHROME_BIN="$(command -v google-chrome)"
 
   integration_tests:
     name: Integration Tests
-    if: ${{ github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' || vars.GOVARD_CI_FULL == 'true' }}
+    if: ${{ github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' || vars.GOVARD_CI == 'full' }}
     runs-on: ubuntu-latest
     needs: fast_tests
     steps:
@@ -185,6 +190,7 @@ jobs:
   build_binaries:
     name: Build Binaries
     runs-on: ubuntu-latest
+    if: ${{ vars.GOVARD_CI != 'off' || (github.event_name != 'push' && github.event_name != 'pull_request') || github.event.pull_request.head.repo.fork == true || github.event.pull_request.user.login == 'dependabot[bot]' }}
     steps:
       - name: Checkout repository
         uses: actions/checkout@v6
@@ -227,7 +233,7 @@ jobs:
   # publishing anything, so a release config error shows up before a tag.
   release_snapshot:
     name: Release Snapshot (GoReleaser --snapshot)
-    if: ${{ vars.GOVARD_CI_FULL == 'true' }}
+    if: ${{ vars.GOVARD_CI == 'full' }}
     runs-on: ubuntu-latest
     needs: [quality_checks, fast_tests]
     steps:
@@ -281,6 +287,7 @@ jobs:
   core_sans_docker:
     name: Core Contract (no Docker)
     runs-on: ubuntu-latest
+    if: ${{ vars.GOVARD_CI != 'off' || (github.event_name != 'push' && github.event_name != 'pull_request') || github.event.pull_request.head.repo.fork == true || github.event.pull_request.user.login == 'dependabot[bot]' }}
     steps:
       - name: Checkout repository
         uses: actions/checkout@v6
@@ -291,15 +298,8 @@ jobs:
           go-version: ${{ env.GO_VERSION }}
           cache: true
 
-      - name: Build CLI
-        run: go build -o /tmp/govard ./cmd/govard
-
       - name: Run the Docker-free contract
-        run: |
-          docker run --rm \
-            -v /tmp/govard:/govard:ro \
-            -v "$PWD/scripts/core-contract.sh:/core-contract.sh:ro" \
-            debian:bookworm-slim /core-contract.sh /govard
+        run: make core-contract
 
   verify:
     name: Verify
@@ -309,6 +309,16 @@ jobs:
     steps:
       - name: Gate
         run: |
+          skipped=0
+          total=0
           for r in "${{ needs.quality_checks.result }}" "${{ needs.fast_tests.result }}" "${{ needs.integration_tests.result }}" "${{ needs.build_binaries.result }}" "${{ needs.release_snapshot.result }}" "${{ needs.core_sans_docker.result }}"; do
-            [ "$r" = "success" ] || [ "$r" = "skipped" ] || exit 1
+            total=$((total + 1))
+            if [ "$r" = "skipped" ]; then
+              skipped=$((skipped + 1))
+            elif [ "$r" != "success" ]; then
+              exit 1
+            fi
           done
+          if [ "$skipped" -eq "$total" ]; then
+            echo "Checks paused: GOVARD_CI is off" >> "$GITHUB_STEP_SUMMARY"
+          fi

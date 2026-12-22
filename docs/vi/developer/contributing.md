@@ -261,12 +261,43 @@ Trước khi đánh dấu công việc hoàn tất:
 
 | Công việc | Lệnh chạy | Mô tả |
 | :--- | :--- | :--- |
-| Kiểm tra chất lượng | `make lint fmt-check vet` | golangci-lint + gofmt + go vet |
-| Chạy full test | `make test` | Lint + format + vet + frontend + unit tests |
-| Kiểm thử tích hợp | `make test-integration` | Build binary + chạy tích hợp Docker |
-| Biên dịch thử | `make build` | Xác minh dự án biên dịch thành công |
+| Quality Checks (Vet + Format) | `make vet lint`, gofmt check, `make generate-check` | Mỗi lần chạy |
+| Fast Tests (Frontend + Unit) | `make font-check frontend test-unit test-frontend` | Mỗi lần chạy |
+| Build Binaries | `make build` | Mỗi lần chạy |
+| Core Contract (no Docker) | `make core-contract` (cùng lệnh container như CI) | Mỗi lần chạy |
+| Integration Tests | `make build-test-binary test-integration-ci` | Hằng đêm, chạy tay, hoặc `GOVARD_CI=full` |
+| Release Snapshot | `make bindings-check lint-desktop`, GoReleaser `--snapshot` | `GOVARD_CI=full` |
+| Docs Build Check | `make docs-check` (trong `.github/workflows/docs-check.yml`) | Pull request đổi `docs/**` hoặc workflow của nó |
 
 Hệ thống CI theo dõi các nhánh `main`, `master`, và `develop`. Nhánh mặc định là `master`.
+
+### Các bước xác minh và GOVARD_CI
+
+`.maestro/guard.json` liệt kê các lệnh một lần push phải vượt qua:
+
+```bash
+maestro-guard verify   # chạy danh sách trên cây sạch, ghi biên nhận theo tree
+```
+
+Gồm `make bindings-check`, `make frontend`, `make test`, `make build`, `make
+core-contract` và `make docs-check`. Một push không có biên nhận cho tree của
+nó bị guard chặn; cây bẩn bị từ chối, và bước làm đổi file đã theo dõi hoặc
+dịch chuyển `HEAD` sẽ làm lần chạy thất bại. `make docs-check` chạy bốn lệnh
+mà workflow Docs Build Check chạy, và `make core-contract` biên dịch ra đường
+dẫn tạm rồi chạy cùng lệnh container như job Core Contract.
+
+`GOVARD_CI` là một biến kho lưu trữ có ba giá trị: `off` bỏ qua các job nhanh
+trên push và pull request không từ fork, `fast` là mức chạy hiện tại và là giá
+trị khi biến thiếu hoặc không nhận ra, còn `full` thêm Integration Tests,
+Release Snapshot và bước hành vi frontend. Pull request từ fork và Dependabot
+luôn chạy ít nhất `fast`, còn chạy hằng đêm và chạy tay vẫn bật. Khi mọi job bị
+bỏ qua, `Verify` vẫn xanh và ghi "Checks paused: GOVARD_CI is off" vào phần tóm
+tắt lần chạy.
+
+Trước khi gắn thẻ phát hành, hãy chạy workflow CI thủ công trên commit đó và
+chờ xanh: Release không chạy kiểm thử nào. Khi nhánh nền dịch chuyển, hãy
+rebase cục bộ và force-push nhánh của bạn; đừng dùng nút Update branch của
+GitHub vì nó tạo một merge commit chưa được xác minh cục bộ.
 
 ---
 
