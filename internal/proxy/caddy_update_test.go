@@ -40,7 +40,12 @@ func stubCaddyRunner(t *testing.T, fn func(call recordedCaddyCall) ([]byte, erro
 		calls = append(calls, call)
 		return fn(call)
 	}
-	t.Cleanup(func() { caddyExecRunnerWithStdin = original })
+	originalStopped := caddyStopped
+	caddyStopped = func(string) bool { return false }
+	t.Cleanup(func() {
+		caddyExecRunnerWithStdin = original
+		caddyStopped = originalStopped
+	})
 	return &calls
 }
 

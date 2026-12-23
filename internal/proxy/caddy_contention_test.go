@@ -58,7 +58,12 @@ func TestUpdateCaddyConfigSurvivesEightSimultaneousWriters(t *testing.T) {
 	caddyExecRunnerWithStdin = func(container string, stdin []byte, args ...string) ([]byte, error) {
 		return fake.handle(recordedCaddyCall{container: container, stdin: string(stdin), args: args})
 	}
-	t.Cleanup(func() { caddyExecRunnerWithStdin = originalRunner })
+	originalStopped := caddyStopped
+	caddyStopped = func(string) bool { return false }
+	t.Cleanup(func() {
+		caddyExecRunnerWithStdin = originalRunner
+		caddyStopped = originalStopped
+	})
 	restore := caddyUpdateBackoff
 	caddyUpdateBackoff = func(int) {} // no spreading: the adversarial lockstep case
 	t.Cleanup(func() { caddyUpdateBackoff = restore })

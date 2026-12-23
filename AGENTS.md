@@ -75,7 +75,7 @@ make build                      # build CLI for current platform
 
 # Direct commands
 go test $(go list ./... | grep -v '^govard/tests/integration')  # all unit tests
-go test -p 1 -tags integration ./tests/integration/...               # integration tests
+go test -tags integration ./tests/integration/...               # integration tests
 go vet ./...                    # static analysis
 gofmt -s -w .                   # format
 ```

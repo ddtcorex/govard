@@ -44,6 +44,7 @@ type RuntimeShims struct {
 var (
 	buildGovardBinaryOnce sync.Once
 	buildGovardBinaryErr  error
+	packageBinaryDir      string
 )
 
 // NewTestEnvironment creates a new test environment
@@ -53,13 +54,9 @@ func NewTestEnvironment(t *testing.T) *TestEnvironment {
 	// Find project root from this source file, independent of cwd depth.
 	root := projectRoot()
 
-	// Build binary if not exists
-	binaryPath := filepath.Join(root, "bin", "govard-test")
-	buildGovardBinaryOnce.Do(func() {
-		buildGovardBinaryErr = buildTestBinary(root, binaryPath)
-	})
-	if buildGovardBinaryErr != nil {
-		t.Fatalf("Failed to build integration test binary: %v", buildGovardBinaryErr)
+	binaryPath, err := testBinary(root)
+	if err != nil {
+		t.Fatalf("Failed to build integration test binary: %v", err)
 	}
 
 	isolatedBinary := filepath.Join(t.TempDir(), "govard-test")
@@ -70,6 +67,20 @@ func NewTestEnvironment(t *testing.T) *TestEnvironment {
 		TestProjects: make(map[string]string),
 		BinaryPath:   isolatedBinary,
 	}
+}
+
+// testBinary returns the binary make built for the whole suite, or builds one
+// for this package. The packages run at the same time, so a package must never
+// build over a path another one is reading.
+func testBinary(projectRoot string) (string, error) {
+	if shared := os.Getenv("GOVARD_TEST_BINARY"); shared != "" {
+		return shared, nil
+	}
+	binary := filepath.Join(packageBinaryDir, "govard-test")
+	buildGovardBinaryOnce.Do(func() {
+		buildGovardBinaryErr = buildTestBinary(projectRoot, binary)
+	})
+	return binary, buildGovardBinaryErr
 }
 
 // buildTestBinary builds the govard binary for testing

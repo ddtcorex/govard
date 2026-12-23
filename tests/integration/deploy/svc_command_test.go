@@ -26,7 +26,7 @@ func TestSvcCommandsWithShims(t *testing.T) {
 	); err != nil {
 		t.Fatalf("failed to write global proxy compose fixture: %v", err)
 	}
-	envVars := append(shim.Env(), "HOME="+homeDir)
+	envVars := append(shim.Env(), "HOME="+homeDir, "GOVARD_HOME_DIR="+filepath.Join(homeDir, ".govard"))
 
 	downResult := env.RunGovardWithEnv(t, projectDir, envVars, "svc", "down")
 	downResult.AssertSuccess(t)

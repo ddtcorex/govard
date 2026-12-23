@@ -242,6 +242,7 @@ func seedOriginFromProject(t *testing.T, projectDir string) (string, string) {
 // is taken from Magento's option definition (Magento_Deploy\Console\
 // DeployStaticOptions) and the reference deploy tool's recipe.
 func TestDeploySandboxRunsTheMagentoRecipeOverRealSSH(t *testing.T) {
+	t.Parallel()
 	// One project, one image and one container serve all five layouts. Each
 	// layout used to create its own project, and because the image tag carries
 	// the project name (SandboxImageTag), that meant one Docker image build per
