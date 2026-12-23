@@ -2,6 +2,9 @@ packages:
   - "."
 allowBuilds:
   esbuild: true
+# Published 2026-12-23 with SLSA provenance for the v3.2.0 tag; drop at the next runtime bump.
+minimumReleaseAgeExclude:
+  - "@wailsio/runtime@3.2.0"
 overrides:
   postcss-selector-parser: ^6.1.3
   # CVE-2026-93749 (event-loop DoS): force postcss/@tailwindcss transitive dep past 1.2.2.
