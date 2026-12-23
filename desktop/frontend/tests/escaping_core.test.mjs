@@ -28,6 +28,15 @@ test("delete confirm renders a hostile project name as inert text", async () => 
     message.includes("&lt;img"),
     "the escaped name must still identify the project",
   );
+  assert.ok(message.includes("Docker containers"), "the dialog names the Docker containers that go");
+  assert.ok(message.includes("local database"), "the dialog names the local database that goes");
+  assert.ok(message.includes("source code stays"), "the dialog says the source code stays");
+  assert.ok(message.includes("snapshot"), "the dialog says only a snapshot can bring the database back");
+  assert.equal(
+    /PERMANENTLY delete project/.test(message),
+    false,
+    "the old permanent-delete copy is gone",
+  );
 });
 
 test("main.js has no unescaped interpolation in innerHTML templates", async () => {

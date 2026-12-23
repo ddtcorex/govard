@@ -53,6 +53,11 @@ export const validateProxyTarget = (value) => {
   return "";
 };
 
+export const editorHintLabel = (codeEditor) => {
+  const value = String(codeEditor ?? "").trim();
+  return value && value !== "code" ? `Launch ${value}` : "Launch VS Code";
+};
+
 export const applyTheme = (theme) => {
   const root = document.documentElement;
   if (!root) {
@@ -80,6 +85,7 @@ export const createSettingsController = ({
   refs,
   onStatus,
   onToast,
+  onApply,
 }) => {
   const UPDATE_BADGE_BASE_CLASS =
     "inline-flex items-center rounded-full border px-2.5 py-1 text-[10px] font-semibold uppercase tracking-[0.08em]";
@@ -390,6 +396,7 @@ export const createSettingsController = ({
       }
 
       renderUpdateSection();
+      onApply?.(settings);
     } catch (_err) {
       applyTheme();
       if (refs.trayUnavailableHint) {
@@ -415,6 +422,7 @@ export const createSettingsController = ({
       savedSnapshot = { ...form };
       applyTheme(form.theme);
       refreshDirtyState();
+      onApply?.({ ...form });
       onStatus("Settings saved successfully.");
       onToast("Settings saved successfully.", "success");
       return { ok: true, message };

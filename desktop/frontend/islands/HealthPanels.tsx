@@ -45,9 +45,9 @@ const doctorStatusTone = (status: string) => {
     case "pass":
       return { icon: "check_circle", chip: "border-primary/25 bg-primary/10 text-primary" };
     case "fail":
-      return { icon: "error", chip: "border-red-500/25 bg-red-500/10 text-red-600 dark:text-red-400" };
+      return { icon: "error", chip: "border-red-500/25 bg-red-500/10 text-red-700 dark:text-red-400" };
     default:
-      return { icon: "warning", chip: "border-amber-500/25 bg-amber-500/10 text-amber-600 dark:text-amber-400" };
+      return { icon: "warning", chip: "border-amber-500/25 bg-amber-500/10 text-amber-800 dark:text-amber-400" };
   }
 };
 
@@ -93,7 +93,7 @@ function DoctorPanel({ callbacks }: { callbacks: HealthPanelCallbacks }) {
               type="button"
               data-testid="cancel-doctor"
               onClick={() => callbacks.onCancelDoctor()}
-              className="px-3 py-1.5 rounded-lg text-[11px] font-bold border border-red-500/40 text-red-600 dark:text-red-400 hover:bg-red-500/10 transition-all"
+              className="px-3 py-1.5 rounded-lg text-[11px] font-bold border border-red-500/40 text-red-700 dark:text-red-400 hover:bg-red-500/10 transition-all"
             >
               Cancel
             </button>
@@ -112,7 +112,7 @@ function DoctorPanel({ callbacks }: { callbacks: HealthPanelCallbacks }) {
       </div>
 
       {doctor.error ? (
-        <p data-testid="doctor-error" className="mt-2 text-[11px] text-red-600 dark:text-red-400">
+        <p data-testid="doctor-error" className="mt-2 text-[11px] text-red-700 dark:text-red-400">
           {doctor.error}
         </p>
       ) : null}
@@ -268,7 +268,7 @@ function AuditPanel({ callbacks }: { callbacks: HealthPanelCallbacks }) {
               type="button"
               data-testid="cancel-audit"
               onClick={() => callbacks.onCancelAudit()}
-              className="px-3 py-1.5 rounded-lg text-[11px] font-bold border border-red-500/40 text-red-600 dark:text-red-400 hover:bg-red-500/10 transition-all"
+              className="px-3 py-1.5 rounded-lg text-[11px] font-bold border border-red-500/40 text-red-700 dark:text-red-400 hover:bg-red-500/10 transition-all"
             >
               Cancel
             </button>
@@ -287,7 +287,7 @@ function AuditPanel({ callbacks }: { callbacks: HealthPanelCallbacks }) {
       </div>
 
       {audit.error ? (
-        <p data-testid="audit-error" className="mt-2 text-[11px] text-red-600 dark:text-red-400">
+        <p data-testid="audit-error" className="mt-2 text-[11px] text-red-700 dark:text-red-400">
           {audit.error}
         </p>
       ) : null}

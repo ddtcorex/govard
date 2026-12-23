@@ -90,14 +90,14 @@ export function GlobalServicesList({
 
   if (error) {
     return (
-      <div className="rounded-xl border border-dashed border-red-500/40 bg-red-500/10 p-4 text-sm text-red-300">
+      <div className="rounded-xl border border-dashed border-red-500/40 bg-red-500/10 p-4 text-sm text-red-700 dark:text-red-300">
         {error}
       </div>
     );
   }
   if (loading) {
     return (
-      <div className="rounded-xl border border-dashed border-border-primary bg-surface-secondary p-4 text-sm text-slate-400">
+      <div className="rounded-xl border border-dashed border-border-primary bg-surface-secondary p-4 text-sm text-text-tertiary">
         Loading global services...
       </div>
     );
@@ -152,7 +152,7 @@ export function GlobalServicesList({
               </span>
             </div>
             {hasRoutingImpact(service) ? (
-              <div className="mt-2 rounded-md border border-amber-500/40 bg-amber-500/10 px-2 py-1.5 text-[10px] text-amber-700 dark:text-amber-300 font-medium flex items-start gap-1.5">
+              <div className="mt-2 rounded-md border border-amber-500/40 bg-amber-500/10 px-2 py-1.5 text-[10px] text-amber-800 dark:text-amber-300 font-medium flex items-start gap-1.5">
                 <span className="material-symbols-outlined text-[13px] leading-none mt-px">
                   warning
                 </span>

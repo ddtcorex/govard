@@ -28,6 +28,8 @@ const hide = () => {
     inner.classList.add("scale-95");
     inner.classList.remove("scale-100");
   }
+  if (confirmBtn?.classList) confirmBtn.classList.remove("is-danger");
+  modal.inert = true;
   if (restoreFocus) {
     restoreFocus();
     restoreFocus = null;
@@ -40,6 +42,7 @@ const show = () => {
   restoreFocus = rememberFocus();
   modal.classList.remove("opacity-0", "pointer-events-none");
   modal.classList.add("opacity-100", "pointer-events-auto");
+  modal.inert = false;
   const inner = modal.querySelector("div");
   if (inner) {
     inner.classList.remove("scale-95");
@@ -101,19 +104,21 @@ if (typeof document !== "undefined" && typeof document.addEventListener === "fun
  * @param {string} options.icon - Material icon name
  * @param {string} options.confirmLabel - Label for confirm button
  * @param {string} options.cancelLabel - Label for cancel button
+ * @param {boolean} [options.danger] - Style the confirm button as a data-loss action
  * @returns {Promise<boolean>} - Resolves to true if confirmed, false if cancelled
  */
-export const confirm = ({ title, message, icon, confirmLabel, cancelLabel }) => {
+export const confirm = ({ title, message, icon, confirmLabel, cancelLabel, danger = false }) => {
   return new Promise((resolve) => {
     setText(titleEl, title || "Confirm Action");
     setHTML(messageEl, message || "Are you sure you want to proceed?");
     setText(iconEl, icon || "help");
     setText(confirmBtn, confirmLabel || "Confirm");
     setText(cancelBtn, cancelLabel || "Cancel");
-    
+    if (confirmBtn?.classList) confirmBtn.classList.toggle("is-danger", Boolean(danger));
+
     onConfirm = () => resolve(true);
     onCancel = () => resolve(false);
-    
+
     show();
   });
 };

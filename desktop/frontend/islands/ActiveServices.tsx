@@ -72,7 +72,9 @@ export function ActiveServices({ onOpenLogs, onOpenTerminal }: Props) {
       {services.map((service) => {
         const status = String(service.Status || service.status || "stopped").toLowerCase();
         const isHealthy = status === "healthy" || status === "running" || status === "up";
-        const statusColor = isHealthy ? "text-green-400" : "text-amber-400";
+        const statusColor = isHealthy
+          ? "text-green-700 dark:text-green-400"
+          : "text-amber-700 dark:text-amber-400";
         const name = String(service.Name || service.name || "unknown").toLowerCase();
         const glyph = serviceGlyph(name);
         const serviceTarget = inferServiceTarget(service);

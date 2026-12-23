@@ -28,6 +28,7 @@ export const createDashboardRefresher = ({
   getState,
   setState,
   projectKey,
+  selectProject,
   refreshServiceSelector,
   renderAllSkeletons,
   setStatus,
@@ -74,8 +75,12 @@ export const createDashboardRefresher = ({
           dashboardError: "",
           lastRefreshed: now(),
         });
-        if (!selectedProject && dashboard.environments.length > 0) {
-          setState({ selectedProject: projectKey(dashboard.environments[0]) });
+        // Nothing is selected yet, or the selected project was deleted.
+        if (
+          dashboard.environments.length > 0 &&
+          !dashboard.environments.some((env) => projectKey(env) === selectedProject)
+        ) {
+          selectProject(projectKey(dashboard.environments[0]));
         }
 
         try {

@@ -136,6 +136,24 @@ test("confirm dialog root has dialog role and modal semantics", async () => {
   }
 });
 
+test("closed confirm dialog is inert and the danger variant is opt-in", async () => {
+  const html = await readFile(frontendPath("index.html"), "utf8");
+  const root = html.match(/<div id="confirmModal"[^>]*>/);
+  assert.ok(root && /\binert\b/.test(root[0]), "#confirmModal starts inert");
+  const preview = await readFile(frontendPath("preview.html"), "utf8");
+  assert.ok(
+    /<div id="confirmModal"[^>]*\binert\b/.test(preview),
+    "preview mirrors the inert confirm dialog",
+  );
+  const modal = await readFile(frontendPath("ui/modal.js"), "utf8");
+  assert.ok(
+    modal.includes('classList.toggle("is-danger"'),
+    "confirm() toggles the danger class on the confirm button",
+  );
+  assert.ok(modal.includes("modal.inert = false"), "opening clears inert before moving focus");
+  assert.ok(modal.includes("modal.inert = true"), "closing restores inert before restoring focus");
+});
+
 test("onboarding dialog root has dialog role and modal semantics", async () => {
   const markup = await readFile(
     frontendPath("islands/OnboardingModal.tsx"),

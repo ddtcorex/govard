@@ -163,7 +163,7 @@ export function SettingsDrawer({ bridge, controller, onOpenChange, onResetSettin
                     type="text"
                     placeholder="govard.test"
                     aria-describedby="proxyTargetError"
-                    className="w-full bg-surface-secondary dark:bg-[#162a1d] border border-border-primary dark:border-white/10 rounded-xl px-4 py-3.5 text-text-primary dark:text-white outline-hidden focus:border-primary/50 focus:ring-4 focus:ring-primary/10 transition-all placeholder:text-text-tertiary dark:placeholder:text-slate-600 hover:bg-slate-100 dark:hover:bg-surface-primary font-medium"
+                    className="w-full bg-surface-secondary dark:bg-[#162a1d] border border-border-primary dark:border-white/10 rounded-xl px-4 py-3.5 text-text-primary dark:text-white outline-hidden focus:border-primary/50 focus:ring-4 focus:ring-primary/10 transition-all placeholder:text-text-tertiary dark:placeholder:text-slate-400 hover:bg-slate-100 dark:hover:bg-surface-primary font-medium"
                     onChange={() => controller.handleFieldChange()}
                   />
                   <span className="material-symbols-outlined absolute right-4 top-1/2 -translate-y-1/2 text-text-tertiary dark:text-slate-600 pointer-events-none text-xl" aria-hidden="true">dns</span>
@@ -172,7 +172,7 @@ export function SettingsDrawer({ bridge, controller, onOpenChange, onResetSettin
                   id="proxyTargetError"
                   data-testid="proxy-target-error"
                   role="alert"
-                  className="hidden px-1 text-[11px] font-medium leading-relaxed text-red-500 dark:text-red-300"
+                  className="hidden px-1 text-[11px] font-medium leading-relaxed text-red-700 dark:text-red-300"
                 ></p>
               </div>
 
@@ -183,7 +183,7 @@ export function SettingsDrawer({ bridge, controller, onOpenChange, onResetSettin
                     id="codeEditor"
                     type="text"
                     placeholder="code"
-                    className="w-full bg-surface-secondary dark:bg-[#162a1d] border border-border-primary dark:border-white/10 rounded-xl px-4 py-3.5 text-text-primary dark:text-white outline-hidden focus:border-primary/50 focus:ring-4 focus:ring-primary/10 transition-all placeholder:text-text-tertiary dark:placeholder:text-slate-600 hover:bg-slate-100 dark:hover:bg-surface-primary font-medium"
+                    className="w-full bg-surface-secondary dark:bg-[#162a1d] border border-border-primary dark:border-white/10 rounded-xl px-4 py-3.5 text-text-primary dark:text-white outline-hidden focus:border-primary/50 focus:ring-4 focus:ring-primary/10 transition-all placeholder:text-text-tertiary dark:placeholder:text-slate-400 hover:bg-slate-100 dark:hover:bg-surface-primary font-medium"
                     onChange={() => controller.handleFieldChange()}
                   />
                   <span className="material-symbols-outlined absolute right-4 top-1/2 -translate-y-1/2 text-text-tertiary dark:text-slate-600 pointer-events-none text-xl" aria-hidden="true">code</span>
@@ -197,7 +197,7 @@ export function SettingsDrawer({ bridge, controller, onOpenChange, onResetSettin
                     id="preferredBrowser"
                     type="text"
                     placeholder="firefox"
-                    className="w-full bg-surface-secondary dark:bg-[#162a1d] border border-border-primary dark:border-white/10 rounded-xl px-4 py-3.5 text-text-primary dark:text-white outline-hidden focus:border-primary/50 focus:ring-4 focus:ring-primary/10 transition-all placeholder:text-text-tertiary dark:placeholder:text-slate-600 hover:bg-slate-100 dark:hover:bg-surface-primary font-medium"
+                    className="w-full bg-surface-secondary dark:bg-[#162a1d] border border-border-primary dark:border-white/10 rounded-xl px-4 py-3.5 text-text-primary dark:text-white outline-hidden focus:border-primary/50 focus:ring-4 focus:ring-primary/10 transition-all placeholder:text-text-tertiary dark:placeholder:text-slate-400 hover:bg-slate-100 dark:hover:bg-surface-primary font-medium"
                     onChange={() => controller.handleFieldChange()}
                   />
                   <span className="material-symbols-outlined absolute right-4 top-1/2 -translate-y-1/2 text-text-tertiary dark:text-slate-600 pointer-events-none text-xl" aria-hidden="true">open_in_new</span>
@@ -250,7 +250,7 @@ export function SettingsDrawer({ bridge, controller, onOpenChange, onResetSettin
             <p
               id="trayUnavailableHint"
               data-testid="tray-unavailable-hint"
-              className="hidden px-1 text-[11px] font-medium leading-relaxed text-amber-600 dark:text-amber-300"
+              className="hidden px-1 text-[11px] font-medium leading-relaxed text-amber-800 dark:text-amber-300"
             >
               No system tray detected. Closing the window will quit Govard. On GNOME, enable the AppIndicator extension.
             </p>
@@ -336,7 +336,7 @@ export function SettingsDrawer({ bridge, controller, onOpenChange, onResetSettin
                     <span>Update Govard Now</span>
                   </button>
                   <button
-                    className="hidden flex w-full items-center justify-center gap-2.5 rounded-xl border border-amber-500/35 bg-amber-50 dark:bg-amber-500/15 px-4 py-3 text-xs font-bold text-amber-600 dark:text-amber-200 transition-all hover:scale-[1.02] active:scale-[0.98]"
+                    className="hidden flex w-full items-center justify-center gap-2.5 rounded-xl border border-amber-500/35 bg-amber-50 dark:bg-amber-500/15 px-4 py-3 text-xs font-bold text-amber-800 dark:text-amber-200 transition-all hover:scale-[1.02] active:scale-[0.98]"
                     data-testid="retry-restart"
                     id="retryRestartButton"
                     type="button"
@@ -385,7 +385,7 @@ export function SettingsDrawer({ bridge, controller, onOpenChange, onResetSettin
               <span>Reset Settings</span>
             </button>
             <button
-              className="flex items-center justify-center gap-2.5 px-4 py-3.5 bg-red-500/5 border border-red-500/20 rounded-xl text-[13px] font-bold text-red-400 hover:bg-red-500/15 hover:text-red-300 hover:border-red-500/40 transition-all active:scale-[0.98] group"
+              className="flex items-center justify-center gap-2.5 px-4 py-3.5 bg-red-500/5 border border-red-500/20 rounded-xl text-[13px] font-bold text-red-700 dark:text-red-400 hover:bg-red-500/15 dark:hover:text-red-300 hover:border-red-500/40 transition-all active:scale-[0.98] group"
               data-testid="quit-app"
               type="button"
               onClick={() =>

@@ -73,6 +73,14 @@ emitted whenever an operation starts or ends, and on
 constants `OPERATIONS_CHANGED_EVENT` and `OPERATIONS_NOTIFICATION_EVENT`
 live in `modules/operation-center.js`).
 
+When work is running, the footer status bar shows the newest operation: a
+readable name (for example "Pull database from staging", never an internal id),
+its project, elapsed time and a Cancel button. Selecting the name opens the
+Operations tab, whose link carries the total count. The strip updates from
+`operations:changed` and `operations:notification`; its one-second timer only
+advances the clock and never polls the backend. With nothing running, the
+status text is shown as before.
+
 ### Concurrency: one sync per project
 
 - One background sync runs per project. `RunRemoteSync` claims the project
@@ -545,7 +553,11 @@ Onboarding detects a DDEV checkout and passes `--migrate-from ddev` to `init`, m
 The Remotes tab reads the running syncs from `ListOps` when it opens and on
 every `operations:changed`, so a sync that was already running is shown again
 after a reload: its card stays locked, and the sync panel reopens (earlier
-output is not shown) with a Cancel button.
+output is not shown) with a Cancel button. Cards take the
+full width, with the pull actions on one row and SSH, Database, SFTP and Deploy
+on the next. The sync log sits below the cards, full width, and appears only once the followed sync has produced output or a final
+result line. Deploy opens the Deploy tab with that remote selected and starts
+nothing.
 
 | Action | Behavior |
 | :--- | :--- |
@@ -756,6 +768,74 @@ the container is missing, so `main.js` keeps booting on a page without it.
 | `desktop/frontend/modules/` | Feature modules (dashboard, logs, remotes, etc.) |
 | `desktop/frontend/ui/toast.js` | Toast notification system |
 | `desktop/frontend/utils/dom.js` | Shared DOM helpers |
+
+### Window layout
+
+The window is at least 1200x640. The application controls (Restart Application, Settings, and
+the user avatar with its name) sit at the foot of the sidebar, under New
+Environment. The seven tab links use compact vertical padding (`py-3`) so the
+tab strip takes less height, and the tab strip stays sticky while content
+scrolls.
+
+### Project card
+
+The project card has two sizes, chosen from the active tab in the shared store.
+On Dashboard the glyph is 80 px and the card shows the project name, status
+badge, URL, git branch badge and technology badges. On the other six tabs the
+glyph is 40 px, the technology badges are hidden, and the branch badge sits
+beside the status badge. Title and URL truncate with the full value in a
+`title` tooltip. At 1200x800 content starts within 220 px of the top on Dashboard and
+155 px on the other tabs.
+
+### Project actions
+
+Restart (Start when the project is stopped) is the primary button. Stop is a
+neutral button with a text label and is hidden while the project is stopped.
+Pull images and Delete project live in the "..." menu, with Delete last and
+separated by a divider; the menu closes on Escape, on an outside click and after
+a choice, and returns focus to its button, and its items move with the arrow,
+Home and End keys. While an action runs, only the control that started it shows
+a spinner and its progress label ("Starting...", "Restarting...", "Stopping...",
+"Pulling images...", "Deleting..."); every other project action is disabled with
+its normal label.
+
+### Data-loss dialogs and secrets
+
+The shared confirmation dialog has a danger variant: its confirm button is red
+with white text and the dialog icon turns red. The project delete dialog uses
+it, names the project, states that its Docker containers, local database and
+deploy sandbox are removed, that the source code stays, and that only a snapshot
+can bring the database back; its confirm button reads "Delete project and data".
+When the selected project is deleted, the first project left in the list is
+selected. The Data
+tab's import and snapshot restore confirm buttons use the same danger styling.
+While the dialog is closed the modal is `inert`, so keyboard focus never lands
+inside it.
+
+Environment variables whose key contains `KEY`, `PASS`, `SECRET`, `TOKEN`,
+`SALT`, `CREDENTIAL` or `AUTH` show eight bullets instead of the value, and a
+password inside a URL value is masked (`mysql://user:****@host/db`) whatever
+the key. Selecting a row still copies the real value.
+
+### Theme and wording
+
+Text utilities `text-primary` and `text-slate-500` resolve through the theme's
+text tokens (`--primary-text` and `--text-tertiary`), so green text uses the
+light theme's dark green in light mode and every tab keeps at least 4.5:1
+contrast in both themes; fills and Material icon glyphs keep the bright
+primary. Inactive environments in the sidebar keep 80% opacity in dark theme,
+so their rows stay readable. The file quick action says "Show
+in file manager". The Open IDE hint names the configured editor command:
+"Launch VS Code" when the editor setting is empty or `code`, otherwise
+`Launch <command>`; it updates when settings load and after a save.
+
+### Global Services
+
+Global Services scrolls with the page at short windows, so Doctor, Audit, the
+services list and the log pane stay reachable; the services and logs panes sit
+in a fixed-height row. Stop All uses the neutral surface style, like Pull All,
+and asks for confirmation before it stops every global service for every
+project.
 
 ### Test Mode Behavior
 

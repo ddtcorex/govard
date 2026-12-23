@@ -198,7 +198,7 @@ export const resolveServiceTargets = (
 export const severityChipClass = (active = false) =>
   `h-7 px-3 text-[10px] font-bold uppercase tracking-wide rounded-md border transition-colors ${
     active
-      ? "bg-primary/20 text-primary dark:text-white border-primary/30"
+      ? "bg-primary/10 text-primary dark:text-white border-primary/30"
       : "bg-surface-secondary dark:bg-surface-secondary text-text-tertiary dark:text-slate-400 border-transparent hover:bg-slate-100 dark:hover:bg-surface-primary hover:text-text-primary dark:hover:text-white transition-all"
   }`;
 

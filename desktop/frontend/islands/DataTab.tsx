@@ -194,7 +194,7 @@ const modeBadgeClass = (mode: "read" | "write" | "empty"): string =>
   mode === "read"
     ? "text-[10px] uppercase tracking-wider text-primary bg-primary/10 border border-primary/20 px-2.5 py-0.5 rounded-full font-bold leading-none"
     : mode === "write"
-      ? "text-[10px] uppercase tracking-wider text-amber-600 dark:text-amber-400 bg-amber-500/10 border border-amber-500/30 px-2.5 py-0.5 rounded-full font-bold leading-none"
+      ? "text-[10px] uppercase tracking-wider text-amber-800 dark:text-amber-400 bg-amber-500/10 border border-amber-500/30 px-2.5 py-0.5 rounded-full font-bold leading-none"
       : "text-[10px] uppercase tracking-wider text-text-tertiary bg-surface-secondary border border-border-primary px-2.5 py-0.5 rounded-full font-bold leading-none";
 
 const modeBadgeLabel = (mode: "read" | "write" | "empty"): string =>
@@ -800,7 +800,7 @@ export function DataTab({ bridge, onStatus, onToast, registerApi }: Props) {
   return (
     <div
       data-testid="data-tab"
-      className="px-6 lg:px-10 py-6 max-w-[1248px] w-full mx-auto flex-1 flex flex-col gap-6 overflow-y-auto h-full"
+      className="px-6 lg:px-10 py-6 max-w-[1248px] w-full mx-auto flex-1 flex flex-col gap-6"
     >
       <div className="flex items-center justify-between gap-3">
         <div className="flex items-center gap-3">
@@ -1237,7 +1237,7 @@ export function DataTab({ bridge, onStatus, onToast, registerApi }: Props) {
               <button
                 type="button"
                 data-testid="confirm-snapshot-restore"
-                className="px-4 py-1.5 rounded-md text-xs font-bold bg-primary text-slate-900 hover:bg-primary/90 disabled:opacity-50 disabled:pointer-events-none transition-all"
+                className="px-4 py-1.5 rounded-md text-xs font-bold bg-red-600 text-white hover:bg-red-500 disabled:opacity-50 disabled:pointer-events-none transition-all"
                 disabled={
                   !restore.preview ||
                   !isSnapshotRestoreConfirmEnabled(restore.preview) || transferRunning

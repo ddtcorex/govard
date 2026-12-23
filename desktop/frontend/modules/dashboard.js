@@ -21,6 +21,19 @@ export const normalizeDashboardPayload = (data = {}) => ({
 export const projectKey = (env = {}) =>
   env.Project || env.project || env.Name || env.name || "";
 
+const SECRET_ENV_KEY = /KEY|PASS|SECRET|TOKEN|SALT|CREDENTIAL|AUTH/i;
+const URL_PASSWORD = /([a-z][a-z0-9+.-]*:\/\/[^:/@\s]*:)([^@\s]+)(@)/gi;
+
+export const isSecretEnvKey = (key) =>
+  SECRET_ENV_KEY.test(String(key ?? ""));
+
+export const maskEnvVarValue = (key, value) => {
+  const raw = String(value ?? "");
+  if (!raw) return raw;
+  if (isSecretEnvKey(key)) return "\u2022".repeat(8);
+  return raw.replace(URL_PASSWORD, "$1****$3");
+};
+
 export const domainLabel = (env = {}) =>
   env.Domain || env.domain || env.Name || env.name || projectKey(env);
 
@@ -65,11 +78,11 @@ export const statusGroup = (status) => {
 export const statusTone = (status) => {
   switch (statusGroup(status)) {
     case "healthy":
-      return "bg-primary/20 border-primary/30 text-primary";
+      return "bg-primary/10 border-primary/30 text-primary";
     case "transition":
-      return "bg-blue-400/20 border-blue-400/30 text-blue-400";
+      return "bg-blue-400/20 border-blue-400/30 text-blue-800 dark:text-blue-400";
     case "warn":
-      return "bg-amber-500/20 border-amber-500/30 text-amber-500";
+      return "bg-amber-500/20 border-amber-500/30 text-amber-800 dark:text-amber-400";
     default:
       return "bg-slate-500/10 border-slate-500/20 text-slate-600 dark:text-slate-400";
   }
@@ -291,7 +304,7 @@ export const classifyEnvironmentStatus = (env = {}) => {
     case "transition": {
       meta.iconName = "sync";
       meta.iconClass = "text-blue-400";
-      meta.detailClass = "text-blue-400";
+      meta.detailClass = "text-blue-700 dark:text-blue-400";
       meta.dotClass = "bg-blue-400";
       meta.detailText =
         status === "starting"
@@ -305,7 +318,7 @@ export const classifyEnvironmentStatus = (env = {}) => {
     case "warn": {
       meta.iconName = "warning";
       meta.iconClass = "text-amber-500";
-      meta.detailClass = "text-amber-500";
+      meta.detailClass = "text-amber-800 dark:text-amber-400";
       meta.dotClass = "bg-amber-500";
       meta.detailText = status === "warning" ? "Warning" : "Degraded";
       return meta;

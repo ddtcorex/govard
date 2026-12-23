@@ -483,3 +483,14 @@ test("panel refresh isolates pane failures instead of failing fast", async () =>
     "refresh should render each pane from its own settled outcome",
   );
 });
+
+test("DeployPanel tracks the remote in a ref and exposes selectRemote", async () => {
+  const src = await readSource(frontendPath("islands/DeployPanel.tsx"));
+  assert.ok(src.includes("selectRemote"), "the deploy API exposes selectRemote");
+  assert.ok(src.includes("remoteRef"), "the panel keeps the picked remote in a ref");
+  assert.ok(src.includes("remoteRef.current"), "refresh reads remoteRef.current");
+  assert.ok(
+    src.includes("onChange={(event) => selectRemote(event.target.value)}"),
+    "the picker uses the same selectRemote function",
+  );
+});

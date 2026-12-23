@@ -12,16 +12,13 @@ export const ACTION_BACKSTOP_MESSAGE =
   "The backend stopped responding after 16 minutes; the operation may have been interrupted. Check the dashboard for partial state.";
 
 export const buildDeleteConfirmMessage = (project) =>
-  `Are you sure you want to PERMANENTLY delete project <span class="text-primary font-bold">"${escapeHTML(project)}"</span>?<br><br>
-                  This will remove all Docker containers and <span class="text-red-500 font-bold uppercase underline">VOLUMES</span> (database data).<br><br>
-                  The project source code directory will <span class="font-bold">NOT</span> be deleted.<br><br>
-                  <span class="text-red-500 font-bold">THIS ACTION CANNOT BE UNDONE.</span>`;
+  `This removes <span class="text-primary font-bold">${escapeHTML(project)}</span> from Govard, its Docker containers, its local database, and its deploy sandbox.<br><br>
+The project source code stays in place. The database cannot be recovered unless you have a snapshot.`;
 
 export const createActionsController = ({
   bridge,
   getProject,
   refreshDashboard,
-  renderSkeletons,
   onStatus,
   onToast,
   onToastLoading,
@@ -70,7 +67,6 @@ export const createActionsController = ({
 
     try {
       onStatus(`Processing ${project}...`);
-      renderSkeletons();
       loadingToast = onToastLoading?.(loadingLabel, "info", "Please wait...");
       loadingStartedAt = Date.now();
 
@@ -168,11 +164,12 @@ export const createActionsController = ({
     }
     if (action === "env-delete") {
       const confirmed = await confirm({
-        title: "Delete Project",
+        title: "Delete project",
         message: buildDeleteConfirmMessage(project),
         icon: "delete_forever",
-        confirmLabel: "Delete Project",
+        confirmLabel: "Delete project and data",
         cancelLabel: "Cancel",
+        danger: true,
       });
       if (!confirmed) return;
 

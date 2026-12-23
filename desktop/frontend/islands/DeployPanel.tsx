@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import {
   deployFetchBlocked,
   emptyReleasesGuidance,
@@ -55,6 +55,7 @@ type ToastKind = "info" | "success" | "error" | "warning";
 /** What main.js keeps calling after the tab moved into React. */
 export type DeployIslandApi = {
   refresh(options?: { silent?: boolean }): Promise<void>;
+  selectRemote(name: string): void;
 };
 
 type Props = {
@@ -147,6 +148,8 @@ function ProjectDeployPanel({ bridge, onStatus, onToast, registerApi }: Props) {
   // on the current project even before React re-renders with it.
   const [remoteNames, setRemoteNames] = useState<string[]>([]);
   const [remote, setRemote] = useState("");
+  const remoteRef = useRef("");
+  const refreshSeq = useRef(0);
   const [releases, setReleases] = useState<ReleaseRow[]>([]);
   const [status, setStatus] = useState<Record<string, unknown> | null>(null);
   const [plan, setPlan] = useState<Record<string, unknown> | null>(null);
@@ -200,7 +203,10 @@ function ProjectDeployPanel({ bridge, onStatus, onToast, registerApi }: Props) {
     async (options: { silent?: boolean } = {}) => {
       const silent = Boolean(options.silent);
       const project = String(getState().selectedProject || "").trim();
-      const blocked = deployFetchBlocked(project, remote);
+      const pickedRemote = String(remoteRef.current || "").trim();
+      const seq = refreshSeq.current + 1;
+      refreshSeq.current = seq;
+      const blocked = deployFetchBlocked(project, pickedRemote);
       if (blocked) {
         setRemoteNames([]);
         setReleases([]);
@@ -212,10 +218,14 @@ function ProjectDeployPanel({ bridge, onStatus, onToast, registerApi }: Props) {
         return;
       }
       if (!silent) {
-        onStatus(`Status: loading deploy state for ${remote}...`);
+        onStatus(`Status: loading deploy state for ${pickedRemote}...`);
       }
       setLoading(true);
       setFailure("");
+      const stillCurrent = () =>
+        refreshSeq.current === seq &&
+        String(remoteRef.current || "").trim() === pickedRemote &&
+        String(getState().selectedProject || "").trim() === project;
       try {
         // Every pane settles on its own: one failing call must not discard
         // the four successes, so each pane renders from its own outcome and
@@ -223,11 +233,14 @@ function ProjectDeployPanel({ bridge, onStatus, onToast, registerApi }: Props) {
         const [remotesRes, planRes, checkRes, statusRes, releasesRes] =
           await Promise.allSettled([
             bridge.getRemotes(project),
-            bridge.deployPlan(project, remote),
-            bridge.deployCheck(project, remote),
-            bridge.deployStatus(project, remote),
-            bridge.listReleases(project, remote),
+            bridge.deployPlan(project, pickedRemote),
+            bridge.deployCheck(project, pickedRemote),
+            bridge.deployStatus(project, pickedRemote),
+            bridge.listReleases(project, pickedRemote),
           ]);
+        if (!stillCurrent()) {
+          return;
+        }
         const failed: string[] = [];
         if (remotesRes.status === "fulfilled") {
           const payload = normalizeRemotesPayload(remotesRes.value);
@@ -279,32 +292,56 @@ function ProjectDeployPanel({ bridge, onStatus, onToast, registerApi }: Props) {
         if (failed.length === 0) {
           setNotice("");
           if (!silent) {
-            onStatus(`Status: deploy state loaded for ${remote}`);
+            onStatus(`Status: deploy state loaded for ${pickedRemote}`);
           }
         } else if (failed.length === 5) {
           const message = "Failed to load deploy state.";
           setFailure(message);
-          onStatus(`Status: failed to load deploy state for ${remote}`);
+          onStatus(`Status: failed to load deploy state for ${pickedRemote}`);
           onToast("Failed to load deploy state.", "error");
         } else {
           const message = `Some deploy panes failed to load (${failed.join(", ")}); the rest are shown.`;
           setFailure(sanitizeDeployText(message));
-          onStatus(`Status: partially loaded deploy state for ${remote}`);
+          onStatus(`Status: partially loaded deploy state for ${pickedRemote}`);
           onToast("Some deploy panes failed to load.", "warning");
         }
       } catch (err) {
+        if (!stillCurrent()) {
+          return;
+        }
         const message = sanitizeDeployText(
           err instanceof Error ? err.message : String(err),
         );
         setFailure(message || "Failed to load deploy state.");
-        onStatus(`Status: failed to load deploy state for ${remote}`);
+        onStatus(`Status: failed to load deploy state for ${pickedRemote}`);
         onToast("Failed to load deploy state.", "error");
       } finally {
-        setLoading(false);
+        if (refreshSeq.current === seq) {
+          setLoading(false);
+        }
       }
     },
-    [bridge, onStatus, onToast, remote],
+    [bridge, onStatus, onToast],
   );
+
+  // The picker and the Remotes handoff both go through this: it updates the
+  // ref synchronously (so a refresh triggered right after reads the new
+  // remote) and drops the previous remote's panes and rollback state.
+  const selectRemote = useCallback((name: string) => {
+    const next = String(name || "").trim();
+    refreshSeq.current += 1;
+    remoteRef.current = next;
+    setRemote(next);
+    setLoading(false);
+    setFailure("");
+    setReleases([]);
+    setStatus(null);
+    setPlan(null);
+    setCheck(null);
+    setRollbackPreview(null);
+    setRollbackConfirm(false);
+    setRollbackOutcome("");
+  }, []);
 
   // Loading the picker options is read-only too: it lists remote names so the
   // selector has something to offer before any deploy call runs.
@@ -319,19 +356,22 @@ function ProjectDeployPanel({ bridge, onStatus, onToast, registerApi }: Props) {
       const payload = normalizeRemotesPayload(await bridge.getRemotes(project));
       const names = payload.remotes.map((entry: { name: string }) => entry.name);
       setRemoteNames(names);
-      setRemote((prev) => (prev && names.includes(prev) ? prev : (names[0] ?? "")));
-      if (!remote) {
-        setNotice(deployFetchBlocked(project, names[0] ?? ""));
+      const current = String(remoteRef.current || "").trim();
+      const next = current && names.includes(current) ? current : (names[0] ?? "");
+      remoteRef.current = next;
+      setRemote(next);
+      if (!current) {
+        setNotice(deployFetchBlocked(project, next));
       }
     } catch {
       setRemoteNames([]);
     }
-  }, [bridge, remote]);
+  }, [bridge]);
 
   useEffect(() => {
-    registerApi({ refresh });
+    registerApi({ refresh, selectRemote });
     return () => registerApi(null);
-  }, [registerApi, refresh]);
+  }, [registerApi, refresh, selectRemote]);
 
   // --- M2 mutating actions -------------------------------------------------
   // Each pair shares one shape: preview shows what the apply would do and
@@ -634,7 +674,7 @@ function ProjectDeployPanel({ bridge, onStatus, onToast, registerApi }: Props) {
               data-testid="deploy-remote-picker"
               className="bg-surface-secondary text-xs text-text-primary dark:text-white px-3 py-2 rounded-md border border-border-primary focus:border-primary/50 focus:outline-hidden"
               value={remote}
-              onChange={(event) => setRemote(event.target.value)}
+              onChange={(event) => selectRemote(event.target.value)}
             >
               <option value="">Select a remote</option>
               {remoteNames.map((name) => (
@@ -663,7 +703,7 @@ function ProjectDeployPanel({ bridge, onStatus, onToast, registerApi }: Props) {
         ) : null}
 
         {failure ? (
-          <div className="p-4 rounded-xl border border-red-500/30 bg-red-500/5 text-sm text-red-600 dark:text-red-300 flex items-center justify-between gap-4">
+          <div className="p-4 rounded-xl border border-red-500/30 bg-red-500/5 text-sm text-red-700 dark:text-red-300 flex items-center justify-between gap-4">
             <span data-testid="deploy-error">{failure}</span>
             <button
               type="button"
@@ -699,7 +739,7 @@ function ProjectDeployPanel({ bridge, onStatus, onToast, registerApi }: Props) {
                 <span data-testid="deploy-status-state">{sanitizeDeployText(statusText)}</span>
               </div>
               {statusError ? (
-                <div className="text-red-500">{statusError}</div>
+                <div className="text-red-700 dark:text-red-300">{statusError}</div>
               ) : null}
             </div>
           ) : (
@@ -802,7 +842,7 @@ function ProjectDeployPanel({ bridge, onStatus, onToast, registerApi }: Props) {
               </pre>
               {probeNote ? (
                 <p
-                  className="px-3 pb-3 text-[11px] text-amber-600 dark:text-amber-300"
+                  className="px-3 pb-3 text-[11px] text-amber-800 dark:text-amber-300"
                   data-testid="deploy-probe-note"
                 >
                   {probeNote}
@@ -910,7 +950,7 @@ function ProjectDeployPanel({ bridge, onStatus, onToast, registerApi }: Props) {
               <button
                 type="button"
                 data-testid="rollback-apply"
-                className="px-3 py-1.5 rounded-md text-xs font-semibold border border-red-500/40 text-red-600 dark:text-red-300 hover:bg-red-500/10 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                className="px-3 py-1.5 rounded-md text-xs font-semibold border border-red-500/40 text-red-700 dark:text-red-300 hover:bg-red-500/10 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
                 disabled={
                   rollbackBusy || !rollbackPreview || !rollbackConfirm
                 }
@@ -924,7 +964,7 @@ function ProjectDeployPanel({ bridge, onStatus, onToast, registerApi }: Props) {
                 data-testid="rollback-result"
                 className={
                   rollbackCancelled
-                    ? "text-xs text-amber-600 dark:text-amber-300"
+                    ? "text-xs text-amber-800 dark:text-amber-300"
                     : "text-xs text-text-secondary"
                 }
               >
@@ -1046,7 +1086,7 @@ function ProjectDeployPanel({ bridge, onStatus, onToast, registerApi }: Props) {
                   data-testid="sandbox-up-result"
                   className={
                     sandboxUpCancelled
-                      ? "text-xs text-amber-600 dark:text-amber-300"
+                      ? "text-xs text-amber-800 dark:text-amber-300"
                       : "text-xs text-text-secondary"
                   }
                 >
@@ -1145,7 +1185,7 @@ function ProjectDeployPanel({ bridge, onStatus, onToast, registerApi }: Props) {
                 <button
                   type="button"
                   data-testid="sandbox-down-apply"
-                  className="px-3 py-1.5 rounded-md text-xs font-semibold border border-red-500/40 text-red-600 dark:text-red-300 hover:bg-red-500/10 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                  className="px-3 py-1.5 rounded-md text-xs font-semibold border border-red-500/40 text-red-700 dark:text-red-300 hover:bg-red-500/10 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
                   disabled={
                     sandboxDownBusy ||
                     !sandboxDownPreview ||
@@ -1161,7 +1201,7 @@ function ProjectDeployPanel({ bridge, onStatus, onToast, registerApi }: Props) {
                   data-testid="sandbox-down-result"
                   className={
                     sandboxDownCancelled
-                      ? "text-xs text-amber-600 dark:text-amber-300"
+                      ? "text-xs text-amber-800 dark:text-amber-300"
                       : "text-xs text-text-secondary"
                   }
                 >

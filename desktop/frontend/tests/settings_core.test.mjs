@@ -5,6 +5,7 @@ import { readFile } from "node:fs/promises";
 import {
   applyTheme,
   createSettingsController,
+  editorHintLabel,
   normalizeSettingsPayload,
 } from "../modules/settings.js";
 import { frontendPath } from "./support/paths.mjs";
@@ -35,6 +36,14 @@ test("normalizeSettingsPayload falls back to defaults", () => {
     dbClientPreference: "pma",
     runInBackground: true,
   });
+});
+
+test("editorHintLabel names the configured editor command", () => {
+  assert.equal(editorHintLabel(""), "Launch VS Code");
+  assert.equal(editorHintLabel("code"), "Launch VS Code");
+  assert.equal(editorHintLabel("  "), "Launch VS Code");
+  assert.equal(editorHintLabel("cursor"), "Launch cursor");
+  assert.equal(editorHintLabel("  cursor  "), "Launch cursor");
 });
 
 test("the settings island draws the update controls the controller writes into", async () => {

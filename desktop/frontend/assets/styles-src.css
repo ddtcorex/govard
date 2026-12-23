@@ -19,6 +19,10 @@
   --color-text-secondary: var(--text-secondary);
   --color-text-tertiary: var(--text-tertiary);
 
+  /* Text colours for the text-* utilities only: fills keep the bright primary. */
+  --text-color-primary: var(--primary-text);
+  --text-color-slate-500: var(--text-tertiary);
+
   --color-border-primary: var(--border-primary);
   --color-border-secondary: var(--border-secondary);
   --color-border-accent: var(--border-accent);
@@ -149,6 +153,9 @@
   -moz-osx-font-smoothing: grayscale;
   text-rendering: optimizeLegibility;
   font-feature-settings: "liga";
+}
+.material-symbols-outlined.text-primary {
+  color: var(--primary);
 }
 
 /* inter-cyrillic-ext-wght-normal */
@@ -302,7 +309,7 @@
 
   --text-primary: #f8fafc;
   --text-secondary: #94a3b8;
-  --text-tertiary: #5d856b;
+  --text-tertiary: #86ad93;
   --primary-text: #0df259; /* Back to bright primary for Dark Theme */
 
   --border-primary: #1a3322;
@@ -574,11 +581,12 @@ select::-ms-expand {
 .toast-container {
   position: fixed;
   bottom: 56px;
-  left: 24px;
+  /* Beside the 320px sidebar, whose foot holds Settings and Restart. */
+  left: 344px;
   display: flex;
   flex-direction: column-reverse;
   gap: 12px;
-  width: min(420px, calc(100% - 48px));
+  width: min(420px, calc(100% - 368px));
   z-index: 10000;
   pointer-events: none;
 }
@@ -754,6 +762,13 @@ select::-ms-expand {
 
 #confirmModal.is-visible > div {
   transform: scale(1);
+}
+#confirmConfirmBtn.is-danger {
+  background: #dc2626;
+  color: #fff;
+}
+#confirmModal:has(#confirmConfirmBtn.is-danger) #confirmIcon {
+  color: #dc2626;
 }
 #onboardingModal.hidden {
   display: none !important;

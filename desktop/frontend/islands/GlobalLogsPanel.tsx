@@ -479,7 +479,7 @@ export function GlobalLogsPanel({
                 id="globalToggleLive"
                 data-testid="global-toggle-live"
                 data-live-mode={liveMode}
-                className="h-7 px-2.5 rounded-md text-[10px] font-semibold bg-primary/20 dark:bg-[#2e573a] text-primary dark:text-white hover:bg-primary-hover hover:text-white transition-colors"
+                className="h-7 px-2.5 rounded-md text-[10px] font-semibold bg-primary/10 dark:bg-[#2e573a] text-primary dark:text-white hover:bg-primary-hover hover:text-white transition-colors"
                 title={
                   liveMode === "stream"
                     ? "Live log stream active"

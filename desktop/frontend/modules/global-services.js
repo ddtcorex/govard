@@ -26,10 +26,6 @@ const BULK_RESTART_ENABLED_CLASS =
   "h-10 min-w-[118px] px-3 bg-primary text-slate-900 rounded-xl text-xs font-bold uppercase tracking-[0.08em] hover:bg-primary/90 transition-all active:scale-95 inline-flex items-center justify-center gap-1.5 shadow-[0_8px_22px_rgba(13,242,89,0.18)] ring-1 ring-primary/30 whitespace-nowrap disabled:opacity-70 disabled:cursor-not-allowed disabled:active:scale-100";
 const BULK_RESTART_DISABLED_CLASS =
   "h-10 min-w-[118px] px-3 bg-background-secondary text-slate-500 dark:text-text-tertiary/70 border border-border-primary rounded-xl text-xs font-bold uppercase tracking-[0.08em] transition-all inline-flex items-center justify-center gap-1.5 whitespace-nowrap disabled:opacity-70 disabled:cursor-not-allowed";
-const BULK_STOP_ENABLED_CLASS =
-  "h-10 min-w-[118px] px-3 bg-red-600 text-white border border-red-500 rounded-xl text-xs font-bold uppercase tracking-[0.08em] hover:bg-red-500 transition-all active:scale-95 inline-flex items-center justify-center gap-1.5 shadow-[0_8px_24px_rgba(239,68,68,0.25)] ring-1 ring-red-400/30 whitespace-nowrap disabled:opacity-70 disabled:cursor-not-allowed disabled:active:scale-100";
-const BULK_STOP_DISABLED_CLASS =
-  "h-10 min-w-[118px] px-3 bg-red-500/10 text-red-700 dark:text-red-500/60 border border-red-500/20 rounded-xl text-xs font-bold uppercase tracking-[0.08em] transition-all inline-flex items-center justify-center gap-1.5 whitespace-nowrap disabled:opacity-70 disabled:cursor-not-allowed";
 const BULK_PULL_CLASS =
   "h-10 min-w-[118px] px-3 bg-background-secondary text-text-primary border border-border-primary rounded-xl text-xs font-bold uppercase tracking-[0.08em] hover:bg-background-primary transition-all active:scale-95 inline-flex items-center justify-center gap-1.5 shadow-xs whitespace-nowrap disabled:opacity-70 disabled:cursor-not-allowed disabled:active:scale-100";
 const BULK_ERROR_MESSAGE_MAX_LENGTH = 180;
@@ -373,18 +369,18 @@ export const normalizeGlobalServicesSnapshot = (payload = {}) => {
 
 export const statusChipClass = (status = "missing") => {
   if (status === "running") {
-    return "bg-primary/20 border-primary/30 text-primary";
+    return "bg-primary/10 border-primary/30 text-primary";
   }
   if (status === "restarting") {
-    return "bg-amber-500/20 border-amber-500/30 text-amber-400";
+    return "bg-amber-500/20 border-amber-500/30 text-amber-800 dark:text-amber-400";
   }
   if (status === "paused") {
-    return "bg-amber-500/20 border-amber-500/30 text-amber-500";
+    return "bg-amber-500/20 border-amber-500/30 text-amber-800 dark:text-amber-400";
   }
   if (status === "missing") {
     return "bg-slate-500/20 border-slate-500/30 text-slate-600 dark:text-slate-400";
   }
-  return "bg-red-500/20 border-red-500/30 text-red-600 dark:text-red-400";
+  return "bg-red-500/20 border-red-500/30 text-red-800 dark:text-red-400";
 };
 
 export const formatStatusLabel = (status = "missing") => {
@@ -405,13 +401,13 @@ export const statusStripTone = (service = {}) => {
     .toLowerCase();
   if (isServiceActive(service)) {
     return {
-      chip: "border-primary/30 bg-primary/10 text-emerald-700 dark:text-primary",
+      chip: "border-primary/30 bg-primary/10 text-primary",
       dot: "bg-primary shadow-[0_0_8px_rgba(13,242,89,0.85)]",
     };
   }
   if (status === "restarting" || status === "starting" || status === "paused") {
     return {
-      chip: "border-amber-500/35 bg-amber-500/15 text-amber-300",
+      chip: "border-amber-500/35 bg-amber-500/15 text-amber-800 dark:text-amber-300",
       dot: "bg-amber-400",
     };
   }
@@ -422,14 +418,14 @@ export const statusStripTone = (service = {}) => {
     };
   }
   return {
-    chip: "border-red-500/35 bg-red-500/10 text-red-700 dark:text-red-300",
+    chip: "border-red-500/35 bg-red-500/10 text-red-800 dark:text-red-300",
     dot: "bg-red-400",
   };
 };
 
 const HEALTH_LABEL_BASE =
   "mt-2 inline-flex items-center gap-1.5 rounded-md border px-2 py-1 text-[10px] font-bold";
-const HEALTH_LABEL_AMBER = `${HEALTH_LABEL_BASE} border-amber-500/35 bg-amber-500/10 text-amber-600 dark:text-amber-200`;
+const HEALTH_LABEL_AMBER = `${HEALTH_LABEL_BASE} border-amber-500/35 bg-amber-500/10 text-amber-800 dark:text-amber-200`;
 
 /**
  * Everything the ops deck shows for one snapshot: the KPI, the bar and label
@@ -464,11 +460,11 @@ export const deriveHealthSummary = (snapshot = {}) => {
     labelIcon = "warning";
     labelText = "Routing degraded";
   } else if (percent >= 100 && total > 0) {
-    labelClass = `${HEALTH_LABEL_BASE} border-primary/25 bg-primary/10 text-emerald-600 dark:text-primary`;
+    labelClass = `${HEALTH_LABEL_BASE} border-primary/25 bg-primary/10 text-primary`;
     labelIcon = "task_alt";
     labelText = "All systems nominal";
   } else if (runningSafe === 0 && total > 0) {
-    labelClass = `${HEALTH_LABEL_BASE} border-red-500/35 bg-red-500/10 text-red-600 dark:text-red-200`;
+    labelClass = `${HEALTH_LABEL_BASE} border-red-500/35 bg-red-500/10 text-red-700 dark:text-red-200`;
     labelIcon = "error";
     labelText = "Service mesh offline";
   }
@@ -535,7 +531,7 @@ export const bulkActionButtonStates = (snapshot = {}) => {
     },
     stop: {
       enabled: anyRunning,
-      className: anyRunning ? BULK_STOP_ENABLED_CLASS : BULK_STOP_DISABLED_CLASS,
+      className: BULK_PULL_CLASS,
     },
     pull: { enabled: true, className: BULK_PULL_CLASS },
   };
@@ -559,7 +555,7 @@ export const feedbackTone = (tone = "info") => {
       iconClass:
         "material-symbols-outlined text-[15px] leading-none self-start mt-px text-amber-600 dark:text-amber-300",
       textClass:
-        "rounded-xl border border-amber-500/30 bg-amber-500/10 px-3 py-2.5 grid grid-cols-[auto_minmax(0,1fr)] items-start gap-x-2.5 text-xs text-amber-700 dark:text-amber-200",
+        "rounded-xl border border-amber-500/30 bg-amber-500/10 px-3 py-2.5 grid grid-cols-[auto_minmax(0,1fr)] items-start gap-x-2.5 text-xs text-amber-800 dark:text-amber-200",
     },
     error: {
       icon: "error",

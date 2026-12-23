@@ -25,7 +25,7 @@
             { "name": "php", "status": "running", "port": "9000" }
           ],
           "serviceTargets": [],
-          "envVars": { "APP_ENV": "local", "DB_HOST": "db" },
+          "envVars": { "APP_ENV": "local", "DB_HOST": "db", "APP_KEY": "base64-secret-value" },
           "status": "running"
         },
         {

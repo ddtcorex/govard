@@ -47,41 +47,38 @@
               New Environment
             </button>
           </div>
+          <div id="sidebarFooter" data-testid="sidebar-footer" class="px-4 pb-3">
+            <div class="flex items-center gap-1">
+              <button
+                class="flex flex-1 items-center gap-2 pl-2 pr-1 py-1 rounded-full hover:bg-primary/10 transition-colors group min-w-0">
+                <div id="userAvatar"
+                  class="h-8 w-8 shrink-0 rounded-full bg-linear-to-br from-primary to-[#059669] flex items-center justify-center text-slate-900 font-bold text-xs shadow-lg shadow-primary/20">
+                  ??
+                </div>
+                <span id="userName"
+                  class="truncate text-xs font-medium text-text-secondary group-hover:text-primary pr-2">Loading...</span>
+              </button>
+              <button
+                class="h-8 w-8 shrink-0 inline-flex items-center justify-center text-text-tertiary hover:text-primary hover:bg-primary/10 rounded-lg transition-colors"
+                id="hardReset" title="Restart Application" aria-label="Restart Application">
+                <span class="material-symbols-outlined leading-none" aria-hidden="true">restart_alt</span>
+              </button>
+              <button
+                class="h-8 w-8 shrink-0 inline-flex items-center justify-center text-text-tertiary hover:text-primary hover:bg-primary/10 rounded-lg transition-colors"
+                id="openSettings" data-action="open-settings" title="Settings" aria-label="Settings">
+                <span class="material-symbols-outlined leading-none" aria-hidden="true">settings</span>
+              </button>
+              <button id="refresh" class="hidden"></button>
+            </div>
+          </div>
           <div class="absolute -bottom-20 -left-20 w-64 h-64 bg-primary/5 blur-[100px] pointer-events-none"></div>
         </div>
       </aside>
       <main class="flex-1 flex flex-col h-full overflow-hidden relative">
-        <header
-          class="h-16 border-b border-border-primary bg-background-primary/80 backdrop-blur-md flex items-center justify-between px-6 shrink-0 z-20 sticky top-0">
-          <div class="flex-1"></div>
-          <div class="flex items-center gap-4 ml-6">
-            <button
-              class="h-8 w-8 inline-flex items-center justify-center text-text-tertiary hover:text-primary hover:bg-primary/10 rounded-lg transition-colors"
-              id="hardReset" title="Restart Application">
-              <span class="material-symbols-outlined leading-none" aria-hidden="true">restart_alt</span>
-            </button>
-            <button
-              class="h-8 w-8 inline-flex items-center justify-center text-text-tertiary hover:text-primary hover:bg-primary/10 rounded-lg transition-colors"
-              id="openSettings" data-action="open-settings" title="Settings">
-              <span class="material-symbols-outlined leading-none" aria-hidden="true">settings</span>
-            </button>
-            <div class="h-8 w-px bg-border-primary mx-1"></div>
-            <button
-              class="flex items-center gap-2 pl-2 pr-1 py-1 rounded-full hover:bg-primary/10 transition-colors group">
-              <div id="userAvatar"
-                class="h-8 w-8 rounded-full bg-linear-to-br from-primary to-[#059669] flex items-center justify-center text-slate-900 font-bold text-xs shadow-lg shadow-primary/20">
-                ??
-              </div>
-              <span id="userName"
-                class="hidden xl:block text-xs font-medium text-text-secondary group-hover:text-primary pr-2">Loading...</span>
-            </button>
-          </div>
-          <button id="refresh" class="hidden"></button>
-        </header>
 
         <div class="flex-1 overflow-y-auto bg-background-dark scroll-smooth w-full h-full flex flex-col relative"
           id="unifiedScrollContainer">
-          <section id="projectHero" class="px-6 lg:px-10 pt-6 max-w-[1248px] w-full mx-auto">
+          <section id="projectHero" class="relative z-50 px-6 lg:px-10 pt-4 max-w-[1248px] w-full mx-auto">
             <!-- The hero is a React island; projectHeroIsland renders it. -->
           </section>
 
@@ -89,37 +86,38 @@
             class="border-b border-slate-200 dark:border-border-primary shrink-0 bg-white/95 dark:bg-background-dark/95 backdrop-blur-xs sticky top-0 z-45">
             <div id="tabsHeaderInner">
               <nav class="-mb-px flex px-2 lg:px-6">
-                <a class="border-primary text-primary dark:text-white whitespace-nowrap py-4 px-4 border-b-2 font-bold text-sm flex items-center gap-2 transition-all active"
+                <a class="border-primary text-primary dark:text-white whitespace-nowrap py-3 px-4 border-b-2 font-bold text-sm flex items-center gap-2 transition-all active"
                   href="#" data-action="switch-tab" data-tab="dashboard">
                   <span class="material-symbols-outlined text-lg" aria-hidden="true">dashboard</span>
                   Dashboard
                 </a>
-                <a class="border-transparent text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:border-slate-300 dark:hover:border-slate-500 whitespace-nowrap py-4 px-4 border-b-2 font-bold text-sm flex items-center gap-2 transition-all"
+                <a class="border-transparent text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:border-slate-300 dark:hover:border-slate-500 whitespace-nowrap py-3 px-4 border-b-2 font-bold text-sm flex items-center gap-2 transition-all"
                   href="#" data-action="switch-tab" data-tab="remotes">
                   <span class="material-symbols-outlined text-lg" aria-hidden="true">cloud_sync</span>
                   Remotes
                 </a>
-                <a class="border-transparent text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:border-slate-300 dark:hover:border-slate-500 whitespace-nowrap py-4 px-4 border-b-2 font-bold text-sm flex items-center gap-2 transition-all"
+                <a class="border-transparent text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:border-slate-300 dark:hover:border-slate-500 whitespace-nowrap py-3 px-4 border-b-2 font-bold text-sm flex items-center gap-2 transition-all"
                   href="#" data-action="switch-tab" data-tab="logs">
                   <span class="material-symbols-outlined text-lg" aria-hidden="true">receipt_long</span>
                   Logs
                 </a>
-                <a class="border-transparent text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:border-slate-300 dark:hover:border-slate-500 whitespace-nowrap py-4 px-4 border-b-2 font-bold text-sm flex items-center gap-2 transition-all"
+                <a class="border-transparent text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:border-slate-300 dark:hover:border-slate-500 whitespace-nowrap py-3 px-4 border-b-2 font-bold text-sm flex items-center gap-2 transition-all"
 href="#" data-action="switch-tab" data-tab="deploy">
                   <span class="material-symbols-outlined text-lg" aria-hidden="true">rocket_launch</span>
                   Deploy
                 </a>
-                <a class="border-transparent text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:border-slate-300 dark:hover:border-slate-500 whitespace-nowrap py-4 px-4 border-b-2 font-bold text-sm flex items-center gap-2 transition-all"
+                <a class="border-transparent text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:border-slate-300 dark:hover:border-slate-500 whitespace-nowrap py-3 px-4 border-b-2 font-bold text-sm flex items-center gap-2 transition-all"
                   href="#" data-action="switch-tab" data-tab="operations">
                   <span class="material-symbols-outlined text-lg" aria-hidden="true">sync</span>
                   Operations
+                  <span id="operationsCount" data-testid="operations-count" class="hidden ml-1 px-1.5 py-0.5 rounded-full bg-primary/20 text-primary text-[10px] font-mono font-bold leading-none"></span>
                 </a>
-                <a class="border-transparent text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:border-slate-300 dark:hover:border-slate-500 whitespace-nowrap py-4 px-4 border-b-2 font-bold text-sm flex items-center gap-2 transition-all"
+                <a class="border-transparent text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:border-slate-300 dark:hover:border-slate-500 whitespace-nowrap py-3 px-4 border-b-2 font-bold text-sm flex items-center gap-2 transition-all"
                   href="#" data-action="switch-tab" data-tab="tools">
                   <span class="material-symbols-outlined text-lg" aria-hidden="true">terminal</span>
                   Tools
                 </a>
-                <a class="border-transparent text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:border-slate-300 dark:hover:border-slate-500 whitespace-nowrap py-4 px-4 border-b-2 font-bold text-sm flex items-center gap-2 transition-all"
+                <a class="border-transparent text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:border-slate-300 dark:hover:border-slate-500 whitespace-nowrap py-3 px-4 border-b-2 font-bold text-sm flex items-center gap-2 transition-all"
                   href="#" data-action="switch-tab" data-tab="data">
                   <span class="material-symbols-outlined text-lg" aria-hidden="true">database</span>
                   Data
@@ -128,8 +126,8 @@ href="#" data-action="switch-tab" data-tab="deploy">
             </div>
           </div>
           <div id="tab-global-services" class="flex-1 tab-content hidden min-h-0 flex-col">
-            <div class="px-6 lg:px-10 py-6 max-w-[1248px] w-full mx-auto h-full min-h-0 flex flex-col">
-              <div class="flex flex-col gap-6 h-full min-h-0">
+            <div class="px-6 lg:px-10 py-6 max-w-[1248px] w-full mx-auto">
+              <div class="flex flex-col gap-6">
                 <div class="relative rounded-2xl overflow-hidden border border-slate-200 dark:border-border-primary">
                   <div class="absolute inset-0 z-0">
                     <div
@@ -147,7 +145,7 @@ href="#" data-action="switch-tab" data-tab="deploy">
                   <div id="globalHealthIsland" class="relative z-10 p-4 space-y-4 global-control-deck"></div>
                 </div>
                 <div
-                  class="grid grid-cols-1 md:grid-cols-[minmax(0,3fr)_minmax(0,7fr)] md:grid-rows-1 gap-6 flex-1 min-h-0">
+                  class="grid grid-cols-1 md:grid-cols-[minmax(0,3fr)_minmax(0,7fr)] md:grid-rows-1 gap-6 h-[420px] [@media(max-height:700px)]:h-[360px]">
                   <div
                     class="glass-panel relative rounded-2xl overflow-hidden border border-slate-200 dark:border-border-primary min-h-0 min-w-0 h-full">
                     <div class="relative z-10 p-3 h-full min-h-0 flex flex-col gap-2">
@@ -194,15 +192,13 @@ href="#" data-action="switch-tab" data-tab="deploy">
                         <span
                           class="material-symbols-outlined text-slate-400 group-hover:text-primary mb-2" aria-hidden="true">folder_open</span>
                         <span class="block text-slate-900 dark:text-slate-200 text-sm font-medium">Reveal File</span>
-                        <span class="block text-text-secondary dark:text-slate-500 text-[10px] mt-1">Show in
-                          Finder</span>
+                        <span class="block text-text-secondary dark:text-slate-500 text-[10px] mt-1">Show in file manager</span>
                       </button>
                       <button data-action="open-ide"
                         class="p-4 bg-surface-primary border border-border-primary rounded-xl hover:bg-background-secondary hover:border-primary/40 transition-all group text-left">
                         <span class="material-symbols-outlined text-slate-400 group-hover:text-primary mb-2" aria-hidden="true">code</span>
                         <span class="block text-slate-900 dark:text-slate-200 text-sm font-medium">Open IDE</span>
-                        <span class="block text-text-secondary dark:text-slate-500 text-[10px] mt-1">Launch VS
-                          Code</span>
+                        <span id="openIdeHint" class="block text-text-secondary dark:text-slate-500 text-[10px] mt-1">Launch VS Code</span>
                       </button>
                       <button data-action="open-db-client"
                         class="p-4 bg-surface-primary border border-border-primary rounded-xl hover:bg-background-secondary hover:border-primary/40 transition-all group text-left">
@@ -220,7 +216,7 @@ href="#" data-action="switch-tab" data-tab="deploy">
                       </button>
                     </div>
                     <div class="glass-panel p-5 rounded-xl border border-border-primary mt-6">
-                      <h4 class="text-white text-sm font-semibold mb-4 border-b border-[#22492f] pb-2">
+                      <h4 class="text-text-primary text-sm font-semibold mb-4 border-b border-border-primary pb-2">
                         Environment Variables
                       </h4>
                       <div id="envVarsList" class="space-y-3">
@@ -250,7 +246,7 @@ href="#" data-action="switch-tab" data-tab="deploy">
           <div id="tab-tools" class="flex-1 flex flex-col overflow-hidden tab-content hidden">
             <div id="toolPaletteIsland" class="contents"></div>
           </div>
-          <div id="tab-data" class="flex-1 flex flex-col overflow-hidden tab-content hidden">
+          <div id="tab-data" class="flex-1 flex flex-col tab-content hidden">
             <div id="dataTabIsland" class="contents"></div>
           </div>
         </div>
@@ -271,7 +267,7 @@ href="#" data-action="switch-tab" data-tab="deploy">
     <div id="settingsDrawerMount"></div>
 
     <!-- Custom Confirmation Modal -->
-    <div id="confirmModal"
+    <div id="confirmModal" inert
       role="dialog" aria-modal="true" aria-labelledby="confirmTitle"
       class="fixed inset-0 z-10001 flex items-center justify-center p-4 bg-black/60 backdrop-blur-md opacity-0 pointer-events-none transition-all duration-300">
       <div
@@ -307,6 +303,7 @@ href="#" data-action="switch-tab" data-tab="deploy">
       <div class="flex items-center min-w-0 flex-1">
         <div class="flex items-center gap-1.5 min-w-0 flex-1">
           <span class="w-2 h-2 rounded-full bg-primary shadow-[0_0_5px_rgba(var(--primary-rgb),0.5)]"></span>
+          <div id="activityStripIsland" class="contents"></div>
           <span id="status" class="text-[10px] font-mono text-primary uppercase tracking-wider truncate">Status:
             Ready</span>
         </div>

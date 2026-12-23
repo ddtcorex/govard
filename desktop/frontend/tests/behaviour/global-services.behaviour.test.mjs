@@ -346,6 +346,116 @@ test("an unmounted island's registered API cannot still reach the bridge", async
   assert.deepEqual(session.consoleErrors, []);
 });
 
+test("the page scrolls at a short window and every panel is reachable", async (t) => {
+  const session = await withPreview(t);
+  if (!session) return;
+
+  await session.send("Emulation.setDeviceMetricsOverride", {
+    width: 1200,
+    height: 700,
+    deviceScaleFactor: 1,
+    mobile: false,
+  });
+  await loadGlobalServices(session);
+  await session.waitFor(
+    `document.querySelector('[data-testid="audit-panel"]') !== null`,
+    true,
+    { timeoutMs: 5000 },
+  );
+
+  assert.equal(
+    await session.evaluate(`(() => {
+      const c = document.getElementById("unifiedScrollContainer");
+      return c.scrollHeight > c.clientHeight;
+    })()`),
+    true,
+    "the page scrolls at a short window",
+  );
+  await session.evaluate(`(() => {
+    const c = document.getElementById("unifiedScrollContainer");
+    c.scrollTop = c.scrollHeight;
+    return c.scrollTop;
+  })()`);
+  await new Promise((resolve) => setTimeout(resolve, 150));
+  assert.equal(
+    await session.evaluate(`(() => {
+      const c = document.getElementById("unifiedScrollContainer");
+      const panel = document.querySelector('[data-testid="audit-panel"]');
+      if (!panel) return false;
+      const cr = c.getBoundingClientRect();
+      const pr = panel.getBoundingClientRect();
+      return pr.top >= cr.top - 1 && pr.bottom <= cr.bottom + 1;
+    })()`),
+    true,
+    "the audit panel is inside the scroll container's viewport at the bottom",
+  );
+  const heights = await session.evaluate(`(() => ({
+    services: document.getElementById("globalServicesList").clientHeight,
+    logs: document.getElementById("globalLogsIsland").clientHeight,
+  }))()`);
+  assert.ok(heights.services >= 100, `services list keeps a usable height: ${heights.services}`);
+  assert.ok(heights.logs >= 100, `logs pane keeps a usable height: ${heights.logs}`);
+
+  assert.deepEqual(session.consoleErrors, []);
+});
+
+test("Stop All is neutral and asks first", async (t) => {
+  const session = await withPreview(t);
+  if (!session) return;
+
+  await session.send("Emulation.setDeviceMetricsOverride", {
+    ...VIEWPORT,
+    deviceScaleFactor: 1,
+    mobile: false,
+  });
+  await loadGlobalServices(session);
+
+  assert.equal(
+    await session.evaluate(
+      `document.querySelector('[data-testid="global-bulk-stop"]').className.includes("bg-red-600")`,
+    ),
+    false,
+    "Stop All is not the red danger button",
+  );
+  await session.evaluate(`document.querySelector('[data-testid="global-bulk-stop"]').click()`);
+  await session.waitFor(
+    `!document.getElementById("confirmModal").classList.contains("opacity-0")`,
+    true,
+  );
+  const message = await session.evaluate(`document.getElementById("confirmMessage").textContent`);
+  assert.match(message, /every global service/i);
+  assert.match(message, /every project/i);
+
+  await session.evaluate(`document.getElementById("confirmCancelBtn").click()`);
+  await session.waitFor(
+    `document.getElementById("confirmModal").classList.contains("opacity-0")`,
+    true,
+  );
+  assert.equal(
+    (await calls(session)).filter((c) => c.method === "StopGlobalServices").length,
+    0,
+    "Cancel never calls StopGlobalServices",
+  );
+
+  await session.evaluate(`document.querySelector('[data-testid="global-bulk-stop"]').click()`);
+  await session.waitFor(
+    `!document.getElementById("confirmModal").classList.contains("opacity-0")`,
+    true,
+  );
+  await session.evaluate(`document.getElementById("confirmConfirmBtn").click()`);
+  await session.waitFor(
+    `window.__govardPreview.getCalls().some((c) => c.method === "StopGlobalServices")`,
+    true,
+  );
+  assert.equal(
+    (await calls(session)).filter((c) => c.method === "StopGlobalServices").length,
+    1,
+    "Confirm stops all global services exactly once",
+  );
+
+  assert.deepEqual(session.consoleErrors, []);
+});
+
 test("the log pane keeps loading until its latest request settles", async (t) => {
   const session = await withPreview(t);
   if (!session) return;
