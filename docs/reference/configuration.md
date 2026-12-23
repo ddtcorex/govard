@@ -134,6 +134,7 @@ linked_projects:
 | `extra_domains` | Additional hostnames routed through the local proxy |
 | `store_domains` | Magento multi-store hostname → scope code map |
 | `table_prefix` | Magento 2, Mage-OS, Magento 1, OpenMage, or PrestaShop database table prefix; omit or leave empty for unprefixed schemas |
+| `media_path` | Media directory relative to the project root, e.g. `public/media`; omit to use the framework's own |
 | `linked_projects` | List of dependencies (project names or IP:domain) for cross-project connectivity |
 
 ::: important IMPORTANT

@@ -191,6 +191,18 @@ thay vì báo tên chưa được cấu hình.
 | `-m, --media [mode]` | File media đặc thù của framework; gọi `--media` đơn lẻ mặc định là `optimized` |
 | `-b, --db` | Cơ sở dữ liệu của dự án |
 
+Với Laravel, media là `storage/app/public` (public disk). Dự án lưu file tải lên ở nơi khác, ví dụ
+`public/media`, thì đặt `media_path` trong `.govard.yml`:
+
+```bash
+govard config set media_path public/media
+```
+
+Khi đó đồng bộ media, bootstrap và snapshot dùng thư mục này, ở local và trên mọi remote không tự đặt
+`paths.media`. Nếu dự án Laravel vẫn còn thư mục `public/media` mà chưa đặt `media_path`, lệnh đồng bộ
+media sẽ cảnh báo rằng thư mục đó không còn được đồng bộ. Snapshot được khôi phục vào đúng thư mục lúc
+tạo; snapshot tạo trước khi đường dẫn này đổi được khôi phục vào `public/media`.
+
 ### Các cờ truyền tải dữ liệu (Transfer Flags)
 
 | Cờ | Mô tả |

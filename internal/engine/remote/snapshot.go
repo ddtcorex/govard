@@ -107,16 +107,18 @@ func BuildRemoteSnapshotCreateCommand(
 	dbDumpCommandStr string,
 	remoteMediaPath string,
 ) string {
-	return BuildRemoteSnapshotCreateCommandAtRoot(RemoteSnapshotRoot(remoteCfg), name, framework, dbDumpCommandStr, remoteMediaPath)
+	return BuildRemoteSnapshotCreateCommandAtRoot(RemoteSnapshotRoot(remoteCfg), name, framework, dbDumpCommandStr, remoteMediaPath, engine.ResolveFrameworkLocalMediaSubpath(framework))
 }
 
 // BuildRemoteSnapshotCreateCommandAtRoot is BuildRemoteSnapshotCreateCommand for an explicit snapshot root.
+// mediaSubpath is the project's media directory, recorded for the restore.
 func BuildRemoteSnapshotCreateCommandAtRoot(
 	root string,
 	name string,
 	framework string,
 	dbDumpCommandStr string,
 	remoteMediaPath string,
+	mediaSubpath string,
 ) string {
 	finalDir := strings.TrimRight(root, "/") + "/" + name
 	// The snapshot is assembled in a hidden sibling and moved into place only
@@ -159,6 +161,10 @@ func BuildRemoteSnapshotCreateCommandAtRoot(
 	yamlQuote := func(value string) string {
 		return "'" + strings.ReplaceAll(value, "'", "''") + "'"
 	}
+	mediaPathLine := ""
+	if strings.TrimSpace(remoteMediaPath) != "" {
+		mediaPathLine = " " + engine.ShellQuote("media_path: "+yamlQuote(mediaSubpath))
+	}
 	parts = append(parts,
 		"ts=$(date -u +%Y-%m-%dT%H:%M:%SZ)",
 		// db and media describe what this run actually captured, so a project
@@ -166,9 +172,10 @@ func BuildRemoteSnapshotCreateCommandAtRoot(
 		// that were never written.
 		fmt.Sprintf("if [ -s %s ]; then hasdb=true; else hasdb=false; fi", engine.ShellQuote(snapshotDir+"/db.sql.gz")),
 		fmt.Sprintf("if [ -s %s ]; then hasmedia=true; else hasmedia=false; fi", engine.ShellQuote(snapshotDir+"/media.tar.gz")),
-		fmt.Sprintf("printf '%%s\\n' %s \"created_at: $ts\" %s \"db: $hasdb\" \"media: $hasmedia\" > %s",
+		fmt.Sprintf("printf '%%s\\n' %s \"created_at: $ts\" %s \"db: $hasdb\" \"media: $hasmedia\"%s > %s",
 			engine.ShellQuote("name: "+yamlQuote(name)),
 			engine.ShellQuote("framework: "+yamlQuote(framework)),
+			mediaPathLine,
 			engine.ShellQuote(metaPath),
 		),
 	)
@@ -245,11 +252,21 @@ func BuildRemoteSnapshotRestoreCommand(
 
 	// Restore media
 	if !dbOnly && strings.TrimSpace(remoteMediaPath) != "" {
+		target := "M=" + engine.ShellQuote(remoteMediaPath)
+		// Unless the remote pins its own media path, media goes back to the path
+		// the snapshot recorded. One without a record predates a moved directory.
+		if strings.TrimSpace(remoteCfg.Paths.Media) == "" {
+			root := strings.TrimRight(remoteCfg.Path, "/")
+			manifest, _ := engine.GetFrameworkManifestConfig(framework)
+			if old := manifest.Paths.UnrecordedSnapshotMedia; old != "" {
+				target = "M=" + engine.ShellQuote(root+"/"+old)
+			}
+			target += fmt.Sprintf(`; P=$(sed -n "s/^media_path: '\\(.*\\)'$/\\1/p" "$S/metadata.yml" 2>/dev/null); `+
+				`case "$P" in '') ;; /*|*..*) echo "media path $P is not inside the project" >&2; exit 1 ;; *) M=%s/"$P" ;; esac`,
+				engine.ShellQuote(root))
+		}
 		parts = append(parts,
-			fmt.Sprintf(`if [ -f "$S/media.tar.gz" ]; then mkdir -p %s && tar -xzf "$S/media.tar.gz" -C %s; fi`,
-				engine.ShellQuote(remoteMediaPath),
-				engine.ShellQuote(remoteMediaPath),
-			),
+			fmt.Sprintf(`if [ -f "$S/media.tar.gz" ]; then %s; mkdir -p "$M" && tar -xzf "$S/media.tar.gz" -C "$M"; fi`, target),
 		)
 	}
 

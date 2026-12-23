@@ -30,7 +30,7 @@ var configGetCmd = &cobra.Command{
 	Use:   "get [key]",
 	Short: "Read a config value from .govard.yml",
 	Long: `Read a config value from .govard.yml. Accepted keys: project_name,
-framework, domain, framework_version, table_prefix, php_version
+framework, domain, framework_version, table_prefix, media_path, php_version
 (stack.php_version), python_version, node_version, db (stack.services.db),
 stack.db_version, stack.services.web_server/search/cache/queue, and deploy.*
 settings (e.g. deploy.keep_releases). Unknown keys are an error.`,
@@ -56,7 +56,7 @@ var configSetCmd = &cobra.Command{
 	Use:   "set [key] [value]",
 	Short: "Write a config value into .govard.yml",
 	Long: `Write a config value into .govard.yml. Accepted keys: project_name,
-framework, domain, framework_version, table_prefix, php_version
+framework, domain, framework_version, table_prefix, media_path, php_version
 (stack.php_version), python_version, node_version, db (stack.services.db),
 stack.db_version, stack.services.web_server/search/cache/queue, and deploy.*
 settings (e.g. deploy.keep_releases). Unknown keys are an error.`,
@@ -108,6 +108,8 @@ func getConfigValue(config engine.Config, key string) (string, bool) {
 		return config.FrameworkVersion, true
 	case "table_prefix":
 		return config.TablePrefix, true
+	case "media_path":
+		return config.MediaPath, true
 	case "php_version", "stack.php_version":
 		return config.Stack.PHPVersion, true
 	case "python_version", "stack.python_version":
@@ -146,6 +148,8 @@ func setConfigValue(config *engine.Config, key string, value string) (bool, erro
 		config.FrameworkVersion = value
 	case "table_prefix":
 		config.TablePrefix = value
+	case "media_path":
+		config.MediaPath = value
 	case "php_version", "stack.php_version":
 		config.Stack.PHPVersion = value
 	case "python_version", "stack.python_version":

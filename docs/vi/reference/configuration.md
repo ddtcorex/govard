@@ -134,6 +134,7 @@ linked_projects:
 | `extra_domains` | Các hostname bổ sung được định tuyến qua local proxy |
 | `store_domains` | Magento multi-store hostname → ánh xạ mã scope |
 | `table_prefix` | Tiền tố bảng database cho Magento 2, Mage-OS, Magento 1, OpenMage hoặc PrestaShop; bỏ qua hoặc để trống nếu không dùng |
+| `media_path` | Thư mục media tính từ thư mục gốc của dự án, ví dụ `public/media`; bỏ qua để dùng thư mục của framework |
 | `linked_projects` | Danh sách các dependency (tên dự án hoặc IP:domain) để kết nối liên dự án |
 
 ::: important QUAN TRỌNG

@@ -82,7 +82,7 @@ func TestSnapshotCreateAtSharedRootIsOwnerOnly(t *testing.T) {
 	testutil.SetPermissiveUmask(t)
 	root, cfg := deployLayout(t)
 	sharedRoot := filepath.Join(root, "shared", ".govard", "snapshots")
-	runSh(t, remote.BuildRemoteSnapshotCreateCommandAtRoot(sharedRoot, "snap", "magento2", "echo dump", ""))
+	runSh(t, remote.BuildRemoteSnapshotCreateCommandAtRoot(sharedRoot, "snap", "magento2", "echo dump", "", "storage/app/public"))
 	for _, p := range []string{filepath.Join(root, "shared", ".govard"), sharedRoot, filepath.Join(sharedRoot, "snap")} {
 		info, err := os.Stat(p)
 		if err != nil {
@@ -102,8 +102,8 @@ func TestSnapshotListLookupSpansBothLocations(t *testing.T) {
 	root, cfg := deployLayout(t)
 	newRoot := filepath.Join(root, "shared", ".govard", "snapshots")
 	legacyRoot := remote.RemoteSnapshotRoot(cfg)
-	runSh(t, remote.BuildRemoteSnapshotCreateCommandAtRoot(newRoot, "fresh", "magento2", "echo dump", ""))
-	runSh(t, remote.BuildRemoteSnapshotCreateCommandAtRoot(legacyRoot, "old", "magento2", "echo dump", ""))
+	runSh(t, remote.BuildRemoteSnapshotCreateCommandAtRoot(newRoot, "fresh", "magento2", "echo dump", "", "storage/app/public"))
+	runSh(t, remote.BuildRemoteSnapshotCreateCommandAtRoot(legacyRoot, "old", "magento2", "echo dump", "", "storage/app/public"))
 
 	out := runSh(t, remote.BuildRemoteSnapshotListCommand(cfg))
 	entries, err := remote.ParseRemoteSnapshotListEntries(out)
@@ -127,8 +127,8 @@ func TestSnapshotDeleteAndRestoreFindLegacyAndNew(t *testing.T) {
 	root, cfg := deployLayout(t)
 	newRoot := filepath.Join(root, "shared", ".govard", "snapshots")
 	legacyRoot := remote.RemoteSnapshotRoot(cfg)
-	runSh(t, remote.BuildRemoteSnapshotCreateCommandAtRoot(newRoot, "fresh", "none", "", ""))
-	runSh(t, remote.BuildRemoteSnapshotCreateCommandAtRoot(legacyRoot, "old", "none", "", ""))
+	runSh(t, remote.BuildRemoteSnapshotCreateCommandAtRoot(newRoot, "fresh", "none", "", "", "storage/app/public"))
+	runSh(t, remote.BuildRemoteSnapshotCreateCommandAtRoot(legacyRoot, "old", "none", "", "", "storage/app/public"))
 
 	// restore must resolve either location (no db import or media: just the lookup)
 	runSh(t, remote.BuildRemoteSnapshotRestoreCommand(cfg, "old", "none", "", "", false, false))
@@ -163,7 +163,7 @@ func TestSnapshotRestoreMissingSnapshotFails(t *testing.T) {
 func TestSnapshotListNoDeployLayoutOnlyLegacy(t *testing.T) {
 	testutil.SetPermissiveUmask(t)
 	cfg := engine.RemoteConfig{Path: t.TempDir()}
-	runSh(t, remote.BuildRemoteSnapshotCreateCommandAtRoot(remote.RemoteSnapshotRoot(cfg), "old", "none", "", ""))
+	runSh(t, remote.BuildRemoteSnapshotCreateCommandAtRoot(remote.RemoteSnapshotRoot(cfg), "old", "none", "", "", "storage/app/public"))
 	entries, err := remote.ParseRemoteSnapshotListEntries(runSh(t, remote.BuildRemoteSnapshotListCommand(cfg)))
 	if err != nil || len(entries) != 1 || entries[0].Meta.Name != "old" {
 		t.Fatalf("entries = %#v err=%v", entries, err)
@@ -199,7 +199,7 @@ func TestSnapshotMetadataReflectsWhatWasCaptured(t *testing.T) {
 					t.Fatal(err)
 				}
 			}
-			runSh(t, remote.BuildRemoteSnapshotCreateCommandAtRoot(root, "snap", "laravel", tc.dump, media))
+			runSh(t, remote.BuildRemoteSnapshotCreateCommandAtRoot(root, "snap", "laravel", tc.dump, media, "storage/app/public"))
 			meta, err := os.ReadFile(filepath.Join(root, "snap", "metadata.yml"))
 			if err != nil {
 				t.Fatal(err)
@@ -233,7 +233,7 @@ func TestSnapshotRestorePassesThePasswordToTheClient(t *testing.T) {
 	testutil.SetPermissiveUmask(t)
 	root, cfg := deployLayout(t)
 	sharedRoot := filepath.Join(root, "shared", ".govard", "snapshots")
-	runSh(t, remote.BuildRemoteSnapshotCreateCommandAtRoot(sharedRoot, "snap", "laravel", "echo 'SELECT 1;' | gzip", ""))
+	runSh(t, remote.BuildRemoteSnapshotCreateCommandAtRoot(sharedRoot, "snap", "laravel", "echo 'SELECT 1;' | gzip", "", "storage/app/public"))
 
 	out := filepath.Join(t.TempDir(), "imported.sql")
 	bin := fakeClientBin(t, "mysql", out)
@@ -257,7 +257,7 @@ func TestSnapshotRestoreFallsBackToTheMariaDBClient(t *testing.T) {
 	}
 	root, cfg := deployLayout(t)
 	sharedRoot := filepath.Join(root, "shared", ".govard", "snapshots")
-	runSh(t, remote.BuildRemoteSnapshotCreateCommandAtRoot(sharedRoot, "snap", "laravel", "echo 'SELECT 2;' | gzip", ""))
+	runSh(t, remote.BuildRemoteSnapshotCreateCommandAtRoot(sharedRoot, "snap", "laravel", "echo 'SELECT 2;' | gzip", "", "storage/app/public"))
 
 	out := filepath.Join(t.TempDir(), "imported.sql")
 	bin := fakeClientBin(t, "mariadb", out)
@@ -277,14 +277,14 @@ func TestSnapshotCreateFailureLeavesNothingBehind(t *testing.T) {
 
 	// A good snapshot first, so a failed re-create of the same name can be
 	// shown to leave it untouched.
-	runSh(t, remote.BuildRemoteSnapshotCreateCommandAtRoot(root, "keep", "laravel", "echo good", ""))
+	runSh(t, remote.BuildRemoteSnapshotCreateCommandAtRoot(root, "keep", "laravel", "echo good", "", "storage/app/public"))
 	before, err := os.ReadFile(filepath.Join(root, "keep", "db.sql.gz"))
 	if err != nil {
 		t.Fatal(err)
 	}
 
 	for _, name := range []string{"fresh", "keep"} {
-		command := remote.BuildRemoteSnapshotCreateCommandAtRoot(root, name, "laravel", "echo partial; exit 2", "")
+		command := remote.BuildRemoteSnapshotCreateCommandAtRoot(root, name, "laravel", "echo partial; exit 2", "", "storage/app/public")
 		if err := exec.Command("sh", "-c", command).Run(); err == nil {
 			t.Fatalf("create %q must fail when the dump fails", name)
 		}
@@ -306,5 +306,57 @@ func TestSnapshotCreateFailureLeavesNothingBehind(t *testing.T) {
 	}
 	if _, err := os.Stat(filepath.Join(root, "keep", "metadata.yml")); err != nil {
 		t.Fatalf("the existing snapshot lost its metadata: %v", err)
+	}
+}
+
+// A Laravel snapshot taken before its media path moved must go back to where
+// it came from, not over the uploads of the path in use now.
+func TestRemoteRestorePutsLaravelMediaBackWhereItWasTaken(t *testing.T) {
+	cases := []struct {
+		name     string
+		recorded bool
+		now      string // media_path at restore time
+		want     string
+	}{
+		{name: "taken now", recorded: true, want: "storage/app/public/a.txt"},
+		{name: "media_path set since", recorded: true, now: "public/media", want: "storage/app/public/a.txt"},
+		{name: "no recorded path", want: "public/media/a.txt"},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			site := t.TempDir()
+			cfg := engine.RemoteConfig{Path: site}
+			_, media := engine.ResolveRemotePathsForConfig(engine.Config{Framework: "laravel"}, cfg)
+			if err := os.MkdirAll(media, 0o755); err != nil {
+				t.Fatal(err)
+			}
+			if err := os.WriteFile(filepath.Join(media, "a.txt"), []byte("snapshot"), 0o600); err != nil {
+				t.Fatal(err)
+			}
+			root := remote.RemoteSnapshotRoot(cfg)
+			runSh(t, remote.BuildRemoteSnapshotCreateCommandAtRoot(root, "snap", "laravel", "", media, "storage/app/public"))
+			if !tc.recorded {
+				meta := filepath.Join(root, "snap", "metadata.yml")
+				if err := os.WriteFile(meta, []byte("name: 'snap'\nmedia: true\n"), 0o600); err != nil {
+					t.Fatal(err)
+				}
+			}
+			if err := os.RemoveAll(media); err != nil {
+				t.Fatal(err)
+			}
+
+			_, target := engine.ResolveRemotePathsForConfig(engine.Config{Framework: "laravel", MediaPath: tc.now}, cfg)
+			runSh(t, remote.BuildRemoteSnapshotRestoreCommand(cfg, "snap", "laravel", "", target, false, true))
+
+			var found []string
+			for _, path := range []string{"storage/app/public/a.txt", "public/media/a.txt"} {
+				if _, err := os.Stat(filepath.Join(site, path)); err == nil {
+					found = append(found, path)
+				}
+			}
+			if len(found) != 1 || found[0] != tc.want {
+				t.Errorf("media restored to %v, want %s", found, tc.want)
+			}
+		})
 	}
 }

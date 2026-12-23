@@ -417,22 +417,26 @@ func bootstrapFileSyncArgs(config engine.Config, opts BootstrapRuntimeOptions) [
 		// describes the remote and has no place in a local checkout.
 		"--exclude", "/.dep",
 	)
-	for _, pattern := range bootstrapFrameworkCloneExcludes(config.Framework) {
+	for _, pattern := range bootstrapFrameworkCloneExcludes(config) {
 		args = append(args, "--exclude", pattern)
 	}
 	return args
 }
 
 // bootstrapFrameworkCloneExcludes returns the clone excludes the framework's
-// definition declares, plus its local media directory. An unknown framework
+// definition declares, plus the project's media directory. An unknown framework
 // contributes none, so a clone never carries another framework's paths.
-func bootstrapFrameworkCloneExcludes(framework string) []string {
-	def, ok := frameworks.Get(strings.ToLower(strings.TrimSpace(framework)))
+func bootstrapFrameworkCloneExcludes(config engine.Config) []string {
+	def, ok := frameworks.Get(strings.ToLower(strings.TrimSpace(config.Framework)))
 	if !ok {
 		return nil
 	}
 	patterns := append([]string(nil), def.Manifest.Sync.CloneExcludes...)
-	if media := strings.TrimSpace(def.Manifest.Paths.LocalMedia); media != "" {
+	media := strings.TrimSpace(def.Manifest.Paths.LocalMedia)
+	if config.MediaPath != "" {
+		media = config.MediaPath
+	}
+	if media != "" {
 		patterns = append(patterns, media)
 	}
 	return patterns

@@ -222,6 +222,38 @@ func evaluateSyncPolicy(endpoints ResolvedSyncEndpoints, opts SyncExecutionOptio
 	return warnings, nil
 }
 
+// createLocalMediaParent makes the directory rsync puts the media directory in:
+// rsync creates the last path component only.
+func createLocalMediaParent(endpoints ResolvedSyncEndpoints, opts SyncExecutionOptions) error {
+	if !endpoints.Destination.IsLocal || opts.Media == "" || opts.Media == MediaSyncNone {
+		return nil
+	}
+	if err := os.MkdirAll(filepath.Dir(endpoints.Destination.MediaPath), conventions.DefaultDirPerm); err != nil {
+		return fmt.Errorf("failed to create the parent of the media directory: %w", err)
+	}
+	return nil
+}
+
+// movedMediaWarning names the media directory a project still has where the
+// framework's media used to be, because the sync no longer covers it.
+func movedMediaWarning(config engine.Config, endpoints ResolvedSyncEndpoints, opts SyncExecutionOptions) string {
+	manifest, _ := engine.GetFrameworkManifestConfig(config.Framework)
+	old := manifest.Paths.UnrecordedSnapshotMedia
+	if old == "" || config.MediaPath != "" || opts.Media == "" || opts.Media == MediaSyncNone {
+		return ""
+	}
+	for _, endpoint := range []SyncEndpoint{endpoints.Source, endpoints.Destination} {
+		if !endpoint.IsLocal {
+			continue
+		}
+		if info, err := os.Stat(filepath.Join(endpoint.RootPath, filepath.FromSlash(old))); err == nil && info.IsDir() {
+			return fmt.Sprintf("Media now syncs %s, not %s. If this project keeps its media in %s, add `media_path: %s` to .govard.yml.",
+				engine.ResolveLocalMediaSubpath(config), old, old, old)
+		}
+	}
+	return ""
+}
+
 func buildSyncPlanSummary(endpoints ResolvedSyncEndpoints, execution SyncExecutionPlan, opts SyncExecutionOptions, warnings []string) []string {
 	lines := []string{
 		"",

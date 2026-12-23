@@ -25,6 +25,7 @@ type SnapshotMetadata struct {
 	ExtraDomains []string  `yaml:"extra_domains,omitempty"`
 	DB           bool      `yaml:"db"`
 	Media        bool      `yaml:"media"`
+	MediaPath    string    `yaml:"media_path,omitempty"`
 	SizeBytes    int64     `yaml:"size_bytes"`
 }
 
@@ -96,6 +97,7 @@ func CreateSnapshot(projectRoot string, config Config, name string) (string, err
 	if info, err := os.Stat(mediaSource); err == nil && info.IsDir() {
 		if err := copyDir(mediaSource, mediaDest); err == nil {
 			meta.Media = true
+			meta.MediaPath = ResolveLocalMediaSubpath(config)
 		}
 	}
 
@@ -216,7 +218,10 @@ func RestoreSnapshot(projectRoot string, config Config, name string, dbOnly bool
 	if !dbOnly {
 		mediaSnapshot := filepath.Join(snapshotDir, "media")
 		if info, err := os.Stat(mediaSnapshot); err == nil && info.IsDir() {
-			targetMedia := ResolveLocalMediaPath(config, projectRoot)
+			targetMedia, err := snapshotMediaTarget(projectRoot, config, snapshotDir)
+			if err != nil {
+				return fmt.Errorf("restore media from snapshot %s: %w", name, err)
+			}
 			if err := os.RemoveAll(targetMedia); err != nil {
 				return fmt.Errorf("remove existing media directory %s: %w", targetMedia, err)
 			}
@@ -227,6 +232,33 @@ func RestoreSnapshot(projectRoot string, config Config, name string, dbOnly bool
 	}
 
 	return nil
+}
+
+// snapshotMediaTarget is the directory the snapshot's media came from. The
+// restore replaces it, so it must never be a different one.
+func snapshotMediaTarget(projectRoot string, config Config, snapshotDir string) (string, error) {
+	var meta SnapshotMetadata
+	payload, err := os.ReadFile(filepath.Join(snapshotDir, "metadata.yml"))
+	if err != nil && !os.IsNotExist(err) {
+		return "", fmt.Errorf("read snapshot metadata: %w", err)
+	}
+	if err := yaml.Unmarshal(payload, &meta); err != nil {
+		return "", fmt.Errorf("parse snapshot metadata: %w", err)
+	}
+
+	subpath := meta.MediaPath
+	if subpath == "" {
+		manifest, _ := getFrameworkManifestConfig(config.Framework)
+		subpath = manifest.Paths.UnrecordedSnapshotMedia
+	}
+	if subpath == "" {
+		subpath = ResolveFrameworkLocalMediaSubpath(config.Framework)
+	}
+	subpath = filepath.FromSlash(subpath)
+	if !filepath.IsLocal(subpath) || filepath.Clean(subpath) == "." {
+		return "", fmt.Errorf("media path %q is not inside the project", subpath)
+	}
+	return filepath.Join(projectRoot, subpath), nil
 }
 
 func copyDir(src string, dst string) error {

@@ -33,7 +33,7 @@ Lệnh in ra một dòng cho mỗi khoá đã xử lý, nên xem được kết 
 | Khoá DDEV | Trường Govard |
 | :--- | :--- |
 | `name` | `project_name` và tên miền `*.test` |
-| `type` | `framework` |
+| `type` | `framework`; kiểu chung như `php` giữ framework phát hiện từ mã nguồn |
 | `docroot` | `stack.web_root` |
 | `php_version`, `nodejs_version`, `composer_version` | các trường `stack.*` tương ứng |
 | `webserver_type` | `stack.services.web_server` |

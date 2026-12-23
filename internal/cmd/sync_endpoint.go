@@ -56,7 +56,7 @@ func resolveSyncEndpoint(config engine.Config, name string, cwd string) (SyncEnd
 		return SyncEndpoint{}, err
 	}
 
-	root, media := engine.ResolveRemotePathsForConfig(config.Framework, remoteCfg)
+	root, media := engine.ResolveRemotePathsForConfig(config, remoteCfg)
 	if strings.TrimSpace(root) == "" {
 		return SyncEndpoint{}, fmt.Errorf("the remote environment '%s' does not have a configured project path", name)
 	}
