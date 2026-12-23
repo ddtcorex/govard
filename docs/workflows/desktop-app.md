@@ -461,6 +461,8 @@ reach the UI, and the user gets a terminal `db:failed` /
   recognized dump header (`mysqldump`/`MariaDB` or PostgreSQL, gzip
   handled transparently), and its engine must match the project database.
   A refused file never opens the database writer.
+- The Data tab calls `ImportDB` only after an inline confirm that names the
+  file, the database and the project; switching projects drops the request.
 - `ExportSnapshot` refuses a destination that is a directory or whose
   parent directory does not exist. Overwrite confirmation for an existing
   file stays the UI job: the save dialogs return `{ path, exists }` so

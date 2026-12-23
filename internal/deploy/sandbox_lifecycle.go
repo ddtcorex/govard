@@ -1217,7 +1217,7 @@ func LoadSandboxRemote(projectRoot, name string) (SandboxConfig, error) {
 		result.Remote, result.RemoteSet = remote, ok
 		return result, nil
 	}
-	remote, liveness, err := resolveSyntheticSandboxRemoteFn(context.Background(), config.ProjectName)
+	remote, liveness, err := resolveSyntheticSandboxRemoteFn(context.Background(), projectRoot, config.ProjectName)
 	if liveness == SandboxLivenessRunning && err == nil {
 		// A configured `remotes.sandbox` block layers its capabilities,
 		// protection and deploy settings over the container's identity here

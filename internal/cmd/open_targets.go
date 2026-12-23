@@ -260,12 +260,7 @@ func readLocalFrameworkAdminDBValues(config engine.Config, query string) map[str
 	}
 
 	credentials := resolveLocalDBCredentials(config, containerName)
-	args := []string{"exec", "-i"}
-	if strings.TrimSpace(credentials.Password) != "" {
-		args = append(args, "-e", "MYSQL_PWD")
-	}
-	args = append(args, containerName, "mysql", "-u", credentials.Username, "-N", "-B", credentials.Database, "-e", query)
-
+	args := localAdminDBQueryArgs(containerName, credentials.Username, credentials.Database, query, strings.TrimSpace(credentials.Password) != "")
 	command := exec.Command("docker", args...)
 	if strings.TrimSpace(credentials.Password) != "" {
 		command.Env = append(os.Environ(), "MYSQL_PWD="+credentials.Password)
@@ -276,6 +271,19 @@ func readLocalFrameworkAdminDBValues(config engine.Config, query string) map[str
 	}
 
 	return parseAdminDBRows(string(output))
+}
+
+// localAdminDBQueryArgs builds the docker exec argv for the admin settings
+// lookup. The client is detected in the container: MariaDB 11 images ship no
+// `mysql` binary.
+func localAdminDBQueryArgs(container, user, database, query string, withPassword bool) []string {
+	args := []string{"exec", "-i"}
+	if withPassword {
+		args = append(args, "-e", "MYSQL_PWD")
+	}
+	script := conventions.MySQLClientBinDetect + `; exec "$DB_CLI" -u ` + conventions.ShellQuote(user) +
+		" -N -B " + conventions.ShellQuote(database) + " -e " + conventions.ShellQuote(query)
+	return append(args, container, "sh", "-c", script)
 }
 
 func parseAdminDBRows(raw string) map[string]string {

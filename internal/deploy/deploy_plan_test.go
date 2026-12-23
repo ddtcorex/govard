@@ -451,7 +451,7 @@ domain: sample.test
 	// (resolveBaseOptions), not the cmd package's ensureRemoteKnown seam, so
 	// stub here. The stubbed remote carries its own branch: the project has
 	// no remotes section to inherit one from.
-	restore := deploy.StubResolveSyntheticSandboxRemoteForTest(func(ctx context.Context, projectName string) (engine.RemoteConfig, deploy.SandboxLiveness, error) {
+	restore := deploy.StubResolveSyntheticSandboxRemoteForTest(func(ctx context.Context, projectRoot, projectName string) (engine.RemoteConfig, deploy.SandboxLiveness, error) {
 		return engine.RemoteConfig{
 			Host: "127.0.0.1", User: deploy.SandboxUser, Sandbox: true,
 			Deploy: &engine.DeployConfig{Branch: "main", Repository: deploy.SandboxRepoPath},

@@ -260,7 +260,8 @@ func loadProjectConfigForOnboarding(root string) (engine.Config, bool, error) {
 }
 
 func buildInitArgs(framework string, frameworkVersion string, migrateFrom string) []string {
-	args := []string{"init"}
+	// --yes: the app has no terminal to answer a prompt from.
+	args := []string{"init", "--yes"}
 	if normalized := normalizeOnboardingFramework(framework); normalized != "" {
 		args = append(args, "--framework", normalized)
 	}

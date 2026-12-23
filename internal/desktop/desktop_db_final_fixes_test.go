@@ -10,6 +10,7 @@ import (
 	"testing"
 	"time"
 
+	"govard/internal/conventions"
 	"govard/internal/desktop"
 )
 
@@ -252,5 +253,25 @@ func TestFinalFix_SelectBorneFunctionWritesNeedOptIn(t *testing.T) {
 		t.Errorf("RunDBQuery(literal) error = %v, want nil", err)
 	} else if !res.ReadOnly {
 		t.Errorf("RunDBQuery(literal) ReadOnly = false, want true")
+	}
+}
+
+// MariaDB 11 images ship `mariadb` and no `mysql`.
+func TestQueryDetectsTheDatabaseClient(t *testing.T) {
+	script := func(scheme string) string {
+		args, _, cleanup, err := desktop.BuildDBQueryDockerArgsForTest("sample-project-db-1", scheme, "app-user", "", "SELECT 1")
+		if err != nil {
+			t.Fatalf("BuildDBQueryDockerArgs error = %v", err)
+		}
+		t.Cleanup(cleanup)
+		return args[len(args)-1]
+	}
+
+	mysql := script("mysql")
+	if !strings.Contains(mysql, conventions.MySQLClientBinDetect) || !strings.Contains(mysql, `exec "$DB_CLI" -u`) || strings.Contains(mysql, "exec mysql") {
+		t.Errorf("mysql query script must detect the client, got %q", mysql)
+	}
+	if postgres := script("postgresql"); !strings.HasPrefix(postgres, "exec psql") {
+		t.Errorf("postgres query script = %q, want it to start with exec psql", postgres)
 	}
 }

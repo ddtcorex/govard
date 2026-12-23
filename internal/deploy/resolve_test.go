@@ -10,7 +10,7 @@ import (
 
 // serial: uses deploy.StubResolveSyntheticSandboxRemoteForTest
 func TestResolveBaseOptionsResolvesSandbox(t *testing.T) {
-	restore := deploy.StubResolveSyntheticSandboxRemoteForTest(func(ctx context.Context, projectName string) (engine.RemoteConfig, deploy.SandboxLiveness, error) {
+	restore := deploy.StubResolveSyntheticSandboxRemoteForTest(func(ctx context.Context, projectRoot, projectName string) (engine.RemoteConfig, deploy.SandboxLiveness, error) {
 		return engine.RemoteConfig{
 			Host: "127.0.0.1", User: deploy.SandboxUser, Sandbox: true,
 			Deploy: &engine.DeployConfig{Branch: "main", Repository: deploy.SandboxRepoPath},
@@ -33,7 +33,7 @@ func TestResolveBaseOptionsResolvesSandbox(t *testing.T) {
 // actually shipped.
 // serial: uses deploy.StubResolveSyntheticSandboxRemoteForTest
 func TestResolveBaseOptionsLayersConfiguredSandboxDeploySettings(t *testing.T) {
-	restore := deploy.StubResolveSyntheticSandboxRemoteForTest(func(ctx context.Context, projectName string) (engine.RemoteConfig, deploy.SandboxLiveness, error) {
+	restore := deploy.StubResolveSyntheticSandboxRemoteForTest(func(ctx context.Context, projectRoot, projectName string) (engine.RemoteConfig, deploy.SandboxLiveness, error) {
 		return engine.RemoteConfig{
 			Host: "127.0.0.1", User: deploy.SandboxUser, Sandbox: true,
 			Deploy: &engine.DeployConfig{
@@ -64,5 +64,24 @@ func TestResolveBaseOptionsLayersConfiguredSandboxDeploySettings(t *testing.T) {
 	}
 	if options.Settings["owner"] != "1000:1000" {
 		t.Errorf("options.Settings[owner] = %v, want the container's 1000:1000", options.Settings["owner"])
+	}
+}
+
+// serial: uses deploy.StubResolveSyntheticSandboxRemoteForTest
+func TestResolveOptionsResolvesTheSandboxOfTheGivenProjectRoot(t *testing.T) {
+	root := t.TempDir()
+	var got string
+	restore := deploy.StubResolveSyntheticSandboxRemoteForTest(func(ctx context.Context, projectRoot, projectName string) (engine.RemoteConfig, deploy.SandboxLiveness, error) {
+		got = projectRoot
+		return engine.RemoteConfig{Host: "127.0.0.1", Sandbox: true, Deploy: &engine.DeployConfig{Branch: "main"}}, deploy.SandboxLivenessRunning, nil
+	})
+	defer restore()
+
+	options, err := deploy.ResolveOptionsForTest(engine.Config{ProjectName: "sample-project"}, "sandbox", deploy.Overrides{ProjectRoot: root})
+	if err != nil {
+		t.Fatalf("resolve options: %v", err)
+	}
+	if got != root || options.ProjectRoot != root {
+		t.Errorf("resolved from %q with options root %q, want %q", got, options.ProjectRoot, root)
 	}
 }

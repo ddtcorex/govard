@@ -67,6 +67,9 @@ const (
 // Overrides carries the CLI flag values for one invocation. Zero values mean
 // "not set", so a flag can always be distinguished from an explicit default.
 type Overrides struct {
+	// ProjectRoot is the checkout this run belongs to; empty means the working
+	// directory.
+	ProjectRoot        string
 	Branch             string
 	Revision           string
 	Tag                string
@@ -91,10 +94,13 @@ type Overrides struct {
 // defaults, then the project deploy block, then the per-remote override block,
 // then the flags.
 type Options struct {
-	Branch     string
-	Revision   string
-	Tag        string
-	Repository string
+	// ProjectRoot is the checkout this run belongs to; empty means the working
+	// directory.
+	ProjectRoot string
+	Branch      string
+	Revision    string
+	Tag         string
+	Repository  string
 	// Build is the resolved build mode: BuildServer or BuildArtifact. `auto`
 	// never reaches a caller, because a mode that still has to be decided is
 	// not a mode.
@@ -185,7 +191,7 @@ func resolveBaseOptions(cfg engine.Config, remote string, over Overrides) (Optio
 	name := strings.ToLower(strings.TrimSpace(remote))
 	var remoteCfg engine.RemoteConfig
 	if name == SandboxRemoteName {
-		resolved, _, err := sandboxRemoteForConfig(cfg)
+		resolved, _, err := sandboxRemoteForConfig(cfg, over.ProjectRoot)
 		if err != nil {
 			return Options{}, "", err
 		}
@@ -204,6 +210,7 @@ func resolveBaseOptions(cfg engine.Config, remote string, over Overrides) (Optio
 	}
 
 	opts := Options{
+		ProjectRoot:           over.ProjectRoot,
 		Branch:                effective.Branch,
 		Repository:            effective.Repository,
 		Publish:               effective.Publish,

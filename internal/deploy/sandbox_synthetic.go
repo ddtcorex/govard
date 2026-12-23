@@ -35,18 +35,28 @@ const (
 // exact user-facing message; callers propagate it through their own existing
 // error path without reformatting it.
 func ResolveSyntheticSandboxRemote(ctx context.Context, projectName string) (engine.RemoteConfig, SandboxLiveness, error) {
-	root, err := os.Getwd()
-	if err != nil {
-		return engine.RemoteConfig{}, SandboxLivenessAbsent, fmt.Errorf("resolve the project directory: %w", err)
+	return resolveSandboxAt(ctx, "", projectName)
+}
+
+// resolveSandboxAt resolves the sandbox of the checkout at projectRoot, the
+// working directory when it is empty.
+func resolveSandboxAt(ctx context.Context, projectRoot, projectName string) (engine.RemoteConfig, SandboxLiveness, error) {
+	root := strings.TrimSpace(projectRoot)
+	if root == "" {
+		working, err := os.Getwd()
+		if err != nil {
+			return engine.RemoteConfig{}, SandboxLivenessAbsent, fmt.Errorf("resolve the project directory: %w", err)
+		}
+		root = working
 	}
 	return resolveSyntheticSandboxRemote(ctx, NewDockerCLI(), LocalRunner{}, root, projectName)
 }
 
 // resolveSyntheticSandboxRemoteFn is the seam resolveBaseOptions/HostForConfig/
 // LoadSandboxRemote call through. Production always calls the real
-// ResolveSyntheticSandboxRemote; a test replaces it for the duration of one
+// resolveSandboxAt; a test replaces it for the duration of one
 // test with StubResolveSyntheticSandboxRemoteForTest.
-var resolveSyntheticSandboxRemoteFn = ResolveSyntheticSandboxRemote
+var resolveSyntheticSandboxRemoteFn = resolveSandboxAt
 
 // sandboxPinnedDeploySettings are the deploy settings that describe the sandbox
 // container rather than the rehearsal: the deployer account the image ships, how
@@ -110,16 +120,7 @@ func SandboxRemoteOverlay(base engine.RemoteConfig, remotes engine.RemoteConfigM
 // through the same resolution, so a sandbox behaves the same however it was
 // reached.
 func ResolveSandboxRemoteForConfig(ctx context.Context, cfg engine.Config, projectRoot string) (engine.RemoteConfig, SandboxLiveness, error) {
-	root := strings.TrimSpace(projectRoot)
-	if root == "" {
-		working, err := os.Getwd()
-		if err != nil {
-			return engine.RemoteConfig{}, SandboxLivenessAbsent, fmt.Errorf("resolve the project directory: %w", err)
-		}
-		root = working
-	}
-
-	base, liveness, err := resolveSyntheticSandboxRemote(ctx, NewDockerCLI(), LocalRunner{}, root, cfg.ProjectName)
+	base, liveness, err := resolveSandboxAt(ctx, projectRoot, cfg.ProjectName)
 	if err != nil {
 		return engine.RemoteConfig{}, liveness, err
 	}
@@ -151,8 +152,8 @@ func sandboxBlock(remotes engine.RemoteConfigMap) (engine.RemoteConfig, bool) {
 // project's configured `remotes.sandbox` block over it. Every deploy-side reader
 // of the synthetic remote goes through here, so a configured block can change
 // the rehearsal's shape but never its identity.
-func sandboxRemoteForConfig(cfg engine.Config) (engine.RemoteConfig, SandboxLiveness, error) {
-	base, liveness, err := resolveSyntheticSandboxRemoteFn(context.Background(), cfg.ProjectName)
+func sandboxRemoteForConfig(cfg engine.Config, projectRoot string) (engine.RemoteConfig, SandboxLiveness, error) {
+	base, liveness, err := resolveSyntheticSandboxRemoteFn(context.Background(), projectRoot, cfg.ProjectName)
 	if err != nil {
 		return engine.RemoteConfig{}, liveness, err
 	}
@@ -162,7 +163,7 @@ func sandboxRemoteForConfig(cfg engine.Config) (engine.RemoteConfig, SandboxLive
 // StubResolveSyntheticSandboxRemoteForTest replaces the production sandbox
 // resolution entry point for the duration of a test and returns a func that
 // restores the real one.
-func StubResolveSyntheticSandboxRemoteForTest(fn func(ctx context.Context, projectName string) (engine.RemoteConfig, SandboxLiveness, error)) func() {
+func StubResolveSyntheticSandboxRemoteForTest(fn func(ctx context.Context, projectRoot, projectName string) (engine.RemoteConfig, SandboxLiveness, error)) func() {
 	original := resolveSyntheticSandboxRemoteFn
 	resolveSyntheticSandboxRemoteFn = fn
 	return func() { resolveSyntheticSandboxRemoteFn = original }

@@ -121,7 +121,7 @@ func HostForConfig(cfg engine.Config, remoteName string, opts Options) (Host, er
 	name := strings.ToLower(strings.TrimSpace(remoteName))
 	var remoteCfg engine.RemoteConfig
 	if name == SandboxRemoteName {
-		resolved, _, err := sandboxRemoteForConfig(cfg)
+		resolved, _, err := sandboxRemoteForConfig(cfg, opts.ProjectRoot)
 		if err != nil {
 			return Host{}, err
 		}

@@ -150,7 +150,8 @@ func buildDBQueryDockerArgs(target dbConnection, sql string) ([]string, string, 
 			" -v ON_ERROR_STOP=1 -c " + shellQuoteForDB(sql) +
 			" " + shellQuoteForDB(target.database)
 	} else {
-		script = "exec mysql -u " + shellQuoteForDB(target.user) +
+		// MariaDB 11 images ship no `mysql` binary.
+		script = conventions.MySQLClientBinDetect + `; exec "$DB_CLI" -u ` + shellQuoteForDB(target.user) +
 			" -e " + shellQuoteForDB(sql) +
 			" " + shellQuoteForDB(target.database)
 	}

@@ -49,7 +49,7 @@ domain: demo.test
 	if gotDir != root {
 		t.Fatalf("expected init dir %s, got %s", root, gotDir)
 	}
-	expectedArgs := []string{"init", "--framework", "laravel"}
+	expectedArgs := []string{"init", "--yes", "--framework", "laravel"}
 	if !reflect.DeepEqual(gotArgs, expectedArgs) {
 		t.Fatalf("unexpected init args: %#v", gotArgs)
 	}
@@ -536,7 +536,7 @@ domain: warden-demo.test
 	if err != nil {
 		t.Fatalf("onboard project: %v", err)
 	}
-	expected := []string{"init", "--framework", "magento2", "--migrate-from", "warden"}
+	expected := []string{"init", "--yes", "--framework", "magento2", "--migrate-from", "warden"}
 	if !reflect.DeepEqual(initArgs, expected) {
 		t.Fatalf("unexpected init args: %#v", initArgs)
 	}
@@ -582,7 +582,7 @@ domain: framework-version-demo.test
 		t.Fatalf("onboard project: %v", err)
 	}
 
-	expected := []string{"init", "--framework", "laravel", "--framework-version", "11"}
+	expected := []string{"init", "--yes", "--framework", "laravel", "--framework-version", "11"}
 	if !reflect.DeepEqual(initArgs, expected) {
 		t.Fatalf("unexpected init args: %#v", initArgs)
 	}
@@ -719,7 +719,7 @@ domain: ddev-demo.test
 	if err != nil {
 		t.Fatalf("onboard project: %v", err)
 	}
-	expected := []string{"init", "--framework", "magento2", "--migrate-from", "ddev"}
+	expected := []string{"init", "--yes", "--framework", "magento2", "--migrate-from", "ddev"}
 	if !reflect.DeepEqual(initArgs, expected) {
 		t.Fatalf("unexpected init args: %#v", initArgs)
 	}

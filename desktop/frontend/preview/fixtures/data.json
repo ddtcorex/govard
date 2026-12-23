@@ -1,0 +1,97 @@
+[
+  {
+    "service": "EnvironmentService",
+    "method": "GetDashboard",
+    "args": [],
+    "result": {
+      "activeEnvironments": 1,
+      "runningServices": 1,
+      "queuedTasks": 0,
+      "activeSummary": "1 environment running",
+      "servicesSummary": "1 service healthy",
+      "queueSummary": "Queue idle",
+      "environments": [
+        {
+          "project": "sample-project",
+          "domain": "sample-project.test",
+          "name": "sample-project",
+          "framework": "magento2",
+          "technologies": [
+            "nginx",
+            "mysql"
+          ],
+          "php": "8.3",
+          "database": "mysql",
+          "gitBranch": "main",
+          "services": [
+            {
+              "name": "nginx",
+              "status": "running",
+              "port": "80"
+            }
+          ],
+          "serviceTargets": [],
+          "envVars": {},
+          "status": "running"
+        },
+        {
+          "project": "other-project",
+          "domain": "other-project.test",
+          "name": "other-project",
+          "framework": "magento2",
+          "technologies": [
+            "nginx",
+            "mysql"
+          ],
+          "php": "8.3",
+          "database": "mysql",
+          "gitBranch": "main",
+          "services": [
+            {
+              "name": "nginx",
+              "status": "running",
+              "port": "80"
+            }
+          ],
+          "serviceTargets": [],
+          "envVars": {},
+          "status": "running"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  {
+    "service": "DBService",
+    "method": "GetDBInfo",
+    "args": [],
+    "result": {
+      "project": "sample-project",
+      "engine": "mariadb",
+      "host": "127.0.0.1",
+      "port": "3306",
+      "database": "sample_db",
+      "user": "sample",
+      "hasPassword": true,
+      "displayUrl": "mysql://sample:***@127.0.0.1:3306/sample_db"
+    }
+  },
+  {
+    "service": "SnapshotService",
+    "method": "ListSnapshots",
+    "args": [],
+    "result": []
+  },
+  {
+    "service": "DBService",
+    "method": "PickImportSource",
+    "args": [],
+    "result": "/tmp/sample.sql.gz"
+  },
+  {
+    "service": "DBService",
+    "method": "ImportDB",
+    "args": [],
+    "result": "op-1"
+  }
+]
