@@ -507,6 +507,9 @@ govard snapshot pull before-upgrade -e staging
 govard snapshot push fallback-state -e prod
 ```
 
+A pulled or pushed snapshot restores its database and its media on the other side. The transfer
+mirrors the snapshot, so one with the same name at the destination is replaced as a whole.
+
 ---
 
 ## Remote Database Workflows

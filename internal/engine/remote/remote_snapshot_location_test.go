@@ -360,3 +360,27 @@ func TestRemoteRestorePutsLaravelMediaBackWhereItWasTaken(t *testing.T) {
 		})
 	}
 }
+
+func TestRemoteRestoreOfAPushedSnapshotRestoresTheMedia(t *testing.T) {
+	site := t.TempDir()
+	cfg := engine.RemoteConfig{Path: site}
+	snapshot := filepath.Join(remote.RemoteSnapshotRoot(cfg), "pushed")
+	if err := os.MkdirAll(filepath.Join(snapshot, "media", "catalog"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	for name, body := range map[string]string{
+		"metadata.yml":        "name: pushed\nmedia: true\nmedia_path: storage/app/public\n",
+		"media/catalog/a.txt": "local",
+	} {
+		if err := os.WriteFile(filepath.Join(snapshot, name), []byte(body), 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	_, media := engine.ResolveRemotePathsForConfig(engine.Config{Framework: "laravel"}, cfg)
+	runSh(t, remote.BuildRemoteSnapshotRestoreCommand(cfg, "pushed", "laravel", "", media, false, true))
+
+	if got, err := os.ReadFile(filepath.Join(site, "storage/app/public/catalog/a.txt")); err != nil || string(got) != "local" {
+		t.Errorf("restored media = %q, %v", got, err)
+	}
+}

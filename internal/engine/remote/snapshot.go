@@ -261,12 +261,15 @@ func BuildRemoteSnapshotRestoreCommand(
 			if old := manifest.Paths.UnrecordedSnapshotMedia; old != "" {
 				target = "M=" + engine.ShellQuote(root+"/"+old)
 			}
-			target += fmt.Sprintf(`; P=$(sed -n "s/^media_path: '\\(.*\\)'$/\\1/p" "$S/metadata.yml" 2>/dev/null); `+
+			target += fmt.Sprintf(`; P=$(sed -n "s/^media_path: *'\\{0,1\\}\\([^']*\\)'\\{0,1\\}$/\\1/p" "$S/metadata.yml" 2>/dev/null); `+
 				`case "$P" in '') ;; /*|*..*) echo "media path $P is not inside the project" >&2; exit 1 ;; *) M=%s/"$P" ;; esac`,
 				engine.ShellQuote(root))
 		}
+		// A snapshot taken here holds an archive; one pushed from a local project
+		// holds the media directory itself.
 		parts = append(parts,
-			fmt.Sprintf(`if [ -f "$S/media.tar.gz" ]; then %s; mkdir -p "$M" && tar -xzf "$S/media.tar.gz" -C "$M"; fi`, target),
+			fmt.Sprintf(`if [ -f "$S/media.tar.gz" ]; then %[1]s; mkdir -p "$M" && tar -xzf "$S/media.tar.gz" -C "$M"; `+
+				`elif [ -d "$S/media" ]; then %[1]s; mkdir -p "$M" && cp -R "$S/media/." "$M/"; fi`, target),
 		)
 	}
 
@@ -284,6 +287,8 @@ func BuildRemoteSnapshotPullCommand(
 }
 
 // BuildRemoteSnapshotPullCommandAt pulls an explicit remote snapshot directory.
+// It mirrors: media left over from an older snapshot of the same name would
+// otherwise be restored with this one's database. The push does the same.
 func BuildRemoteSnapshotPullCommandAt(
 	remoteName string,
 	remoteCfg engine.RemoteConfig,
@@ -292,7 +297,7 @@ func BuildRemoteSnapshotPullCommandAt(
 ) *exec.Cmd {
 	remoteSnapshotDir := strings.TrimRight(remoteDir, "/") + "/"
 	source := fmt.Sprintf("%s:%s", RemoteTarget(remoteCfg), remoteSnapshotDir)
-	return BuildRsyncCommand(remoteName, source, localSnapshotDir+"/", remoteCfg, false, true, false, nil, nil)
+	return BuildRsyncCommand(remoteName, source, localSnapshotDir+"/", remoteCfg, true, true, false, nil, nil)
 }
 
 // BuildRemoteSnapshotPushCommand builds the rsync command to upload a local snapshot to remote.
@@ -314,7 +319,7 @@ func BuildRemoteSnapshotPushCommandAt(
 ) *exec.Cmd {
 	remoteSnapshotDir := strings.TrimRight(remoteDir, "/") + "/"
 	destination := fmt.Sprintf("%s:%s", RemoteTarget(remoteCfg), remoteSnapshotDir)
-	return BuildRsyncCommand(remoteName, localSnapshotDir+"/", destination, remoteCfg, false, true, false, nil, nil)
+	return BuildRsyncCommand(remoteName, localSnapshotDir+"/", destination, remoteCfg, true, true, false, nil, nil)
 }
 
 // ParseRemoteSnapshotList parses the output of the remote listing command.
