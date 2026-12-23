@@ -213,6 +213,28 @@ test("formatBulkGlobalActionErrorForTest returns default text when error is empt
   );
 });
 
+test("Stop All keeps the neutral surface style in both states", async () => {
+  const { bulkActionButtonStates } = await import(
+    "../modules/global-services.js"
+  );
+  for (const snapshot of [
+    { total: 3, active: 2 },
+    { total: 3, active: 0 },
+  ]) {
+    const stop = bulkActionButtonStates(snapshot).stop;
+    assert.equal(
+      stop.className.includes("bg-red-600"),
+      false,
+      "Stop All has no red fill",
+    );
+    assert.equal(
+      stop.className.includes("ring-red-400"),
+      false,
+      "Stop All has no red ring",
+    );
+  }
+});
+
 test("the deck island owns the health, strip and feedback elements", async () => {
   const deck = await readIsland("GlobalHealthHeader.tsx");
   for (const id of [

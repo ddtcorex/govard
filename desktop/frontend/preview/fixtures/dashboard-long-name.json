@@ -1,0 +1,70 @@
+[
+  {
+    "service": "EnvironmentService",
+    "method": "GetDashboard",
+    "args": [],
+    "result": {
+      "activeEnvironments": 1,
+      "runningServices": 2,
+      "queuedTasks": 0,
+      "activeSummary": "1 environment running",
+      "servicesSummary": "2 services healthy",
+      "queueSummary": "Queue idle",
+      "environments": [
+        {
+          "project": "sample-project-with-a-very-long-name-for-layout-sweep-test-x",
+          "domain": "sample-project-with-a-very-long-name-for-layout-sweep-test-x.example.test",
+          "name": "sample-project-with-a-very-long-name-for-layout-sweep-test-x",
+          "framework": "magento2",
+          "technologies": ["nginx", "mysql", "redis"],
+          "php": "8.3",
+          "database": "mysql",
+          "gitBranch": "feature/a-very-long-layout-sweep-branch-name",
+          "services": [
+            { "name": "nginx", "status": "running", "port": "80" },
+            { "name": "php", "status": "running", "port": "9000" }
+          ],
+          "serviceTargets": [],
+          "envVars": {
+            "APP_ENV": "local",
+            "DB_HOST": "db",
+            "APP_KEY": "base64-secret-value"
+          },
+          "status": "running"
+        },
+        {
+          "project": "second-project",
+          "domain": "second-project.test",
+          "name": "second-project",
+          "framework": "laravel",
+          "technologies": [],
+          "php": "8.2",
+          "database": "mariadb",
+          "services": [],
+          "serviceTargets": [],
+          "envVars": {},
+          "status": "stopped"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  {
+    "service": "LogService",
+    "method": "GetLogsForService",
+    "args": [],
+    "result": "layout fixture log line\n"
+  },
+  {
+    "service": "LogService",
+    "method": "StartLogStreamForService",
+    "args": [],
+    "result": ""
+  },
+  {
+    "service": "LogService",
+    "method": "StopLogStream",
+    "args": [],
+    "result": ""
+  }
+]

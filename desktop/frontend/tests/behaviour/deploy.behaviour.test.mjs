@@ -55,3 +55,127 @@ test("switching project clears the previous project's deploy state", async (t) =
   assert.equal(await session.evaluate(`document.querySelector('${PICKER}').value`), "");
   assert.equal(await session.evaluate(OPTIONS), "");
 });
+
+
+test("changing the remote clears the previous remote's state", async (t) => {
+  const session = await withPreview(t);
+  if (!session) return;
+
+  await openDeploy(session, [
+    {
+      service: "DeployService",
+      method: "ListReleases",
+      args: ["sample-project", "staging"],
+      result: [
+        { Release: "rel-staging-1", Revision: "abc1234", Branch: "main", Status: "live", Live: true },
+      ],
+    },
+    {
+      service: "DeployService",
+      method: "ListReleases",
+      args: ["sample-project", "production"],
+      result: [],
+    },
+  ]);
+  await session.waitFor(`document.querySelector('${PICKER}').value`, "staging", {
+    timeoutMs: 10000,
+  });
+  await session.evaluate(`document.querySelector('[data-testid="refresh-deploy"]').click()`);
+  await session.waitFor(
+    `document.getElementById("tab-deploy").textContent.includes("rel-staging-1")`,
+    true,
+    { timeoutMs: 10000 },
+  );
+
+  await session.evaluate(`(() => {
+    const el = document.querySelector('${PICKER}');
+    const setter = Object.getOwnPropertyDescriptor(window.HTMLSelectElement.prototype, "value").set;
+    setter.call(el, "production");
+    el.dispatchEvent(new Event("change", { bubbles: true }));
+  })()`);
+  await session.waitFor(`document.querySelector('${PICKER}').value`, "production");
+  await session.waitFor(
+    `!document.getElementById("tab-deploy").textContent.includes("rel-staging-1")`,
+    true,
+  );
+});
+
+test("changing the remote while a load is in flight keeps the deploy tab usable", async (t) => {
+  const session = await withPreview(t);
+  if (!session) return;
+
+  await openDeploy(session, [
+    {
+      service: "DeployService",
+      method: "DeployPlan",
+      args: ["sample-project", "staging"],
+      result: { Branch: "staging-branch" },
+      delayMs: 800,
+    },
+    {
+      service: "DeployService",
+      method: "DeployPlan",
+      args: ["sample-project", "production"],
+      result: { Branch: "production-branch" },
+    },
+  ]);
+  await session.waitFor(`document.querySelector('${PICKER}').value`, "staging", {
+    timeoutMs: 10000,
+  });
+  await session.evaluate(`document.querySelector('[data-testid="refresh-deploy"]').click()`);
+  await session.waitFor(`document.querySelector('[data-testid="refresh-deploy"]').disabled`, true);
+
+  await session.evaluate(`(() => {
+    const el = document.querySelector('${PICKER}');
+    const setter = Object.getOwnPropertyDescriptor(window.HTMLSelectElement.prototype, "value").set;
+    setter.call(el, "production");
+    el.dispatchEvent(new Event("change", { bubbles: true }));
+  })()`);
+  await session.waitFor(`document.querySelector('${PICKER}').value`, "production");
+  await new Promise((resolve) => setTimeout(resolve, 1200));
+
+  assert.equal(
+    await session.evaluate(`document.querySelector('[data-testid="refresh-deploy"]').disabled`),
+    false,
+    "Refresh stays usable after the remote changes mid-load",
+  );
+  assert.equal(
+    await session.evaluate(`document.getElementById("tab-deploy").textContent.includes("Loading plan...")`),
+    false,
+    "the stale load does not leave the panes loading",
+  );
+});
+
+test("changing the remote clears the previous remote's load error", async (t) => {
+  const session = await withPreview(t);
+  if (!session) return;
+
+  await openDeploy(
+    session,
+    ["DeployPlan", "DeployCheck", "DeployStatus", "ListReleases"].map((method) => ({
+      service: "DeployService",
+      method,
+      args: ["sample-project", "staging"],
+      error: "connection refused",
+    })),
+  );
+  await session.waitFor(`document.querySelector('${PICKER}').value`, "staging", {
+    timeoutMs: 10000,
+  });
+  await session.evaluate(`document.querySelector('[data-testid="refresh-deploy"]').click()`);
+  await session.waitFor(`document.querySelector('[data-testid="deploy-error"]') !== null`, true, {
+    timeoutMs: 10000,
+  });
+
+  await session.evaluate(`(() => {
+    const picker = document.querySelector('${PICKER}');
+    picker.value = "production";
+    picker.dispatchEvent(new Event("change", { bubbles: true }));
+  })()`);
+  await session.waitFor(`document.querySelector('${PICKER}').value`, "production");
+  assert.equal(
+    await session.evaluate(`document.querySelector('[data-testid="deploy-error"]') === null`),
+    true,
+    "the error belongs to the remote that was left",
+  );
+});

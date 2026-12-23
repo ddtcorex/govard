@@ -3,6 +3,7 @@ import {
   domainLabel,
   projectKey,
 } from "../modules/dashboard.js";
+import { envActionProgressLabel } from "../modules/operations.js";
 import { useStore } from "../state/useStore.js";
 
 type Env = Record<string, unknown>;
@@ -19,7 +20,7 @@ const itemClass = (isSelected: boolean, active: boolean) =>
     isSelected
       ? "active-env bg-primary/10 border border-primary/20 text-text-primary shadow-[0_2px_8px_rgba(var(--primary-rgb),0.08)]"
       : "text-text-tertiary dark:text-slate-200 hover:bg-background-primary/80 dark:hover:text-white"
-  } ${!active ? "dark:opacity-50" : "opacity-100"}`;
+  } ${!active ? "dark:opacity-80" : "opacity-100"}`;
 
 function EnvironmentItem({
   env,
@@ -39,6 +40,7 @@ function EnvironmentItem({
   const key = projectKey(env);
   const domain = domainLabel(env);
   const meta = classifyEnvironmentStatus(env);
+  const progress = envActionProgressLabel(busyLabel) || "Working...";
   const titleClass = meta.active ? "text-text-primary" : "text-text-secondary";
 
   return (
@@ -70,7 +72,7 @@ function EnvironmentItem({
             data-env={key}
             className="material-symbols-outlined leading-none text-[20px] animate-spin"
             aria-hidden="true"
-            title={`${busyLabel} in progress...`}
+            title={progress}
           >
             sync
           </span>
@@ -105,7 +107,7 @@ function EnvironmentItem({
         data-testid="env-select"
         data-env={key}
         className="min-w-0 flex flex-col justify-center text-left bg-transparent cursor-pointer rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
-        title={isBusy ? `${busyLabel} in progress...` : `Select ${domain}`}
+        title={isBusy ? progress : `Select ${domain}`}
         disabled={isBusy}
         aria-disabled={isBusy || undefined}
         onClick={(event) => {
@@ -118,7 +120,7 @@ function EnvironmentItem({
           className={`text-[11px] ${meta.active ? meta.detailClass : "text-text-tertiary"} flex items-center gap-1 font-medium`}
         >
           <span className={`w-1 h-1 rounded-full ${meta.dotClass}`}></span>
-          <span>{isBusy ? `${busyLabel}...` : meta.detailText}</span>
+          <span>{isBusy ? progress : meta.detailText}</span>
         </div>
       </button>
     </div>
@@ -149,7 +151,7 @@ function Group({
   return (
     <>
       <div
-        className={`px-1 ${mt || "mt-6"} pb-2 text-[10px] font-bold text-primary/70 uppercase tracking-[0.12em]`}
+        className={`px-1 ${mt || "mt-6"} pb-2 text-[10px] font-bold text-primary uppercase tracking-[0.12em]`}
       >
         {title}
       </div>

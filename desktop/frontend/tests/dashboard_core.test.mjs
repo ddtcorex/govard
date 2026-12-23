@@ -191,7 +191,7 @@ test("inactive environments label uses the same primary styling as active enviro
     "utf8",
   );
   assert.equal(
-    island.includes("text-primary/70 uppercase tracking-[0.12em]"),
+    island.includes("text-primary uppercase tracking-[0.12em]"),
     true,
     "group labels should reuse the primary header styling",
   );
@@ -396,15 +396,15 @@ test("project hero tones match the dashboard palette per status", async () => {
   const { statusTone, dotTone } = await import(
     "../modules/dashboard.js"
   );
-  assert.equal(statusTone("running"), "bg-primary/20 border-primary/30 text-primary");
-  assert.equal(statusTone("healthy"), "bg-primary/20 border-primary/30 text-primary");
-  assert.equal(statusTone("up"), "bg-primary/20 border-primary/30 text-primary");
-  assert.equal(statusTone("syncing"), "bg-blue-400/20 border-blue-400/30 text-blue-400");
-  assert.equal(statusTone("starting"), "bg-blue-400/20 border-blue-400/30 text-blue-400");
-  assert.equal(statusTone("restarting"), "bg-blue-400/20 border-blue-400/30 text-blue-400");
-  assert.equal(statusTone("booting"), "bg-blue-400/20 border-blue-400/30 text-blue-400");
-  assert.equal(statusTone("warning"), "bg-amber-500/20 border-amber-500/30 text-amber-500");
-  assert.equal(statusTone("degraded"), "bg-amber-500/20 border-amber-500/30 text-amber-500");
+  assert.equal(statusTone("running"), "bg-primary/10 border-primary/30 text-primary");
+  assert.equal(statusTone("healthy"), "bg-primary/10 border-primary/30 text-primary");
+  assert.equal(statusTone("up"), "bg-primary/10 border-primary/30 text-primary");
+  assert.equal(statusTone("syncing"), "bg-blue-400/20 border-blue-400/30 text-blue-800 dark:text-blue-400");
+  assert.equal(statusTone("starting"), "bg-blue-400/20 border-blue-400/30 text-blue-800 dark:text-blue-400");
+  assert.equal(statusTone("restarting"), "bg-blue-400/20 border-blue-400/30 text-blue-800 dark:text-blue-400");
+  assert.equal(statusTone("booting"), "bg-blue-400/20 border-blue-400/30 text-blue-800 dark:text-blue-400");
+  assert.equal(statusTone("warning"), "bg-amber-500/20 border-amber-500/30 text-amber-800 dark:text-amber-400");
+  assert.equal(statusTone("degraded"), "bg-amber-500/20 border-amber-500/30 text-amber-800 dark:text-amber-400");
   assert.equal(dotTone("running").includes("bg-primary"), true);
   assert.equal(dotTone("syncing"), "bg-blue-400");
   assert.equal(dotTone("degraded"), "bg-amber-500");
@@ -620,6 +620,32 @@ test("classifyEnvironmentStatus marks a partial environment as degraded", async 
   assert.equal(meta.detailText, "Degraded");
 });
 
+test("env var masking hides secret values and URL passwords", async () => {
+  const { isSecretEnvKey, maskEnvVarValue } = await import(
+    "../modules/dashboard.js"
+  );
+  assert.equal(typeof isSecretEnvKey, "function", "isSecretEnvKey must be exported");
+  assert.equal(typeof maskEnvVarValue, "function", "maskEnvVarValue must be exported");
+  for (const key of ["APP_KEY", "DB_PASSWORD", "API_TOKEN", "CLIENT_SECRET"]) {
+    assert.equal(isSecretEnvKey(key), true, `${key} is a secret key`);
+  }
+  for (const key of ["APP_ENV", "DB_HOST"]) {
+    assert.equal(isSecretEnvKey(key), false, `${key} is not a secret key`);
+  }
+  assert.equal(
+    maskEnvVarValue("DATABASE_URL", "mysql://app:pw@db:3306/app"),
+    "mysql://app:****@db:3306/app",
+  );
+  assert.equal(
+    maskEnvVarValue("REDIS_URLS", "redis://:pw1@a:6379,redis://:pw2@b:6379"),
+    "redis://:****@a:6379,redis://:****@b:6379",
+    "every URL in a list is masked",
+  );
+  assert.equal(maskEnvVarValue("APP_KEY", ""), "", "an empty secret stays empty");
+  assert.equal(maskEnvVarValue("APP_KEY", "abc"), "\u2022".repeat(8));
+  assert.equal(maskEnvVarValue("APP_ENV", "local"), "local");
+});
+
 test("store declares project-scoped busy env state", async () => {
   const { getState } = await import("../state/store.js");
   assert.ok("busyEnvs" in getState(), "busyEnvs missing at runtime");
@@ -643,6 +669,67 @@ test("env lock surfaces into the store for visible busy states", async () => {
     getState().busyEnvs?.["busy-probe"],
     undefined,
     "releasing the env lock must clear busyEnvs[busy-probe]",
+  );
+});
+
+test("envActionProgressLabel maps each running env action", async () => {
+  const { envActionProgressLabel } = await import("../modules/operations.js");
+  const cases = [
+    ["env-start", "Starting..."],
+    ["env-restart", "Restarting..."],
+    ["env-stop", "Stopping..."],
+    ["env-pull", "Pulling images..."],
+    ["env-delete", "Deleting..."],
+    ["", ""],
+    ["env:unknown", ""],
+    ["other", ""],
+  ];
+  for (const [input, expected] of cases) {
+    assert.equal(
+      envActionProgressLabel(input),
+      expected,
+      `envActionProgressLabel(${JSON.stringify(input)})`,
+    );
+  }
+});
+
+test("project hero scopes progress to the action that started it", async () => {
+  const island = await readFile(
+    frontendPath("islands/ProjectHero.tsx"),
+    "utf8",
+  );
+  assert.equal(
+    island.includes("envActionProgressLabel"),
+    true,
+    "the hero uses the shared progress labels",
+  );
+  for (const label of ["env-restart", "env-start", "env-stop", "env-pull", "env-delete"]) {
+    assert.equal(
+      island.includes(`busyLabel === "${label}"`),
+      true,
+      `the hero must gate progress on busyLabel === "${label}"`,
+    );
+  }
+  assert.equal(
+    island.includes("${restartLabel}..."),
+    false,
+    "the old always-spinning restart label is gone",
+  );
+  const moreStart = island.indexOf('data-testid="hero-more"');
+  assert.ok(moreStart > 0, "the hero renders the more menu button");
+  const moreButton = island.slice(
+    island.lastIndexOf("<button", moreStart),
+    island.indexOf("</button>", moreStart),
+  );
+  assert.equal(
+    moreButton.includes("aria-disabled"),
+    true,
+    "the more menu button uses aria-disabled while locked",
+  );
+  assert.equal(
+    /\sdisabled=/.test(moreButton),
+    false,
+    "the more menu button is never actually disabled, so it can keep focus",
   );
 });
 
@@ -721,12 +808,12 @@ test("tone helpers normalize mixed-case statuses", async () => {
   assert.equal(statusGroup("Warning"), "warn");
   assert.equal(
     statusTone("Running"),
-    "bg-primary/20 border-primary/30 text-primary",
+    "bg-primary/10 border-primary/30 text-primary",
     "hero badge must not go gray on a cased status",
   );
   assert.equal(
     statusTone("SYNCING"),
-    "bg-blue-400/20 border-blue-400/30 text-blue-400",
+    "bg-blue-400/20 border-blue-400/30 text-blue-800 dark:text-blue-400",
   );
   assert.ok(
     dotTone("Degraded").includes("bg-amber-500"),

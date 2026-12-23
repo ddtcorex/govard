@@ -40,8 +40,13 @@ func Run(assets fs.FS) error {
 		Title:  "Govard",
 		Width:  1200,
 		Height: 800,
-		URL:    "/index.html",
-		Hidden: launch.Background,
+		// Measured layout floor: the sidebar (320 px) plus the seven tabs with a
+		// two-digit operations count need 856 px and fit at 1200 px; narrower
+		// windows would need a tab/sidebar redesign the layout does not cover.
+		MinWidth:  1200,
+		MinHeight: 640,
+		URL:       "/index.html",
+		Hidden:    launch.Background,
 	})
 	platform.attach(app, window)
 

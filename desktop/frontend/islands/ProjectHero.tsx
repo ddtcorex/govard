@@ -1,4 +1,6 @@
+import { useEffect, useRef, useState } from "react";
 import { domainLabel, dotTone, isStoppedStatus, localEnvironmentURL, projectKey, statusTone } from "../modules/dashboard.js";
+import { envActionProgressLabel } from "../modules/operations.js";
 import { useStore } from "../state/useStore.js";
 
 type Env = Record<string, unknown>;
@@ -10,6 +12,12 @@ type Props = {
 
 const STATUS_BADGE_BASE =
   "px-3 py-1 rounded-full border text-xs font-bold uppercase tracking-wide neon-glow flex items-center gap-1.5";
+
+const CARD_PADDING = (compact: boolean) => (compact ? "px-4 py-2.5" : "px-6 py-5");
+const QUIET_BUTTON =
+  "h-10 px-4 bg-surface-secondary text-text-primary border border-border-primary rounded-lg text-sm font-bold hover:bg-background-secondary transition-all active:scale-95 flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed";
+const MENU_ITEM =
+  "w-full px-3 py-2 rounded-md text-left text-sm font-medium flex items-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed";
 
 /** The technology dot palette renderProjectHero picked by name substring. */
 const technologyTone = (tech: string) => {
@@ -31,21 +39,38 @@ const technologyTone = (tech: string) => {
 
 /**
  * The project hero. It reads the shared store (spec D6) so a dashboard refresh
- * reaches it without main.js re-rendering anything. The markup mirrors the
- * static section it replaces, element for element and class for class, and the
- * dynamic parts - status badge tone, the status dot, the restart button's label
- * and glyph, the stop button's disabled look, the git-branch badge and the
- * technology dots - are the same computations renderProjectHero performed, so
- * the runtime data-action assignment becomes a plain onClick (spec D5).
+ * reaches it without main.js re-rendering anything. The active tab in the store
+ * sizes the card: the dashboard gets the full glyph and technology badges, the
+ * other tabs a compact single-purpose strip.
  */
 export function ProjectHero({ onAction, onRetry, onOpenOnboarding }: Props) {
   const state = useStore();
+  const [menuOpen, setMenuOpen] = useState(false);
+  const moreRef = useRef<HTMLButtonElement | null>(null);
+  const menuRef = useRef<HTMLDivElement | null>(null);
+
+  // Opening the menu moves focus onto its first item, and a click anywhere
+  // outside the trigger or the menu closes it.
+  useEffect(() => {
+    if (!menuOpen) return;
+    const first = menuRef.current?.querySelector<HTMLButtonElement>('[role="menuitem"]');
+    first?.focus();
+    const onOutsideClick = (event: MouseEvent) => {
+      const target = event.target as Node | null;
+      if (moreRef.current?.contains(target) || menuRef.current?.contains(target)) return;
+      setMenuOpen(false);
+    };
+    document.addEventListener("click", onOutsideClick, true);
+    return () => document.removeEventListener("click", onOutsideClick, true);
+  }, [menuOpen]);
+
   const environments = Array.isArray(state.environments) ? state.environments : [];
   const env = (environments.find(
     (item: Env) => projectKey(item) === state.selectedProject,
   ) || null) as Env | null;
   const project = env ? projectKey(env) : String(state.selectedProject || "");
   const dashboardError = String(state.dashboardError || "");
+  const compact = state.activeTab !== "dashboard";
 
   if (!env) {
     // A failed dashboard fetch must never render fake projects: with nothing
@@ -55,11 +80,11 @@ export function ProjectHero({ onAction, onRetry, onOpenOnboarding }: Props) {
       return (
         <div className="relative rounded-2xl overflow-hidden group border border-slate-200 dark:border-border-primary w-full">
           <HeroBackdrop />
-          <div className="relative z-20 px-8 py-6 flex flex-col md:flex-row md:items-center justify-between gap-6">
+          <div className={`relative z-20 flex flex-col md:flex-row md:items-center justify-between gap-6 ${CARD_PADDING(compact)}`}>
             <div className="flex items-start gap-6 flex-1 min-w-0">
-              <HeroGlyph />
+              <HeroGlyph compact={compact} />
               <div className="flex-1 min-w-0">
-                <h2 id="projectTitle" className="text-2xl font-bold text-slate-900 dark:text-white tracking-tight">
+                <h2 id="projectTitle" className={`${compact ? "text-base" : "text-2xl"} font-bold text-slate-900 dark:text-white tracking-tight truncate`} title="Dashboard offline">
                   Dashboard offline
                 </h2>
                 <p className="mt-2 text-sm text-text-secondary dark:text-slate-400">
@@ -67,11 +92,11 @@ export function ProjectHero({ onAction, onRetry, onOpenOnboarding }: Props) {
                 </p>
               </div>
             </div>
-            <div className="flex items-center gap-3">
+            <div className="flex items-center gap-3 shrink-0">
               <button
                 type="button"
                 data-testid="dashboard-retry"
-                className="h-12 px-6 bg-primary text-slate-900 rounded-lg text-sm font-bold hover:bg-primary/90 transition-all flex items-center gap-2 shadow-lg shadow-primary/10 active:scale-95"
+                className="h-10 px-6 bg-primary text-slate-900 rounded-lg text-sm font-bold hover:bg-primary/90 transition-all flex items-center gap-2 shadow-lg shadow-primary/10 active:scale-95"
                 title="Retry loading the dashboard"
                 onClick={onRetry}
               >
@@ -87,11 +112,11 @@ export function ProjectHero({ onAction, onRetry, onOpenOnboarding }: Props) {
       return (
         <div className="relative rounded-2xl overflow-hidden group border border-slate-200 dark:border-border-primary w-full">
           <HeroBackdrop />
-          <div className="relative z-20 px-8 py-6 flex flex-col md:flex-row md:items-center justify-between gap-6">
+          <div className={`relative z-20 flex flex-col md:flex-row md:items-center justify-between gap-6 ${CARD_PADDING(compact)}`}>
             <div className="flex items-start gap-6 flex-1 min-w-0">
-              <HeroGlyph />
+              <HeroGlyph compact={compact} />
               <div className="flex-1 min-w-0">
-                <h2 id="projectTitle" className="text-2xl font-bold text-slate-900 dark:text-white tracking-tight">
+                <h2 id="projectTitle" className={`${compact ? "text-base" : "text-2xl"} font-bold text-slate-900 dark:text-white tracking-tight truncate`} title="No environments yet">
                   No environments yet
                 </h2>
                 <p className="mt-2 text-sm text-text-secondary dark:text-slate-400">
@@ -99,11 +124,11 @@ export function ProjectHero({ onAction, onRetry, onOpenOnboarding }: Props) {
                 </p>
               </div>
             </div>
-            <div className="flex items-center gap-3">
+            <div className="flex items-center gap-3 shrink-0">
               <button
                 type="button"
                 data-testid="dashboard-empty-onboarding"
-                className="h-12 px-6 bg-primary text-slate-900 rounded-lg text-sm font-bold hover:bg-primary/90 transition-all flex items-center gap-2 shadow-lg shadow-primary/10 active:scale-95"
+                className="h-10 px-6 bg-primary text-slate-900 rounded-lg text-sm font-bold hover:bg-primary/90 transition-all flex items-center gap-2 shadow-lg shadow-primary/10 active:scale-95"
                 title="Add your first project"
                 onClick={onOpenOnboarding}
               >
@@ -118,12 +143,12 @@ export function ProjectHero({ onAction, onRetry, onOpenOnboarding }: Props) {
     return (
       <div className="relative rounded-2xl overflow-hidden group border border-slate-200 dark:border-border-primary w-full">
         <HeroBackdrop />
-        <div className="relative z-20 px-8 py-6 flex flex-col md:flex-row md:items-stretch justify-between gap-6">
+        <div className={`relative z-20 flex flex-col md:flex-row md:items-center justify-between gap-6 ${CARD_PADDING(compact)}`}>
           <div className="flex items-start gap-6 flex-1 min-w-0">
-            <HeroGlyph />
+            <HeroGlyph compact={compact} />
             <div className="flex-1 min-w-0">
               <div className="flex items-center gap-3 mb-2">
-                <h2 id="projectTitle" className="text-2xl font-bold text-slate-900 dark:text-white tracking-tight">
+                <h2 id="projectTitle" className={`${compact ? "text-base" : "text-2xl"} font-bold text-slate-900 dark:text-white tracking-tight truncate`} title="Loading...">
                   Loading...
                 </h2>
               </div>
@@ -131,15 +156,17 @@ export function ProjectHero({ onAction, onRetry, onOpenOnboarding }: Props) {
                 id="projectUrl"
                 href="#"
                 target="_blank"
-                className="mb-2 text-emerald-700 dark:text-primary hover:text-emerald-800 dark:hover:text-primary/80 transition-colors text-sm font-bold flex items-center gap-1 leading-none hidden"
+                className="mb-2 text-emerald-700 dark:text-primary hover:text-emerald-800 dark:hover:text-primary/80 transition-colors text-sm font-bold flex items-center gap-1 leading-none min-w-0 truncate hidden"
               >
-                <span id="projectUrlText"></span>
-                <span className="material-symbols-outlined text-[16px] transition-colors">open_in_new</span>
+                <span id="projectUrlText" className="min-w-0 truncate"></span>
+                <span className="material-symbols-outlined text-[16px] shrink-0 transition-colors">open_in_new</span>
               </a>
-              <div
-                id="projectTechnologies"
-                className="flex flex-wrap gap-2 text-xs text-text-secondary dark:text-slate-400 min-h-[26px]"
-              ></div>
+              {compact ? null : (
+                <div
+                  id="projectTechnologies"
+                  className="mt-3 flex flex-wrap gap-2 text-xs text-text-secondary dark:text-slate-400 min-h-[26px]"
+                ></div>
+              )}
             </div>
           </div>
         </div>
@@ -160,146 +187,246 @@ export function ProjectHero({ onAction, onRetry, onOpenOnboarding }: Props) {
   const isSyncing = status === "syncing";
   // The env lock for this project, published by modules/operations.js into
   // busyEnvs: while held, every hero action for this project is visibly
-  // disabled with a spinner, so a double-click during start/stop/pull is
-  // impossible instead of a status-line surprise. Other projects stay enabled.
+  // disabled, and only the control that started the held action spins and
+  // shows its progress label. Other projects stay enabled.
   const busyEnvs = (state.busyEnvs || {}) as Record<string, string>;
-  const envBusyOp = project ? String(busyEnvs[project] || "") : "";
-  const isEnvBusy = envBusyOp !== "";
+  const busyLabel = project ? String(busyEnvs[project] || "") : "";
+  const isEnvBusy = busyLabel !== "";
   const isLocked = isSyncing || isEnvBusy;
+  const restartBusy = busyLabel === "env-start" || busyLabel === "env-restart";
+  const stopBusy = busyLabel === "env-stop";
+  const moreBusy = busyLabel === "env-pull" || busyLabel === "env-delete";
   const pausedTitle = "Sync in progress — environment actions are paused";
-  const busyTitle = isEnvBusy ? `${envBusyOp} in progress...` : pausedTitle;
+  const busyTitle = isEnvBusy ? envActionProgressLabel(busyLabel) || "Working..." : pausedTitle;
   const restartLabel = isStopped ? "Start" : "Restart";
   const restartIcon = isStopped ? "play_arrow" : "restart_alt";
 
+  const closeMenu = (restoreFocus = true) => {
+    setMenuOpen(false);
+    if (restoreFocus) moreRef.current?.focus();
+  };
+
+  const onMenuKeyDown = (event: React.KeyboardEvent<HTMLDivElement>) => {
+    if (event.key === "Escape") {
+      event.preventDefault();
+      event.stopPropagation();
+      closeMenu();
+      return;
+    }
+    if (event.key === "Tab") {
+      closeMenu(false);
+      return;
+    }
+    const items = Array.from(
+      menuRef.current?.querySelectorAll<HTMLButtonElement>('[role="menuitem"]:not(:disabled)') ?? [],
+    );
+    if (items.length === 0) return;
+    const index = items.indexOf(document.activeElement as HTMLButtonElement);
+    if (event.key === "ArrowDown") {
+      event.preventDefault();
+      items[(index + 1) % items.length]?.focus();
+    } else if (event.key === "ArrowUp") {
+      event.preventDefault();
+      items[(index - 1 + items.length) % items.length]?.focus();
+    } else if (event.key === "Home") {
+      event.preventDefault();
+      items[0]?.focus();
+    } else if (event.key === "End") {
+      event.preventDefault();
+      items[items.length - 1]?.focus();
+    }
+  };
+
+  const statusBadge = (
+    <span
+      id="projectStatusBadge"
+      className={`${STATUS_BADGE_BASE} ${statusTone(status)}`}
+    >
+      <span data-role="project-status-dot" className={`w-2 h-2 rounded-full ${dotTone(status)}`}></span>
+      <span id="projectStatusText">
+        {status.charAt(0).toUpperCase() + status.slice(1)}
+      </span>
+    </span>
+  );
+  const branchBadge = (
+    <span
+      id="projectGitBranchBadge"
+      className={`max-w-[200px] px-3 py-1 rounded-full bg-slate-500/10 dark:bg-slate-500/20 border border-slate-500/30 text-text-secondary dark:text-slate-400 text-xs font-bold tracking-wide flex items-center gap-1.5${gitBranch ? "" : " hidden"}`}
+      title={gitBranch ? `Git Branch: ${gitBranch}` : "Current Git Branch"}
+    >
+      <span className="material-symbols-outlined text-[14px]">call_split</span>
+      <span id="projectGitBranchText" className="font-mono truncate">
+        {gitBranch}
+      </span>
+    </span>
+  );
+
   return (
-    <div className="relative rounded-2xl overflow-hidden group border border-slate-200 dark:border-border-primary w-full">
-      <HeroBackdrop />
-      <div className="relative z-20 px-8 py-6 flex flex-col md:flex-row md:items-stretch justify-between gap-6">
-        <div className="flex items-start gap-6 flex-1 min-w-0">
-          <HeroGlyph />
+    <div className="relative rounded-2xl group border border-slate-200 dark:border-border-primary w-full">
+      <div className="absolute inset-0 rounded-2xl overflow-hidden">
+        <HeroBackdrop />
+      </div>
+      <div className={`relative z-20 flex items-center justify-between gap-6 ${CARD_PADDING(compact)}`}>
+        <div className={`flex items-center flex-1 min-w-0 ${compact ? "gap-3" : "gap-5"}`}>
+          <HeroGlyph compact={compact} />
           <div className="flex-1 min-w-0">
-            <div className="flex items-center gap-3 mb-2">
-              <h2 id="projectTitle" className="text-2xl font-bold text-slate-900 dark:text-white tracking-tight">
+            <div className="flex items-center gap-3 min-w-0">
+              <h2
+                id="projectTitle"
+                className={`${compact ? "text-base" : "text-2xl"} min-w-0 truncate font-bold text-slate-900 dark:text-white tracking-tight`}
+                title={title}
+              >
                 {title}
               </h2>
+              {statusBadge}
+              {compact ? branchBadge : null}
             </div>
-            <a
-              id="projectUrl"
-              href={url || "#"}
-              target="_blank"
-              className={`mb-2 text-emerald-700 dark:text-primary hover:text-emerald-800 dark:hover:text-primary/80 transition-colors text-sm font-bold flex items-center gap-1 leading-none${url ? "" : " hidden"}`}
-              onClick={(event) => {
-                if (!url) return;
-                event.preventDefault();
-                onAction("env-open", project);
-              }}
-            >
-              <span id="projectUrlText">{url}</span>
-              <span className="material-symbols-outlined text-[16px] transition-colors">open_in_new</span>
-            </a>
-            <div
-              id="projectTechnologies"
-              className="flex flex-wrap gap-2 text-xs text-text-secondary dark:text-slate-400 min-h-[26px]"
-            >
-              {techs.map((tech) => {
-                const tone = technologyTone(tech);
-                return (
-                  <span
-                    key={tech}
-                    className="flex items-center gap-1.5 bg-slate-100 dark:bg-surface-secondary px-2 py-0.5 rounded-sm border border-slate-300 dark:border-border-primary"
-                  >
+            <div className={compact ? "" : "mt-2 flex items-center gap-3 min-w-0"}>
+              <a
+                id="projectUrl"
+                href={url || "#"}
+                title={url}
+                target="_blank"
+                className={`${compact ? "mt-0.5 text-xs" : "text-sm"} w-fit min-w-0 truncate text-emerald-700 dark:text-primary hover:text-emerald-800 dark:hover:text-primary/80 transition-colors font-bold flex items-center gap-1 leading-none${url ? "" : " hidden"}`}
+                onClick={(event) => {
+                  if (!url) return;
+                  event.preventDefault();
+                  onAction("env-open", project);
+                }}
+              >
+                <span id="projectUrlText" className="min-w-0 truncate">{url}</span>
+                <span className="material-symbols-outlined text-[16px] shrink-0 transition-colors">open_in_new</span>
+              </a>
+              {compact ? null : branchBadge}
+            </div>
+            {compact ? null : (
+              <div
+                id="projectTechnologies"
+                className="mt-3 flex flex-wrap gap-2 text-xs text-text-secondary dark:text-slate-400"
+              >
+                {techs.map((tech) => {
+                  const tone = technologyTone(tech);
+                  return (
                     <span
-                      className={`w-1.5 h-1.5 rounded-full ${tone.color}`}
-                      style={{ boxShadow: `0 0 8px ${tone.shadow}` }}
-                    ></span>
-                    <span className="text-[11px] font-black text-slate-800 dark:text-slate-200">{tech}</span>
-                  </span>
-                );
-              })}
-            </div>
+                      key={tech}
+                      className="flex items-center gap-1.5 bg-slate-100 dark:bg-surface-secondary px-2 py-0.5 rounded-sm border border-slate-300 dark:border-border-primary"
+                    >
+                      <span
+                        className={`w-1.5 h-1.5 rounded-full ${tone.color}`}
+                        style={{ boxShadow: `0 0 8px ${tone.shadow}` }}
+                      ></span>
+                      <span className="text-[11px] font-black text-slate-800 dark:text-slate-200">{tech}</span>
+                    </span>
+                  );
+                })}
+              </div>
+            )}
           </div>
         </div>
-        <div className="flex flex-col items-end justify-between gap-4">
-          <div className="flex items-center gap-3">
-            <span
-              id="projectGitBranchBadge"
-              className={`max-w-[200px] px-3 py-1 rounded-full bg-slate-500/10 dark:bg-slate-500/20 border border-slate-500/30 text-text-secondary dark:text-slate-400 text-xs font-bold tracking-wide flex items-center gap-1.5${gitBranch ? "" : " hidden"}`}
-              title={gitBranch ? `Git Branch: ${gitBranch}` : "Current Git Branch"}
-            >
-              <span className="material-symbols-outlined text-[14px]">call_split</span>
-              <span id="projectGitBranchText" className="font-mono truncate">
-                {gitBranch}
-              </span>
-            </span>
-            <span
-              id="projectStatusBadge"
-              className={`${STATUS_BADGE_BASE} ${statusTone(status)}`}
-            >
-              <span data-role="project-status-dot" className={`w-2 h-2 rounded-full ${dotTone(status)}`}></span>
-              <span id="projectStatusText">
-                {status.charAt(0).toUpperCase() + status.slice(1)}
-              </span>
-            </span>
-          </div>
-          <div className="flex items-center gap-3">
-            <button
-              id="heroRestartBtn"
-              type="button"
-              data-testid="hero-restart"
-              data-env={project}
-              className="h-12 px-6 bg-primary text-slate-900 rounded-lg text-sm font-bold hover:bg-primary/90 transition-all flex items-center gap-2 shadow-lg shadow-primary/10 active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed"
-              title={isEnvBusy ? busyTitle : isSyncing ? pausedTitle : `${restartLabel} Environment`}
-              disabled={isLocked}
-              onClick={() => onAction(isStopped ? "env-start" : "env-restart", project)}
-            >
-              <span className={`material-symbols-outlined text-lg${isEnvBusy ? " animate-spin" : ""}`}>{isEnvBusy ? "sync" : restartIcon}</span>
-              {isEnvBusy ? `${restartLabel}...` : restartLabel}
-            </button>
+        <div className="flex items-center gap-2 shrink-0">
+          <button
+            id="heroRestartBtn"
+            type="button"
+            data-testid="hero-restart"
+            data-env={project}
+            className="h-10 px-6 bg-primary text-slate-900 rounded-lg text-sm font-bold hover:bg-primary/90 transition-all flex items-center gap-2 shadow-lg shadow-primary/10 active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed"
+            title={isLocked ? busyTitle : `${restartLabel} Environment`}
+            disabled={isLocked}
+            onClick={() => onAction(isStopped ? "env-start" : "env-restart", project)}
+          >
+            <span className={`material-symbols-outlined text-lg${restartBusy ? " animate-spin" : ""}`}>{restartBusy ? "sync" : restartIcon}</span>
+            {restartBusy ? envActionProgressLabel(busyLabel) : restartLabel}
+          </button>
+          {!isStopped || stopBusy ? (
             <button
               id="heroStopBtn"
               type="button"
               data-testid="hero-stop"
               data-env={project}
-              className={
-                isStopped
-                  ? "h-12 w-12 bg-slate-100 dark:bg-(--surface-secondary) text-slate-400 dark:text-slate-500 border border-slate-200 dark:border-border-primary rounded-lg transition-all flex items-center justify-center cursor-not-allowed opacity-70"
-                  : "h-12 w-12 bg-red-600 text-white border border-red-500 rounded-lg hover:bg-red-500 transition-all active:scale-95 flex items-center justify-center shadow-lg shadow-red-500/20"
-              }
-              disabled={isStopped || isLocked}
-              title={isEnvBusy ? busyTitle : isSyncing ? pausedTitle : isStopped ? "Environment is not running" : "Stop Environment"}
-              aria-label={isEnvBusy ? busyTitle : isSyncing ? pausedTitle : isStopped ? "Environment is not running" : "Stop Environment"}
+              className={QUIET_BUTTON}
+              title={isLocked && !stopBusy ? busyTitle : "Stop Environment"}
+              disabled={isLocked}
               onClick={() => onAction("env-stop", project)}
             >
-              <span className={`material-symbols-outlined fill-1${isEnvBusy ? " animate-spin" : ""}`} style={{ fontVariationSettings: '"FILL" 1' }}>
-                {isEnvBusy ? "sync" : "stop"}
-              </span>
+              <span className={`material-symbols-outlined text-lg${stopBusy ? " animate-spin" : ""}`}>{stopBusy ? "sync" : "stop"}</span>
+              {stopBusy ? envActionProgressLabel(busyLabel) : "Stop"}
             </button>
+          ) : null}
+          <div className="relative">
             <button
-              id="heroPullBtn"
+              ref={moreRef}
+              id="heroMoreBtn"
               type="button"
-              data-testid="hero-pull"
-              data-env={project}
-              className="h-12 w-12 bg-surface-secondary text-primary border border-border-primary rounded-lg hover:bg-surface-primary hover:text-primary transition-all active:scale-95 flex items-center justify-center shadow-lg shadow-primary/10 disabled:opacity-50 disabled:cursor-not-allowed"
-              title={isEnvBusy ? busyTitle : isSyncing ? pausedTitle : "Pull Images"}
-              aria-label={isEnvBusy ? busyTitle : isSyncing ? pausedTitle : "Pull Images"}
-              disabled={isLocked}
-              onClick={() => onAction("env-pull", project)}
+              data-testid="hero-more"
+              aria-haspopup="menu"
+              aria-expanded={menuOpen}
+              aria-disabled={isLocked ? "true" : undefined}
+              aria-label={moreBusy ? envActionProgressLabel(busyLabel) : "More actions"}
+              title={isLocked ? busyTitle : "More actions"}
+              className={`${QUIET_BUTTON} px-3`}
+              onClick={() => {
+                if (isLocked) return;
+                setMenuOpen((open) => !open);
+              }}
             >
-              <span className={`material-symbols-outlined${isEnvBusy ? " animate-spin" : ""}`}>{isEnvBusy ? "sync" : "download"}</span>
+              {moreBusy ? (
+                <>
+                  <span className="material-symbols-outlined text-lg animate-spin">sync</span>
+                  {envActionProgressLabel(busyLabel)}
+                </>
+              ) : (
+                <span aria-hidden="true" className="tracking-widest leading-none">...</span>
+              )}
             </button>
-            <button
-              id="heroDeleteBtn"
-              type="button"
-              data-testid="hero-delete"
-              data-env={project}
-              className="h-12 w-12 bg-surface-secondary text-red-500 border border-red-500/30 rounded-lg hover:bg-red-500 hover:text-white transition-all active:scale-95 flex items-center justify-center shadow-lg shadow-red-500/10 disabled:opacity-50 disabled:cursor-not-allowed"
-              title={isEnvBusy ? busyTitle : isSyncing ? pausedTitle : `Delete ${title}`}
-              aria-label={isEnvBusy ? busyTitle : isSyncing ? pausedTitle : `Delete ${title}`}
-              disabled={isLocked}
-              onClick={() => onAction("env-delete", project)}
-            >
-              <span className={`material-symbols-outlined${isEnvBusy ? " animate-spin" : ""}`}>{isEnvBusy ? "sync" : "delete"}</span>
-            </button>
+            {menuOpen ? (
+              <div
+                ref={menuRef}
+                role="menu"
+                aria-label="Project actions"
+                className="absolute right-0 top-11 z-50 w-56 p-1 rounded-lg border border-border-primary bg-background-secondary shadow-2xl"
+                onKeyDown={onMenuKeyDown}
+              >
+                <button
+                  id="heroPullBtn"
+                  type="button"
+                  role="menuitem"
+                  data-testid="hero-pull"
+                  data-env={project}
+                  tabIndex={-1}
+                  disabled={isLocked}
+                  className={`${MENU_ITEM} text-text-primary hover:bg-surface-primary`}
+                  onClick={() => {
+                    closeMenu();
+                    onAction("env-pull", project);
+                  }}
+                >
+                  <span className="material-symbols-outlined text-lg" aria-hidden="true">download</span>
+                  Pull images
+                </button>
+                <div
+                  role="separator"
+                  data-testid="hero-menu-separator"
+                  className="my-1 h-px bg-border-primary"
+                ></div>
+                <button
+                  id="heroDeleteBtn"
+                  type="button"
+                  role="menuitem"
+                  data-testid="hero-delete"
+                  data-env={project}
+                  tabIndex={-1}
+                  disabled={isLocked}
+                  className={`${MENU_ITEM} text-red-600 dark:text-red-400 hover:bg-red-500/10`}
+                  onClick={() => {
+                    closeMenu();
+                    onAction("env-delete", project);
+                  }}
+                >
+                  <span className="material-symbols-outlined text-lg" aria-hidden="true">delete</span>
+                  Delete project
+                </button>
+              </div>
+            ) : null}
           </div>
         </div>
       </div>
@@ -320,12 +447,15 @@ function HeroBackdrop() {
   );
 }
 
-function HeroGlyph() {
+function HeroGlyph({ compact = false }: { compact?: boolean }) {
   return (
-    <div className="h-24 w-24 rounded-xl bg-surface-primary dark:bg-white/5 backdrop-blur-md border border-border-primary dark:border-white/10 flex items-center justify-center shadow-2xl shrink-0 group-hover:scale-105 transition-transform duration-500">
+    <div
+      data-testid="hero-glyph"
+      className={`${compact ? "h-10 w-10 rounded-lg" : "h-20 w-20 rounded-xl"} bg-surface-primary dark:bg-white/5 backdrop-blur-md border border-border-primary dark:border-white/10 flex items-center justify-center shadow-2xl shrink-0 group-hover:scale-105 transition-transform duration-500`}
+    >
       <span
         className="material-symbols-outlined text-primary drop-shadow-[0_0_15px_rgba(var(--primary-rgb),0.3)]"
-        style={{ fontSize: "48px" }}
+        style={{ fontSize: compact ? "24px" : "42px" }}
       >
         layers
       </span>

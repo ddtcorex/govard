@@ -48,12 +48,6 @@ const SYNC_DIALOG_IDS = [
   "confirmSyncBtn",
 ];
 const VISUAL_PANEL_IDS = [
-  "visual-source-box",
-  "visual-source-badge",
-  "visual-source-name",
-  "visual-source-host",
-  "visual-center-ring",
-  "visual-center-icon",
   "visual-sync-progress-container",
   "visual-sync-scroll-viewport",
   "visual-sync-progress-line",
@@ -474,4 +468,15 @@ test("isSameProject follows the backend canonical project name", async () => {
   assert.equal(isSameProject("My.Shop", "my-shop"), true);
   assert.equal(isSameProject(" ops-e2e ", "ops-e2e"), true);
   assert.equal(isSameProject("ops-e2e", "ops-e2e-2"), false);
+});
+
+test("remotes list drops the diagram and places the sync log below the cards", async () => {
+  const list = await readIsland("RemotesList.tsx");
+  assert.equal(list.includes("visual-source-box"), false, "the source diagram is gone");
+  assert.equal(list.includes("visual-center-ring"), false, "the center diagram is gone");
+  assert.equal(list.includes("Destination"), false, "the destination label is gone");
+  const cards = list.indexOf('id="remotesCards"');
+  const progress = list.indexOf('id="visual-sync-progress-container"');
+  assert.ok(cards > 0, "the cards container carries id remotesCards");
+  assert.ok(progress > cards, "the sync log renders after the cards container");
 });

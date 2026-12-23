@@ -2,6 +2,10 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { getState, getVersion, setState, subscribe } from "../state/store.js";
 
+test("the default activeTab is dashboard", () => {
+  assert.equal(getState().activeTab, "dashboard");
+});
+
 test("subscribe is notified after setState", () => {
   let calls = 0;
   const off = subscribe(() => { calls++; });

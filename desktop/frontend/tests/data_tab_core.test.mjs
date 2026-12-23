@@ -323,6 +323,22 @@ test("island renders masked info, never a password field", () => {
   assert.ok(!src.includes("argv"), "the island must never send argv");
 });
 
+test("data-loss confirm buttons carry danger styling", () => {
+  const src = readIslandSource();
+  for (const testid of ["confirm-import", "confirm-snapshot-restore"]) {
+    const marker = `data-testid="${testid}"`;
+    const at = src.indexOf(marker);
+    assert.ok(at > 0, `missing ${testid} confirm button`);
+    const start = src.lastIndexOf("<button", at);
+    const end = src.indexOf(">", at);
+    const tag = src.slice(start, end);
+    assert.ok(
+      tag.includes("bg-red-600"),
+      `${testid} must carry the danger styling`,
+    );
+  }
+});
+
 test("island gates destructive confirms behind rendered previews", () => {
   const src = readIslandSource();
   assert.ok(

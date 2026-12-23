@@ -1,4 +1,4 @@
-import { projectKey } from "../modules/dashboard.js";
+import { maskEnvVarValue, projectKey } from "../modules/dashboard.js";
 import { useStore } from "../state/useStore.js";
 
 type Props = {
@@ -39,7 +39,6 @@ export function EnvVars({ onCopy }: Props) {
           <div
             key={key}
             data-testid="env-var-row"
-            data-text={value}
             role="button"
             tabIndex={0}
             aria-label={`Copy ${key}`}
@@ -55,7 +54,7 @@ export function EnvVars({ onCopy }: Props) {
           >
             <span className="text-xs text-emerald-700 dark:text-primary font-mono font-bold">{key}</span>
             <span className="text-xs text-slate-800 dark:text-white font-mono bg-surface-secondary px-2 py-0.5 rounded-sm border border-border-primary break-all max-w-[60%] font-medium">
-              {value}
+              {maskEnvVarValue(key, value)}
             </span>
           </div>
         );

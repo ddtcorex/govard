@@ -66,6 +66,7 @@ type Props = {
   onStatus(message: string): void;
   onToast(message: string, kind?: ToastKind): void;
   onOpenSyncModal(remote: string, preset: string): void;
+  onOpenDeploy(remoteName: string): void;
   onSyncSettled(): void;
   registerApi(api: RemotesIslandApi | null): void;
 };
@@ -88,15 +89,16 @@ const busyKey = (remote: string, action: string) =>
 
 const presetButtonClass = (enabled: boolean) =>
   enabled
-    ? "flex-1 px-4 py-2.5 bg-background-secondary hover:bg-(--border-primary) border border-border-primary dark:border-[#366b47] rounded-lg text-sm text-text-primary dark:text-white font-medium transition-all flex items-center justify-center gap-2 group/btn"
-    : "flex-1 px-4 py-2.5 bg-background-secondary dark:bg-[#13231a] border border-border-primary dark:border-[#2b3d31] rounded-lg text-sm text-slate-500 font-medium transition-all flex items-center justify-center gap-2 opacity-70 cursor-not-allowed";
+    ? "flex-1 whitespace-nowrap px-4 py-2.5 bg-background-secondary hover:bg-(--border-primary) border border-border-primary dark:border-[#366b47] rounded-lg text-sm text-text-primary dark:text-white font-medium transition-all flex items-center justify-center gap-2 group/btn"
+    : "flex-1 whitespace-nowrap px-4 py-2.5 bg-background-secondary dark:bg-[#13231a] border border-border-primary dark:border-[#2b3d31] rounded-lg text-sm text-slate-500 font-medium transition-all flex items-center justify-center gap-2 opacity-70 cursor-not-allowed";
 
 const openButtonClass =
-  "flex-1 min-h-[42px] px-4 py-2.5 bg-background-secondary hover:bg-surface-primary border border-border-primary rounded-lg text-sm text-text-secondary dark:text-slate-300 hover:text-text-primary dark:hover:text-white font-medium transition-all flex items-center justify-center gap-2 group/btn disabled:opacity-50 disabled:cursor-not-allowed";
+  "flex-1 whitespace-nowrap min-h-[42px] px-4 py-2.5 bg-background-secondary hover:bg-surface-primary border border-border-primary rounded-lg text-sm text-text-secondary dark:text-slate-300 hover:text-text-primary dark:hover:text-white font-medium transition-all flex items-center justify-center gap-2 group/btn disabled:opacity-50 disabled:cursor-not-allowed";
 
 type ProgressState = {
   visible: boolean;
   entered: boolean;
+  hasOutput: boolean;
   title: string;
   lines: string[];
   failed: boolean;
@@ -117,6 +119,7 @@ const RECONNECT_NOTICE = "Reconnected to a running sync. Earlier output is not s
 const IDLE_PROGRESS: ProgressState = {
   visible: false,
   entered: false,
+  hasOutput: false,
   title: "Sync Terminal",
   lines: ["Initializing connection..."],
   failed: false,
@@ -150,6 +153,7 @@ export function RemotesList({
   onStatus,
   onToast,
   onOpenSyncModal,
+  onOpenDeploy,
   onSyncSettled,
   registerApi,
 }: Props) {
@@ -157,7 +161,6 @@ export function RemotesList({
   const [remotes, setRemotes] = useState<RemoteRow[]>([]);
   const [warnings, setWarnings] = useState<string[]>([]);
   const [notice, setNotice] = useState(IDLE_NOTICE);
-  const [hovered, setHovered] = useState<string | null>(null);
   const [busy, setBusy] = useState<Record<string, boolean>>({});
   const [progress, setProgress] = useState<ProgressState>(IDLE_PROGRESS);
 
@@ -407,6 +410,7 @@ export function RemotesList({
           ...prev,
           failed,
           running: false,
+          hasOutput: true,
           lines: [...prev.lines, "", `[${label}] ${message}`, ""],
         }));
       }
@@ -441,9 +445,11 @@ export function RemotesList({
         if (!followed.current.running) {
           return;
         }
+        const batch = String(payload ?? "");
         setProgress((prev) => ({
           ...prev,
-          lines: applySyncOutputBatch(prev.lines, String(payload ?? "")),
+          lines: applySyncOutputBatch(prev.lines, batch),
+          hasOutput: prev.hasOutput || batch.trim() !== "",
         }));
       }),
       // The toast shows the short human message only: one toast per phase,
@@ -524,6 +530,7 @@ export function RemotesList({
         ...prev,
         failed: true,
         running: false,
+        hasOutput: true,
         // A sync:failed event may have reported the same failure already.
         lines: prev.failed ? prev.lines : [...prev.lines, "", `[FAILED] ${failure}`, ""],
       }));
@@ -604,18 +611,20 @@ export function RemotesList({
     void refresh({ silent: true });
   }, [refresh]);
 
+  const panelVisible = progress.visible && progress.hasOutput;
+
   // The panel starts hidden and enters: read a layout property to force the
   // reflow the vanilla code got from `void container.offsetWidth`, then take the
   // transition classes off so the 500ms slide actually plays.
   useEffect(() => {
-    if (!progress.visible || progress.entered) {
+    if (!panelVisible || progress.entered) {
       return;
     }
     if (progressRef.current) {
       void progressRef.current.offsetWidth;
     }
     setProgress((prev) => ({ ...prev, entered: true }));
-  }, [progress.visible, progress.entered]);
+  }, [panelVisible, progress.entered]);
 
   useEffect(() => {
     const viewport = viewportRef.current;
@@ -623,27 +632,6 @@ export function RemotesList({
       viewport.scrollTop = viewport.scrollHeight;
     }
   }, [progress.lines]);
-
-  const defaultRemote = remotes.length ? remotes[0] : null;
-  const visual = remotes.find((remote) => remote.name === hovered) ?? defaultRemote;
-  const visualName = visual ? visual.name : "No Remotes";
-  const visualHost = visual
-    ? hovered
-      ? visual.host
-      : visual.host || visual.name
-    : "Configure in Govard";
-  const visualProtected = Boolean(visual?.protected);
-
-  const sourceBorderColor = visualProtected ? "border-amber-500/40" : "border-blue-500/30";
-  const sourceBadgeBg = visualProtected
-    ? "bg-amber-600 dark:bg-amber-500"
-    : "bg-blue-600 dark:bg-blue-500";
-  const sourceBadgeBorder = visualProtected ? "border-amber-400" : "border-blue-400";
-  const centerRingColor = visualProtected
-    ? "border-amber-500/50 shadow-[0_0_15px_rgba(245,158,11,0.2)]"
-    : "border-blue-500/30 shadow-[0_0_15px_rgba(59,130,246,0.2)]";
-  const centerIconColor = visualProtected ? "text-amber-500" : "text-blue-500";
-  const centerIcon = visualProtected ? "gpp_bad" : "cloud_sync";
 
   const blockingSyncs: StartingSync[] = [...state.runningSyncs, ...starting];
   const selectedProject = String(state.selectedProject || "").trim();
@@ -672,7 +660,7 @@ export function RemotesList({
     const lastSyncText = String(remote.lastSync || "never").trim().toLowerCase();
     const lastSyncTone =
       lastSyncText === "never"
-        ? "text-amber-600 dark:text-amber-300"
+        ? "text-amber-800 dark:text-amber-300"
         : "text-text-secondary dark:text-slate-200";
     // This card's own button, never a document lookup: two remotes may share a
     // name, and the card re-renders.
@@ -697,9 +685,7 @@ export function RemotesList({
         data-remote-name={remote.name}
         data-remote-host={remote.host}
         data-remote-protected={isProtected ? "true" : "false"}
-        className={`remote-card-hover glass-card rounded-xl p-0 overflow-hidden group mb-6 border ${borderColor} dark:bg-card-bg cursor-pointer transition-all hover:scale-[1.01] hover:border-primary/50`}
-        onMouseEnter={() => setHovered(remote.name)}
-        onMouseLeave={() => setHovered(null)}
+        className={`remote-card-hover glass-card rounded-xl p-0 overflow-hidden group border ${borderColor} dark:bg-card-bg cursor-pointer transition-all hover:border-primary/50`}
       >
         <div className="p-6 pb-4 border-b border-border-primary dark:border-(--bg-secondary) bg-linear-to-r from-surface-primary to-surface-primary/50 dark:from-(--surface-primary) dark:to-(--surface-primary)/50 relative overflow-hidden">
           <div className="relative z-10 flex flex-col gap-4">
@@ -716,17 +702,17 @@ export function RemotesList({
                       {remote.name}
                     </h3>
                     {isProtected ? (
-                      <span className="px-2 py-0.5 rounded-sm text-[10px] font-bold bg-amber-500/20 text-amber-400 border border-amber-500/30 uppercase tracking-wide">
+                      <span className="px-2 py-0.5 rounded-sm text-[10px] font-bold bg-amber-500/20 text-amber-800 dark:text-amber-400 border border-amber-500/30 uppercase tracking-wide">
                         Protected
                       </span>
                     ) : null}
                     {isSyncingThisRemote ? (
-                      <span className="px-2 py-0.5 rounded-sm text-[10px] font-bold bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 uppercase tracking-wide animate-pulse">
+                      <span className="px-2 py-0.5 rounded-sm text-[10px] font-bold bg-emerald-500/20 text-emerald-800 dark:text-emerald-400 border border-emerald-500/30 uppercase tracking-wide animate-pulse">
                         Syncing...
                       </span>
                     ) : null}
                   </div>
-                  <p className="mt-1 text-[11px] uppercase tracking-[0.08em] text-primary/70">
+                  <p className="mt-1 text-[11px] uppercase tracking-[0.08em] text-primary">
                     Auth: {formatAuthMethodLabel(remote.authMethod)}
                   </p>
                 </div>
@@ -782,7 +768,7 @@ export function RemotesList({
         </div>
         <div className="p-6 pt-4">
           <div className="flex flex-col gap-3">
-            <div className="flex flex-wrap gap-3">
+            <div className="flex gap-3">
               {syncPresets.map((entry) => {
                 const canUse = canUseSyncPreset(remote, entry.capability);
                 const enabled = canUse && !isSyncingThisRemote;
@@ -821,7 +807,7 @@ export function RemotesList({
                 );
               })}
             </div>
-            <div className="flex flex-wrap gap-3">
+            <div className="flex gap-3">
               <button
                 type="button"
                 data-testid="open-remote-shell"
@@ -870,10 +856,23 @@ export function RemotesList({
                 </span>
                 <span data-role="label">Open SFTP</span>
               </button>
+              <button
+                type="button"
+                data-testid="open-deploy"
+                data-remote={remote.name}
+                className={openButtonClass}
+                title={`Open Deploy for ${remote.name}`}
+                onClick={() => onOpenDeploy(remote.name)}
+              >
+                <span className="material-symbols-outlined inline-flex h-[18px] w-[18px] items-center justify-center text-[18px] opacity-70 group-hover/btn:opacity-100">
+                  rocket_launch
+                </span>
+                <span data-role="label">Deploy</span>
+              </button>
             </div>
           </div>
           {isProtected ? (
-            <div className="mt-4 flex items-center gap-2 p-2 bg-amber-900/10 border border-amber-900/30 rounded-sm text-amber-500/80 text-xs">
+            <div className="mt-4 flex items-center gap-2 p-2 bg-amber-900/10 border border-amber-900/30 rounded-sm text-amber-800 dark:text-amber-300 text-xs">
               <span className="material-symbols-outlined text-[16px]">info</span>
               {protectedWarningCopy}
             </div>
@@ -905,15 +904,15 @@ export function RemotesList({
         </div>
         <div>
           <div className="space-y-4">
-            <ul id="remotesWarnings" className="text-red-500 px-4 text-sm list-disc">
+            <ul id="remotesWarnings" className="text-red-700 dark:text-red-400 px-4 text-sm list-disc">
               {warnings.map((warning, index) => (
                 <li key={`${index}-${warning}`}>{warning}</li>
               ))}
             </ul>
             <div id="remotesList" className="space-y-6">
               {remotes.length > 0 ? (
-                <div className="grid grid-cols-1 lg:grid-cols-5 gap-8 items-start">
-                  <div className="lg:col-span-3 space-y-6">
+                <>
+                  <div id="remotesCards" className="space-y-6">
                     <div className="flex items-center justify-between pb-2">
                       <h3 className="text-text-primary dark:text-white text-lg font-semibold flex items-center gap-2">
                         Connected Remotes
@@ -921,147 +920,54 @@ export function RemotesList({
                     </div>
                     {cards}
                   </div>
-                  <div className="lg:col-span-2">
-                    <div className="sticky top-6 flex flex-col items-center justify-center bg-white dark:bg-background-primary border border-border-primary rounded-xl overflow-hidden shadow-xl py-10">
-                      <div
-                        className="absolute inset-0 z-0 opacity-10"
-                        style={{
-                          backgroundImage:
-                            "radial-gradient(var(--primary) 1px, transparent 1px)",
-                          backgroundSize: "20px 20px",
-                        }}
-                      ></div>
-                      <div className="relative z-10 w-full max-w-[200px]">
-                        <div
-                          id="visual-source-box"
-                          className={`bg-surface-primary border ${sourceBorderColor} rounded-lg p-4 shadow-lg shadow-blue-500/5 relative transition-colors duration-300`}
-                        >
-                          <div
-                            id="visual-source-badge"
-                            className={`absolute -top-3 left-1/2 -translate-x-1/2 ${sourceBadgeBg} px-3 py-0.5 text-[10px] text-white border ${sourceBadgeBorder} rounded-full uppercase font-black tracking-wider shadow-xs transition-colors duration-300`}
+                  <div
+                    id="visual-sync-progress-container"
+                    ref={progressRef}
+                    className={`${panelVisible ? "" : "hidden "}w-full h-[280px] bg-slate-50 dark:bg-slate-950 rounded-xl overflow-hidden shadow-2xl border border-slate-200 dark:border-white/5 flex flex-col transform-gpu transition-all duration-500 ${progress.entered ? "" : "opacity-0 translate-y-4"}`}
+                  >
+                    <div className="h-8 flex items-center px-4 bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-white/5 shrink-0 z-10 shadow-xs">
+                      <div className="flex gap-1.5 shrink-0">
+                        <div className="w-2.5 h-2.5 rounded-full bg-[#ff5f56] shadow-[0_0_8px_rgba(255,95,86,0.15)]"></div>
+                        <div className="w-2.5 h-2.5 rounded-full bg-[#ffbd2e] shadow-[0_0_8px_rgba(255,189,46,0.1)]"></div>
+                        <div className="w-2.5 h-2.5 rounded-full bg-[#27c93f] shadow-[0_0_8px_rgba(39,201,63,0.15)]"></div>
+                      </div>
+                      <div className="mx-auto flex items-center gap-2 px-6">
+                        <span className="visual-sync-title text-[9px] font-medium text-slate-400 dark:text-slate-500 uppercase tracking-[0.25em] pointer-events-none truncate max-w-[240px]">
+                          {progress.title}
+                        </span>
+                        <span
+                          className={`visual-sync-indicator flex h-1 w-1 rounded-full ${progress.failed ? "bg-rose-500" : "bg-primary"} ${progress.running ? "animate-pulse" : ""}`}
+                        ></span>
+                      </div>
+                      <div className="w-[50px] shrink-0 flex justify-end">
+                        {panelVisible && progress.running && progress.opId ? (
+                          <button
+                            type="button"
+                            data-testid="sync-cancel"
+                            aria-label={`Cancel sync from ${progress.remote}`}
+                            disabled={progress.cancelling}
+                            onClick={() => void cancelSync()}
+                            className="text-[10px] font-bold uppercase tracking-wide text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white disabled:opacity-50"
                           >
-                            Source
-                          </div>
-                          <div className="flex items-center justify-center gap-3">
-                            <span className="material-symbols-outlined text-blue-400 text-3xl shrink-0">
-                              cloud
-                            </span>
-                            <div className="text-left min-w-0 flex-1">
-                              <div
-                                id="visual-source-name"
-                                className="text-slate-900 dark:text-white text-sm font-black truncate"
-                                title={visualName}
-                              >
-                                {visualName}
-                              </div>
-                              <div
-                                id="visual-source-host"
-                                className="text-slate-600 dark:text-slate-500 text-[10px] truncate"
-                                title={visualHost}
-                              >
-                                {visualHost}
-                              </div>
-                            </div>
-                          </div>
-                        </div>
-                      </div>
-                      <div className="h-8 w-px relative my-1 dashed-line bg-linear-to-b from-transparent via-border-primary to-transparent">
-                        <div className="absolute top-0 left-1/2 -translate-x-1/2 ml-[-2px] w-[5px] h-6 bg-primary rounded-full animate-[bounce_1.5s_infinite]"></div>
-                      </div>
-                      <div className="relative z-10">
-                        <div
-                          id="visual-center-ring"
-                          className={`bg-surface-secondary border rounded-full h-12 w-12 flex items-center justify-center transition-all duration-300 ${centerRingColor}`}
-                        >
-                          <span
-                            id="visual-center-icon"
-                            className={`material-symbols-outlined text-2xl transition-colors duration-300 ${centerIconColor}`}
-                          >
-                            {centerIcon}
-                          </span>
-                        </div>
-                      </div>
-                      <div className="h-8 w-px relative my-1 dashed-line bg-linear-to-b from-transparent via-border-primary to-transparent">
-                        <div className="absolute top-0 left-1/2 -translate-x-1/2 ml-[-2px] w-[5px] h-6 bg-primary rounded-full animate-[bounce_1.5s_infinite] delay-300"></div>
-                      </div>
-                      <div className="relative z-10 w-full max-w-[200px] group/dest">
-                        <div className="bg-background-secondary border border-primary/40 rounded-lg p-4 shadow-lg shadow-primary/10 relative">
-                          <div className="absolute inset-0 bg-primary/5 opacity-0 group-hover/dest:opacity-100 animate-pulse transition-opacity rounded-lg"></div>
-                          <div className="absolute -top-3 left-1/2 -translate-x-1/2 bg-emerald-500 dark:bg-primary px-3 py-0.5 text-[10px] text-slate-900 border border-emerald-400 dark:border-transparent rounded-full uppercase font-black tracking-wider shadow-xs">
-                            Destination
-                          </div>
-                          <div className="flex items-center justify-center gap-3">
-                            <span className="material-symbols-outlined text-primary text-3xl px-1 relative z-10 shrink-0">
-                              laptop_mac
-                            </span>
-                            <div className="text-left relative z-10 min-w-0 flex-1">
-                              <div
-                                className="text-slate-900 dark:text-white text-sm font-black truncate"
-                                title="local"
-                              >
-                                local
-                              </div>
-                              <div
-                                className="text-slate-600 dark:text-slate-500 text-[10px] truncate"
-                                title="Your Machine"
-                              >
-                                Your Machine
-                              </div>
-                            </div>
-                          </div>
-                        </div>
+                            Cancel
+                          </button>
+                        ) : null}
                       </div>
                     </div>
-
                     <div
-                      id="visual-sync-progress-container"
-                      ref={progressRef}
-                      className={`${progress.visible ? "" : "hidden "}mt-8 w-full h-[500px] bg-slate-50 dark:bg-slate-950 rounded-xl overflow-hidden shadow-2xl border border-slate-200 dark:border-white/5 flex flex-col transform-gpu transition-all duration-500 ${progress.entered ? "" : "opacity-0 translate-y-4"}`}
+                      id="visual-sync-scroll-viewport"
+                      ref={viewportRef}
+                      className="flex-1 overflow-y-auto p-4 bg-white dark:bg-black/95 custom-scrollbar selection:bg-primary/20"
                     >
-                      <div className="h-8 flex items-center px-4 bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-white/5 shrink-0 z-10 shadow-xs">
-                        <div className="flex gap-1.5 shrink-0">
-                          <div className="w-2.5 h-2.5 rounded-full bg-[#ff5f56] shadow-[0_0_8px_rgba(255,95,86,0.15)]"></div>
-                          <div className="w-2.5 h-2.5 rounded-full bg-[#ffbd2e] shadow-[0_0_8px_rgba(255,189,46,0.1)]"></div>
-                          <div className="w-2.5 h-2.5 rounded-full bg-[#27c93f] shadow-[0_0_8px_rgba(39,201,63,0.15)]"></div>
-                        </div>
-                        <div className="mx-auto flex items-center gap-2 px-6">
-                          <span className="visual-sync-title text-[9px] font-medium text-slate-400 dark:text-slate-500 uppercase tracking-[0.25em] pointer-events-none truncate max-w-[240px]">
-                            {progress.title}
-                          </span>
-                          <span
-                            className={`visual-sync-indicator flex h-1 w-1 rounded-full ${progress.failed ? "bg-rose-500" : "bg-primary"} ${progress.running ? "animate-pulse" : ""}`}
-                          ></span>
-                        </div>
-                        <div className="w-[50px] shrink-0 flex justify-end">
-                          {progress.running && progress.opId ? (
-                            <button
-                              type="button"
-                              data-testid="sync-cancel"
-                              aria-label={`Cancel sync from ${progress.remote}`}
-                              disabled={progress.cancelling}
-                              onClick={() => void cancelSync()}
-                              className="text-[10px] font-bold uppercase tracking-wide text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white disabled:opacity-50"
-                            >
-                              Cancel
-                            </button>
-                          ) : null}
-                        </div>
-                      </div>
-                      <div
-                        id="visual-sync-scroll-viewport"
-                        ref={viewportRef}
-                        className="flex-1 overflow-y-auto p-4 bg-white dark:bg-black/95 custom-scrollbar selection:bg-primary/20"
+                      <pre
+                        id="visual-sync-progress-line"
+                        className={`m-0 font-mono text-[11px] leading-relaxed ${progress.failed ? "text-rose-700 dark:text-rose-400" : "text-emerald-700 dark:text-emerald-400/90"} whitespace-pre-wrap break-all`}
                       >
-                        <pre
-                          id="visual-sync-progress-line"
-                          className={`m-0 font-mono text-[11px] leading-relaxed ${progress.failed ? "text-rose-500" : "text-emerald-700 dark:text-emerald-400/90"} whitespace-pre-wrap break-all`}
-                        >
-                          {progress.lines.join("\n")}
-                        </pre>
-                      </div>
+                        {progress.lines.join("\n")}
+                      </pre>
                     </div>
                   </div>
-                </div>
+                </>
               ) : (
                 <div className="p-8 text-center text-slate-500 border border-dashed border-(--bg-secondary) rounded-xl">
                   {notice}

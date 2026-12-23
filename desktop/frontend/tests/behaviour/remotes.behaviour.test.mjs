@@ -748,7 +748,7 @@ const operationFixture = (method, result) => ({
  * Reloads the page with a sync already running: the fixture is installed by the
  * preview control itself, before the app mounts and first asks for the ops.
  */
-async function openRemotesWithRunningSync(session) {
+async function openRemotesWithRunningSync(session, { reveal = true } = {}) {
   const running = operationFixture("ListOps", [
     { ID: SYNC_ID, Project: "sample-project", Kind: "sync", Args: ["staging", "db"] },
   ]);
@@ -773,15 +773,28 @@ async function openRemotesWithRunningSync(session) {
   // Installing the remotes fixtures replaces the running op; the app keeps what
   // it read on mount until the next operations:changed.
   await openRemotes(session);
+  if (!reveal) return;
+  await session.evaluate(`window.__govardPreview.pushEvent("sync:output", "restored output line\\n")`);
   await session.waitFor(`document.querySelector("${CANCEL}") !== null`, true);
 }
 
 test("a sync that was already running is shown after a reload", async (t) => {
   const session = await withPreview(t);
   if (!session) return;
-  await openRemotesWithRunningSync(session);
+  await openRemotesWithRunningSync(session, { reveal: false });
 
   assert.equal(await session.evaluate(`${PRESET}.disabled`), true);
+  const panel = `document.getElementById("visual-sync-progress-container")`;
+  assert.equal(
+    await session.evaluate(`(() => {
+      const el = ${panel};
+      return el.classList.contains("hidden") || el.getBoundingClientRect().width === 0;
+    })()`),
+    true,
+    "the log stays hidden until the sync produces output",
+  );
+  await session.evaluate(`window.__govardPreview.pushEvent("sync:output", "restored output line\\n")`);
+  await session.waitFor(`${panel}.classList.contains("hidden")`, false);
   assert.equal(
     await session.evaluate(`${PANEL}.includes("Reconnected to a running sync. Earlier output is not shown.")`),
     true,
@@ -833,4 +846,189 @@ test("another project's result does not end this sync", async (t) => {
   assert.equal(await session.evaluate(`${PANEL}.includes("[SUCCESS]")`), false);
   assert.equal(await session.evaluate(`document.querySelector("${CANCEL}") !== null`), true);
   assert.equal(await session.evaluate(`${PRESET}.disabled`), true);
+});
+
+
+test("the log appears only when the sync has output", async (t) => {
+  const session = await withPreview(t);
+  if (!session) return;
+
+  await session.send("Emulation.setDeviceMetricsOverride", {
+    ...VIEWPORT,
+    deviceScaleFactor: 1,
+    mobile: false,
+  });
+  await openRemotes(session);
+  await openModal(session, "db");
+  await session.waitFor(
+    `document.querySelectorAll("#syncModalOptionsContainer input").length`,
+    2,
+  );
+  await clickPreview(session);
+  await session.waitFor(
+    `document.querySelector("${PLAN}").textContent.includes("full snapshot")`,
+    true,
+  );
+  await session.evaluate(`${CONFIRM}.click()`);
+  await session.waitFor(
+    `window.__govardPreview.getCalls().some((c) => c.method === "RunRemoteSync")`,
+    true,
+  );
+
+  const panel = `document.getElementById("visual-sync-progress-container")`;
+  assert.equal(
+    await session.evaluate(`${panel}.classList.contains("hidden")`),
+    true,
+    "no log before the sync produces output",
+  );
+  assert.equal(
+    await session.evaluate(`document.querySelector("#remotes [data-testid='sync-cancel']") === null`),
+    true,
+    "the log's Cancel is not rendered while the log is hidden",
+  );
+
+  await session.evaluate(`window.__govardPreview.pushEvent("sync:output", "pulling tables\\n")`);
+  await session.waitFor(`${panel}.classList.contains("hidden")`, false);
+  const widths = await session.evaluate(`(() => {
+    const panel = ${panel};
+    const cards = document.getElementById("remotesCards");
+    return {
+      panel: panel.getBoundingClientRect().width,
+      cards: cards.getBoundingClientRect().width,
+    };
+  })()`);
+  assert.ok(widths.panel > 0, "the visible log has width");
+  assert.ok(
+    Math.abs(widths.panel - widths.cards) < 1,
+    `the log spans the cards width (${widths.panel} vs ${widths.cards})`,
+  );
+  assert.equal(
+    await session.evaluate(
+      `document.querySelectorAll("#visual-source-box, #visual-source-badge, #visual-source-name, #visual-source-host, #visual-center-ring, #visual-center-icon").length`,
+    ),
+    0,
+    "the source-to-destination diagram is gone",
+  );
+});
+
+test("the card actions sit in two rows of one line each", async (t) => {
+  const session = await withPreview(t);
+  if (!session) return;
+
+  await session.send("Emulation.setDeviceMetricsOverride", {
+    width: 1200,
+    height: 800,
+    deviceScaleFactor: 1,
+    mobile: false,
+  });
+  await openRemotes(session);
+
+  const result = await session.evaluate(`(() => {
+    const card = document.querySelector("#remotesList [data-testid='remote-card'][data-remote-name='staging']");
+    const pull = [...card.querySelectorAll("[data-testid='open-sync-modal']")];
+    const open = [...card.querySelectorAll("[data-testid='open-remote-shell'], [data-testid='open-remote-db'], [data-testid='open-remote-sftp'], [data-testid='open-deploy']")];
+    const lineCount = (el) => {
+      const rects = [];
+      const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+      let node;
+      while ((node = walker.nextNode())) {
+        if (!node.textContent.trim()) continue;
+        if (node.parentElement?.closest(".material-symbols-outlined")) continue;
+        const range = document.createRange();
+        range.selectNodeContents(node);
+        rects.push(...[...range.getClientRects()].filter((r) => r.width > 0 && r.height > 0));
+      }
+      return new Set(rects.map((r) => Math.round(r.top))).size;
+    };
+    return {
+      pullCount: pull.length,
+      openCount: open.length,
+      pullTops: [...new Set(pull.map((el) => Math.round(el.getBoundingClientRect().top)))],
+      openTops: [...new Set(open.map((el) => Math.round(el.getBoundingClientRect().top)))],
+      wrapped: [...pull, ...open].filter((el) => lineCount(el) > 1).map((el) => el.textContent.trim()),
+    };
+  })()`);
+  assert.equal(result.pullCount, 3, "three pull buttons on the card");
+  assert.equal(result.openCount, 4, "four open actions on the card");
+  assert.equal(result.pullTops.length, 1, `pull buttons share one row: ${result.pullTops}`);
+  assert.equal(result.openTops.length, 1, `open buttons share one row: ${result.openTops}`);
+  assert.deepEqual(result.wrapped, [], "every action label stays on one line");
+});
+
+test("Deploy opens the Deploy tab with that remote selected and starts nothing", async (t) => {
+  const session = await withPreview(t);
+  if (!session) return;
+
+  await session.send("Emulation.setDeviceMetricsOverride", {
+    ...VIEWPORT,
+    deviceScaleFactor: 1,
+    mobile: false,
+  });
+  await openRemotes(session);
+  const before = JSON.parse(
+    await session.evaluate(`JSON.stringify(window.__govardPreview.getCalls())`),
+  ).length;
+
+  await session.evaluate(
+    `document.querySelector("#remotesList [data-testid='remote-card'][data-remote-name='production'] [data-testid='open-deploy']").click()`,
+  );
+  await session.waitFor(
+    `document.getElementById("tab-deploy").classList.contains("active")`,
+    true,
+  );
+  await session.waitFor(
+    `document.querySelector('[data-testid="deploy-remote-picker"]').value`,
+    "production",
+    { timeoutMs: 10000 },
+  );
+  await session.waitFor(
+    `window.__govardPreview.getCalls().some((c) => c.method === "DeployPlan" && c.args[1] === "production")`,
+    true,
+    { timeoutMs: 10000 },
+  );
+
+  const calls = JSON.parse(
+    await session.evaluate(`JSON.stringify(window.__govardPreview.getCalls())`),
+  ).slice(before);
+  const reads = calls.filter((call) =>
+    ["DeployPlan", "DeployCheck", "DeployStatus", "ListReleases"].includes(call.method),
+  );
+  assert.ok(reads.length > 0, "opening Deploy reads deploy state");
+  for (const call of reads) {
+    assert.equal(call.args[1], "production", `${call.method} targets the chosen remote`);
+  }
+  const mutations = [
+    "PreviewRollback",
+    "ApplyRollback",
+    "PreviewSandboxUp",
+    "SandboxUp",
+    "PreviewSandboxDown",
+    "SandboxDown",
+  ];
+  assert.deepEqual(
+    calls.filter((call) => mutations.includes(call.method)).map((call) => call.method),
+    [],
+    "opening Deploy starts nothing",
+  );
+});
+
+test("a sync that fails before any output shows its reason", async (t) => {
+  const session = await withPreview(t);
+  if (!session) return;
+
+  await openRemotesWithRunningSync(session, { reveal: false });
+  await session.evaluate(
+    `window.__govardPreview.pushEvent("sync:failed", ${JSON.stringify({
+      opId: SYNC_ID,
+      project: "sample-project",
+      message: "disk full",
+    })})`,
+  );
+  const panel = `document.getElementById("visual-sync-progress-container")`;
+  await session.waitFor(`${panel}.classList.contains("hidden")`, false);
+  assert.equal(
+    await session.evaluate(`${PANEL}.includes("disk full")`),
+    true,
+    "the failure reason reaches the log even with no earlier output",
+  );
 });

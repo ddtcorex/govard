@@ -58,7 +58,7 @@ const currentTarget = (): LogTarget => {
 const serviceChipClass = (active: boolean) =>
   `h-7 px-3 rounded-md text-xs font-semibold whitespace-nowrap border transition-colors ${
     active
-      ? "bg-primary/20 text-primary dark:text-white border-primary/30 shadow-[0_0_12px_rgba(13,242,89,0.1)]"
+      ? "bg-primary/10 text-primary dark:text-white border-primary/30 shadow-[0_0_12px_rgba(13,242,89,0.1)]"
       : "text-text-tertiary dark:text-slate-400 border-transparent hover:text-text-primary dark:hover:text-white hover:bg-slate-100 dark:hover:bg-surface-secondary transition-all"
   }`;
 

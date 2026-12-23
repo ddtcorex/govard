@@ -15,10 +15,11 @@ import {
   notificationLevel,
 } from "./modules/operation-center.js";
 import { resolveSyncPresetConfig } from "./modules/remotes.js";
-import { createSettingsController } from "./modules/settings.js";
+import { createSettingsController, editorHintLabel } from "./modules/settings.js";
 import { createUpdateNotifierModel } from "./modules/update-notifier.js";
 import { createElement } from "react";
 import { mountIsland } from "./islands/mount.js";
+import { ActivityStrip } from "./islands/ActivityStrip.tsx";
 import { LogsTab } from "./islands/LogsTab.tsx";
 import { MetricsFooter } from "./islands/MetricsFooter.tsx";
 import { SettingsDrawer } from "./islands/SettingsDrawer.tsx";
@@ -162,6 +163,7 @@ const showConfirm = ({
   icon = "help",
   confirmText = "Confirm",
   cancelText = "Cancel",
+  danger = false,
 }) => {
   return new Promise((resolve) => {
     if (
@@ -185,6 +187,7 @@ const showConfirm = ({
     if (refs.confirmIcon) refs.confirmIcon.textContent = icon;
     refs.confirmConfirmBtn.textContent = confirmText;
     refs.confirmCancelBtn.textContent = cancelText;
+    refs.confirmConfirmBtn.classList.toggle("is-danger", Boolean(danger));
 
     // Baseline dialog focus contract, mirroring ui/modal.js's confirm path:
     // opening moves focus into the dialog, closing hands it back.
@@ -200,8 +203,10 @@ const showConfirm = ({
     const cleanup = () => {
       toggleModalBlur(false);
       refs.confirmModal.classList.remove("is-visible");
+      refs.confirmConfirmBtn.classList.remove("is-danger");
       refs.confirmConfirmBtn.removeEventListener("click", onConfirm);
       refs.confirmCancelBtn.removeEventListener("click", onCancel);
+      refs.confirmModal.inert = true;
       restoreConfirmFocus();
     };
 
@@ -209,6 +214,7 @@ const showConfirm = ({
     refs.confirmCancelBtn.addEventListener("click", onCancel);
     toggleModalBlur(true);
     refs.confirmModal.classList.add("is-visible");
+    refs.confirmModal.inert = false;
     if (refs.confirmCancelBtn) {
       refs.confirmCancelBtn.focus();
     } else {
@@ -370,6 +376,7 @@ const selectProject = async (project) => {
 };
 
 const switchTab = (tabId) => {
+  setState({ activeTab: tabId });
   // Hiding the logs tab stops env live first: the island's stopLive flips its
   // mode, whose effect cleanup stops the backend stream too, so no orphaned
   // stream outlives the tab.
@@ -382,9 +389,9 @@ const switchTab = (tabId) => {
   const tabContents = document.querySelectorAll(".tab-content");
 
   tabLinks.forEach((l) => {
-    l.className = "border-transparent text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:border-slate-300 dark:hover:border-slate-500 whitespace-nowrap py-4 px-4 border-b-2 font-bold text-sm flex items-center gap-2 transition-all";
+    l.className = "border-transparent text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:border-slate-300 dark:hover:border-slate-500 whitespace-nowrap py-3 px-4 border-b-2 font-bold text-sm flex items-center gap-2 transition-all";
     if (l instanceof HTMLElement && l.dataset.tab === tabId) {
-      l.className = "border-primary text-primary dark:text-white whitespace-nowrap py-4 px-4 border-b-2 font-bold text-sm flex items-center gap-2 transition-all active";
+      l.className = "border-primary text-primary dark:text-white whitespace-nowrap py-3 px-4 border-b-2 font-bold text-sm flex items-center gap-2 transition-all active";
     }
   });
 
@@ -447,7 +454,7 @@ const switchTab = (tabId) => {
 
     // Standardize header styling across all tabs
     tabs.className = showPrimaryTabs
-      ? "border-b border-[#22492f] shrink-0 bg-background-dark sticky top-0 z-10 w-full"
+      ? "border-b border-border-primary shrink-0 bg-background-dark sticky top-0 z-10 w-full"
       : "hidden";
     tabsInner.className = "w-full";
   }
@@ -630,6 +637,16 @@ const openServiceContext = async (project, service) => {
 // hands the stub back on unmount. The preview (preview/bootstrap.js) sets a
 // short interval so a behaviour test can observe the polling stop on unmount;
 // production never defines that global.
+const activityStripIsland = mountIsland(
+  "activityStripIsland",
+  createElement(ActivityStrip, {
+    bridge: desktopBridge,
+    onOpen: () => switchTab("operations"),
+    onStatus: setStatus,
+    onToast: showToast,
+  }),
+);
+
 const METRICS_REFRESH_STUB = async () => null;
 let refreshMetrics = METRICS_REFRESH_STUB;
 const metricsIsland = mountIsland(
@@ -696,6 +713,11 @@ const remotesIsland = mountIsland(
     onStatus: setStatus,
     onToast: showToast,
     onOpenSyncModal: (remote, preset) => void syncModalApi.open(remote, preset),
+    // Deploy opens the Deploy tab with that remote selected and starts nothing.
+    onOpenDeploy: (remote) => {
+      deployApi.selectRemote(remote);
+      switchTab("deploy");
+    },
     // A finished or failed sync refreshes the dashboard, which is what reloads
     // the remotes list itself - the island is the reader of the same store.
     onSyncSettled: () => refreshDashboard({ silent: true }),
@@ -711,6 +733,7 @@ const remotesIsland = mountIsland(
 // reach it without a second fetch path.
 const DEPLOY_API_STUB = {
   refresh: async () => {},
+  selectRemote: () => {},
 };
 let deployApi = DEPLOY_API_STUB;
 
@@ -825,6 +848,7 @@ const refreshDashboard = createDashboardRefresher({
   getState,
   setState,
   projectKey,
+  selectProject: setSelectedProject,
   refreshServiceSelector,
   renderAllSkeletons,
   setStatus,
@@ -921,7 +945,6 @@ const actionsController = createActionsController({
   bridge: desktopBridge,
   getProject: () => getState().selectedProject,
   refreshDashboard,
-  renderSkeletons: renderAllSkeletons,
   onStatus: setStatus,
   onToast: showToast,
   onToastLoading: showLoadingToast,
@@ -932,6 +955,7 @@ const settingsController = createSettingsController({
   refs,
   onStatus: setStatus,
   onToast: showToast,
+  onApply: (settings) => setText(byId("openIdeHint"), editorHintLabel(settings.codeEditor)),
 });
 
 // The update prompt is a React island over a headless model; the model owns the
@@ -1344,6 +1368,7 @@ if (document.readyState === "loading") {
 window.addEventListener("beforeunload", () => {
   updateNotifierModel.clearTimers();
   updatePromptIsland?.unmount();
+  activityStripIsland?.unmount();
   metricsIsland?.unmount();
   logsIsland?.unmount();
   settingsIsland?.unmount();

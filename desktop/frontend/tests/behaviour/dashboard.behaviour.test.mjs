@@ -130,7 +130,7 @@ test("the sidebar list, the hero and the dashboard cards render from the fixture
   );
   assert.equal(
     await session.evaluate(`document.querySelectorAll("#envVarsList [data-testid='env-var-row']").length`),
-    2,
+    3,
     "the environment variables of the selected project render",
   );
 
@@ -144,6 +144,53 @@ test("the sidebar list, the hero and the dashboard cards render from the fixture
   const shot = await session.screenshot({ x: 0, y: 0, ...viewport });
   assert.ok(shot.length > 0, "the scenario captures the rendered dashboard");
   writeFileSync(join(tmpdir(), "dashboard-island.png"), shot);
+
+  assert.deepEqual(session.consoleErrors, []);
+});
+
+test("light theme text, the file manager wording and inactive opacity", async (t) => {
+  const session = await withPreview(t);
+  if (!session) return;
+  await session.send("Emulation.setDeviceMetricsOverride", {
+    width: 1200,
+    height: 800,
+    deviceScaleFactor: 1,
+    mobile: false,
+  });
+  await loadDashboardFixture(session);
+  await session.evaluate(`document.querySelector('${DASHBOARD_TAB}').click()`);
+  await session.waitFor(`document.getElementById("tab-dashboard").classList.contains("active")`, true);
+  await session.evaluate(`document.documentElement.classList.remove("dark")`);
+  await quiet(session, 600);
+
+  assert.equal(
+    await session.evaluate(`document.getElementById("tab-dashboard").textContent.includes("Show in file manager")`),
+    true,
+    "the file action uses the file-manager wording",
+  );
+  assert.equal(
+    await session.evaluate(`document.getElementById("tab-dashboard").textContent.includes("Show in Finder")`),
+    false,
+    "the Finder wording is gone",
+  );
+
+  const green = "rgb(4, 120, 87)";
+  const colors = await session.evaluate(`JSON.stringify({
+    tab: getComputedStyle(document.querySelector('[data-action="switch-tab"].active')).color,
+    status: getComputedStyle(document.getElementById("status")).color,
+    badge: getComputedStyle(document.getElementById("projectStatusBadge")).color,
+  })`);
+  const parsed = JSON.parse(colors);
+  assert.equal(parsed.tab, green, "the active tab uses the dark green text token in light theme");
+  assert.equal(parsed.status, green, "the status line uses the dark green text token in light theme");
+  assert.equal(parsed.badge, green, "the status badge uses the dark green text token in light theme");
+
+  await session.evaluate(`document.documentElement.classList.add("dark")`);
+  await quiet(session, 600);
+  const opacity = await session.evaluate(
+    `Number(getComputedStyle(document.querySelector("#envList [data-testid='env-card'][data-env='second-project']")).opacity)`,
+  );
+  assert.ok(opacity >= 0.75, `inactive environment card stays readable in dark theme, opacity ${opacity}`);
 
   assert.deepEqual(session.consoleErrors, []);
 });
@@ -213,6 +260,56 @@ test("a service card's logs button opens that service's logs", async (t) => {
   assert.ok(args.length > before, "the card must load the service's logs");
   assert.deepEqual(args.at(-1).slice(0, 2), ["sample-project", "php"]);
 
+  assert.deepEqual(session.consoleErrors, []);
+});
+
+test("secret env vars are masked and still copy their real value", async (t) => {
+  const session = await withPreview(t);
+  if (!session) return;
+  await loadDashboardFixture(session);
+  await session.waitFor(
+    `document.querySelectorAll("#envVarsList [data-testid='env-var-row']").length`,
+    3,
+    { timeoutMs: 10000 },
+  );
+  await session.evaluate(`document.querySelector('${DASHBOARD_TAB}').click()`);
+  await session.waitFor(`document.getElementById("tab-dashboard").classList.contains("active")`, true);
+
+  const keyRow = `[...document.querySelectorAll("#envVarsList [data-testid='env-var-row']")]
+    .find((row) => row.textContent.includes("APP_KEY"))`;
+  assert.equal(
+    await session.evaluate(`(${keyRow}).textContent.includes(${JSON.stringify("\u2022".repeat(8))})`),
+    true,
+    "a secret env var shows eight bullets",
+  );
+  assert.equal(
+    await session.evaluate(`document.getElementById("envVarsList").outerHTML.includes("base64-secret-value")`),
+    false,
+    "the real secret must never reach the DOM",
+  );
+  assert.equal(
+    await session.evaluate(`document.querySelectorAll("#tab-dashboard [data-action='open-folder'], #tab-dashboard [data-action='open-ide'], #tab-dashboard [data-action='open-db-client'], #tab-dashboard [data-action='open-mail-client']").length`),
+    4,
+    "quick actions keep their four buttons",
+  );
+
+  await session.evaluate(`(() => {
+    window.__copied = [];
+    navigator.clipboard.writeText = (text) => {
+      window.__copied.push(text);
+      return Promise.resolve();
+    };
+  })()`);
+  await session.evaluate(`(${keyRow}).click()`);
+  await session.waitFor(
+    `window.__copied && window.__copied.length === 1`,
+    true,
+  );
+  assert.deepEqual(
+    JSON.parse(await session.evaluate(`JSON.stringify(window.__copied)`)),
+    ["base64-secret-value"],
+    "clicking the row copies the real value",
+  );
   assert.deepEqual(session.consoleErrors, []);
 });
 

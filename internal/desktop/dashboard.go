@@ -12,6 +12,7 @@ import (
 	"sync"
 
 	"govard/internal/conventions"
+	"govard/internal/deploy"
 	"govard/internal/engine"
 	"govard/internal/frameworks"
 	"govard/internal/projectstores"
@@ -645,6 +646,16 @@ func appendDeleteWarnings(base, output string) string {
 	return base + "\n" + strings.Join(kept, "\n")
 }
 
+// sandboxProjectName is the name a project's sandbox was created under: the
+// config's, or the registry's when the config is gone.
+func sandboxProjectName(root string) string {
+	if config, _, err := engine.LoadConfigFromDir(root, true); err == nil && config.ProjectName != "" {
+		return config.ProjectName
+	}
+	entry, _ := engine.GetProjectRegistryEntry(root)
+	return entry.ProjectName
+}
+
 func (s *EnvironmentService) DeleteProject(projectQuery string) (res string, err error) {
 	defer RecoverPanic(&err, "DeleteProject")
 	if projectQuery == "" {
@@ -677,6 +688,7 @@ func (s *EnvironmentService) DeleteProject(projectQuery string) (res string, err
 	// captured, not pointed at the desktop's own stdout: warnings surface
 	// in the result instead of vanishing into the app log.
 	deleteOut := newLockedDeleteBuffer(deleteOutputMax)
+	deploy.CleanupProjectSandbox(s.lifecycleContext(), sandboxProjectName(root), root, deleteOut, deleteOut)
 	if err := engine.DeleteProject(s.lifecycleContext(), root, deleteOut, deleteOut); err != nil {
 		return "", err
 	}

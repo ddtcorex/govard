@@ -62,18 +62,28 @@ test("delete confirm escapes the project name", async () => {
     "raw markup from a project name must not reach the dialog",
   );
   assert.match(html, /&lt;img src=x onerror=&quot;alert\(1\)&quot;&gt;/);
-  assert.match(html, /PERMANENTLY delete project/);
+  assert.match(html, /Docker containers/i, "the dialog names the Docker containers that go");
+  assert.match(html, /local database/i, "the dialog names the local database that goes");
+  assert.match(html, /sandbox/i, "the dialog names the deploy sandbox that goes");
+  assert.match(html, /source code stays/i, "the dialog says the source code stays");
+  assert.match(html, /snapshot/i, "the dialog says only a snapshot can bring the database back");
+  assert.equal(
+    /PERMANENTLY delete project/.test(html),
+    false,
+    "the old permanent-delete copy is gone",
+  );
+  assert.ok(
+    buildDeleteConfirmMessage("sample-project").includes("sample-project"),
+    "the dialog names the project",
+  );
 });
 
-// An environment action raises the sidebar's loading frame before it runs, and
-// only the dashboard refresh closes it. The success path refreshed; the failure
-// path did not, so a failed start/stop/restart left the skeleton up until some
-// unrelated refresh happened. The frame is modelled here the way main.js wires
-// it: renderSkeletons raises it and refreshDashboard publishes and lowers it.
-test("a failed environment action still closes the loading frame it raised", async (t) => {
+// Environment actions no longer blank the sidebar with a loading frame: the
+// list stays up and shows the row's own busy state. A failure path still
+// refreshes once, silently, so partial container state is re-read.
+test("a failed environment action refreshes once, silently", async (t) => {
   t.mock.timers.enable({ apis: ["setTimeout"] });
   const { createActionsController } = await loadActionsModule();
-  let loading = false;
   const refreshes = [];
   const toasts = [];
   const controller = createActionsController({
@@ -85,10 +95,6 @@ test("a failed environment action still closes the loading frame it raised", asy
     getProject: () => "sample-project",
     refreshDashboard: async (options) => {
       refreshes.push(options);
-      loading = false;
-    },
-    renderSkeletons: () => {
-      loading = true;
     },
     onStatus: () => {},
     onToast: (message, tone) => toasts.push({ message, tone }),
@@ -96,7 +102,6 @@ test("a failed environment action still closes the loading frame it raised", asy
 
   await controller.handle("env-start");
 
-  assert.equal(loading, false, "the loading frame must not outlive a failed action");
   assert.deepEqual(refreshes, [{ silent: true }], "the failure path refreshes once, silently");
   assert.equal(toasts.length, 1);
   assert.equal(toasts[0].tone, "error");

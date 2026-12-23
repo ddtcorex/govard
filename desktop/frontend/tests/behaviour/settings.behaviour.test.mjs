@@ -224,6 +224,28 @@ test("the settings drawer renders the fixture and saves exactly one change per e
   assert.deepEqual(session.consoleErrors, []);
 });
 
+test("saving the editor updates the quick action hint", async (t) => {
+  const session = await withPreview(t);
+  if (!session) return;
+  await openDrawer(session);
+  await reloadSettings(session);
+  await session.waitFor(`document.getElementById("codeEditor").value`, "code", { timeoutMs: 8000 });
+  assert.equal(
+    await session.evaluate(`document.getElementById("openIdeHint").textContent.trim()`),
+    "Launch VS Code",
+    "an empty or code editor keeps the default hint",
+  );
+
+  await session.evaluate(inputValue("#codeEditor", "cursor"));
+  await session.evaluate(`document.querySelector('[data-testid="save-settings"]').click()`);
+  await session.waitFor(
+    `document.getElementById("openIdeHint").textContent`,
+    "Launch cursor",
+    { timeoutMs: 8000 },
+  );
+  assert.deepEqual(session.consoleErrors, []);
+});
+
 test("the drawer's update controls call the backend once and keep the hidden-class contract", async (t) => {
   const session = await withPreview(t);
   if (!session) return;

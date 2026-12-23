@@ -14,6 +14,7 @@ import {
   selectDoctorEntry,
 } from "../modules/health.js";
 import { useStore } from "../state/useStore.js";
+import { confirm } from "../ui/modal.js";
 import type { GlobalServiceRow } from "./GlobalServicesList.tsx";
 import { HealthPanels } from "./HealthPanels";
 import type { HealthPanelCallbacks } from "./HealthPanels.tsx";
@@ -70,7 +71,6 @@ const BULK_BUTTONS: Array<{
     icon: "stop",
     label: "Stop All",
     loadingLabel: "Stopping All...",
-    filled: true,
   },
   {
     action: "pull",
@@ -121,6 +121,18 @@ export function GlobalHealthHeader({ onBulkAction, health }: Props) {
   const runBulk = async (action: GlobalBulkAction) => {
     if (busy) {
       return;
+    }
+    if (action === "stop") {
+      const confirmed = await confirm({
+        title: "Stop all global services?",
+        message: "This stops every global service for every project.",
+        icon: "stop_circle",
+        confirmLabel: "Stop All",
+        cancelLabel: "Cancel",
+      });
+      if (!confirmed) {
+        return;
+      }
     }
     setBusy(action);
     try {
@@ -267,7 +279,7 @@ export function GlobalHealthHeader({ onBulkAction, health }: Props) {
                     {globalServiceIcon(service.id)}
                   </span>
                   <span className="text-text-primary/95">{service.name}</span>
-                  <span className="opacity-80">{formatStatusLabel(service.status)}</span>
+                  <span>{formatStatusLabel(service.status)}</span>
                 </span>
               );
             })

@@ -128,6 +128,23 @@ export function releaseWhenSettled(token, promise) {
   );
 }
 
+const ENV_ACTION_PROGRESS_LABELS = {
+  "env-start": "Starting...",
+  "env-restart": "Restarting...",
+  "env-stop": "Stopping...",
+  "env-pull": "Pulling images...",
+  "env-delete": "Deleting...",
+};
+
+/**
+ * @param {string} busyLabel the action id holding the project's env lock.
+ * @returns {string} the progress text for the control that started it, or ""
+ * when the lock belongs to something else (toggle-env, syncing, ...).
+ */
+export function envActionProgressLabel(busyLabel) {
+  return ENV_ACTION_PROGRESS_LABELS[String(busyLabel || "")] || "";
+}
+
 /**
  * Test seam: the store copy of the busy map. The registry stays the source of
  * truth; this only reads what the hero and sidebar render.

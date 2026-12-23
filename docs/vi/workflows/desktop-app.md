@@ -72,6 +72,14 @@ Island tải lại cả hai danh sách khi nhận sự kiện backend
 `OPERATIONS_CHANGED_EVENT` và `OPERATIONS_NOTIFICATION_EVENT` nằm trong
 `modules/operation-center.js`).
 
+Khi có thao tác đang chạy, thanh trạng thái ở chân trang hiển thị thao tác mới
+nhất: tên dễ đọc (ví dụ "Pull database from staging", không bao giờ là id nội
+bộ), project, thời gian đã chạy và nút Cancel. Chọn tên sẽ mở tab Operations,
+và liên kết tab mang tổng số thao tác đang chạy. Thanh này cập nhật từ
+`operations:changed` và `operations:notification`; bộ đếm 1 giây chỉ đẩy đồng
+hồ thời gian và không bao giờ tự gọi lại backend. Khi không có thao tác nào,
+văn bản trạng thái hiển thị như cũ.
+
 ### Đồng thời: một sync mỗi project
 
 - Mỗi project chỉ chạy một sync nền tại một thời điểm. `RunRemoteSync`
@@ -541,7 +549,12 @@ Onboarding phát hiện checkout DDEV và truyền `--migrate-from ddev` cho `in
 Tab Remotes đọc các sync đang chạy từ `ListOps` khi mở và ở mỗi sự kiện
 `operations:changed`, nên một sync đang chạy vẫn hiện lại sau khi tải lại
 trang: thẻ của nó vẫn bị khóa, và bảng sync mở lại (không hiển thị output
-trước đó) kèm nút Cancel.
+trước đó) kèm nút Cancel. Các thẻ
+chiếm toàn bộ chiều rộng, các nút pull nằm trên một hàng và SSH, Database,
+SFTP, Deploy trên hàng tiếp theo. Log sync nằm dưới các thẻ, rộng
+toàn phần, và chỉ hiện khi sync đang theo dõi đã có output hoặc dòng kết quả
+cuối cùng. Deploy mở tab Deploy với remote đó được chọn trước và không khởi
+chạy gì cả.
 
 | Thao tác | Hành vi |
 | :--- | :--- |
@@ -753,6 +766,69 @@ không có container, để `main.js` vẫn khởi động được trên trang 
 | `desktop/frontend/modules/` | Các module tính năng (dashboard, logs, remotes, v.v.) |
 | `desktop/frontend/ui/toast.js` | Hệ thống hiển thị thông báo toast |
 | `desktop/frontend/utils/dom.js` | Các helper xử lý DOM dùng chung |
+
+### Bố cục cửa sổ (Window layout)
+
+Cửa sổ nhỏ nhất là 1200x640. Các điều khiển ứng dụng (Restart Application,
+Settings, và avatar cùng tên người dùng) nằm ở chân sidebar, dưới New
+Environment. Bảy liên kết tab dùng padding dọc gọn hơn (`py-3`) để dải tab
+chiếm ít chiều cao hơn, và dải tab vẫn dính (sticky) khi nội dung cuộn.
+
+### Thẻ dự án (Project card)
+
+Thẻ dự án có hai kích thước, chọn theo tab đang hiển thị trong store dùng
+chung. Ở Dashboard glyph là 80 px và thẻ hiển thị tên dự án, badge trạng thái,
+URL, badge nhánh git và badge công nghệ. Ở sáu tab còn lại glyph là 40 px, badge
+công nghệ bị ẩn, và badge nhánh nằm cạnh badge trạng thái. Tiêu đề và URL được
+cắt ngắn với giá trị đầy đủ trong tooltip `title`. Ở cửa sổ 1200x800 nội dung
+bắt đầu cách mép trên không quá 220 px ở Dashboard và 155 px ở các tab còn lại.
+
+### Hành động dự án (Project actions)
+
+Restart (Start khi dự án đang dừng) là nút chính. Stop là nút trung tính có nhãn
+chữ và bị ẩn khi dự án đang dừng. Pull images và Delete project nằm trong menu
+"...", Delete ở cuối và được ngăn cách bằng vạch chia; menu đóng khi nhấn Escape,
+khi bấm ra ngoài và sau khi chọn, đồng thời trả focus về nút của nó, và các mục
+di chuyển bằng phím mũi tên, Home và End. Trong khi một hành động đang chạy, chỉ
+điều khiển đã bắt đầu hành động đó hiển thị spinner và nhãn tiến độ
+("Starting...", "Restarting...", "Stopping...", "Pulling images...",
+"Deleting..."); mọi hành động khác của dự án bị vô hiệu hóa với nhãn bình
+thường.
+
+### Hộp thoại mất dữ liệu và giá trị bí mật
+
+Hộp thoại xác nhận dùng chung có biến thể nguy hiểm (danger): nút xác nhận đỏ
+với chữ trắng và icon của hộp thoại chuyển đỏ. Hộp thoại xóa dự án dùng biến
+thể này, nêu tên dự án, nói rõ container Docker, cơ sở dữ liệu local và sandbox
+deploy bị xóa, mã nguồn vẫn còn, và chỉ snapshot mới khôi phục được cơ sở dữ
+liệu; nút xác nhận ghi "Delete project and data". Khi dự án đang chọn bị xóa, dự
+án đầu tiên còn lại trong danh sách được chọn. Hai nút xác nhận import và khôi phục
+snapshot ở tab Data dùng cùng kiểu nguy hiểm này. Khi hộp thoại đóng, modal là
+`inert`, nên focus bàn phím không bao giờ vào được bên trong.
+
+Biến môi trường có tên chứa `KEY`, `PASS`, `SECRET`, `TOKEN`, `SALT`,
+`CREDENTIAL` hoặc `AUTH` hiển thị tám dấu chấm thay cho giá trị, và mật khẩu
+nằm trong giá trị URL được che (`mysql://user:****@host/db`) với mọi tên khóa.
+Bấm vào dòng vẫn sao chép giá trị thật.
+
+### Giao diện sáng, màu chữ và nhãn editor
+
+Hai tiện ích màu chữ `text-primary` và `text-slate-500` đi qua token chữ của
+theme (`--primary-text` và `--text-tertiary`), nên chữ xanh dùng xanh lá đậm
+của giao diện sáng ở chế độ sáng và mọi tab giữ độ tương phản ít nhất 4.5:1 ở
+cả hai theme; nền tô và glyph Material vẫn dùng màu primary sáng. Môi trường
+không hoạt động trong sidebar giữ độ mờ 80% ở theme tối để
+dòng vẫn đọc được. Nút mở thư mục ghi "Show in file manager". Gợi ý Open IDE
+nêu lệnh editor đã cấu hình: "Launch VS Code" khi ô editor trống hoặc là
+`code`, ngược lại là `Launch <command>`; gợi ý cập nhật khi nạp cài đặt và sau
+khi lưu.
+
+### Global Services
+
+Ở cửa sổ thấp, trang Global Services cuộn theo trang để Doctor, Audit, danh
+sách dịch vụ và khung log luôn tới được; hai khung dịch vụ và log nằm trong một
+hàng có chiều cao cố định. Stop All dùng kiểu bề mặt trung tính như Pull All và
+hỏi xác nhận trước khi dừng mọi global service của mọi dự án.
 
 ### Hành vi ở chế độ test (Test Mode)
 

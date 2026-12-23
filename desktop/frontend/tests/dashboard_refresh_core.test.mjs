@@ -63,6 +63,9 @@ const setup = (overrides = {}) => {
     getState: () => state,
     setState: (patch) => Object.assign(state, patch || {}),
     projectKey: (env = {}) => env.Project || env.project || env.Name || env.name || "",
+    selectProject: (project) => {
+      state.selectedProject = project;
+    },
     refreshServiceSelector: () => {},
     renderAllSkeletons: () => {
       skeletons.push(true);
@@ -147,4 +150,22 @@ test("a failing dashboard fetch keeps real state and still refreshes every panel
     assert.equal(panels[name].started, true, `${name} must still have run`);
   }
   assert.equal(statuses.at(-1), "Status: Error");
+});
+
+test("a selected project that is gone from the list hands over to the first one left", async () => {
+  const { state, panels, refreshDashboard } = setup();
+  for (const name of PANEL_NAMES) panels[name].gate.resolve(null);
+  await refreshDashboard({ silent: true });
+  assert.equal(state.selectedProject, "sample-project");
+});
+
+test("a selected project that is still listed stays selected", async () => {
+  const { state, panels, refreshDashboard } = setup({
+    loadDashboard: async () => ({
+      environments: [{ Name: "sample-project" }, { Name: "stale-project" }],
+    }),
+  });
+  for (const name of PANEL_NAMES) panels[name].gate.resolve(null);
+  await refreshDashboard({ silent: true });
+  assert.equal(state.selectedProject, "stale-project");
 });

@@ -8,6 +8,7 @@ import (
 	"strings"
 
 	"govard/internal/cli"
+	"govard/internal/deploy"
 	"govard/internal/engine"
 	"govard/internal/projectstores"
 	"govard/internal/ui"
@@ -194,7 +195,7 @@ func runProjectDelete(cmd *cobra.Command, query string) error {
 	fmt.Fprintln(human)
 
 	spinner := ui.StartSpinner(human, "Cleaning up resources...")
-	cleanupProjectSandbox(cmd.Context(), match.ProjectName, match.Path, ui.NewPtermWriter(pterm.Info.WithWriter(human)), ui.NewPtermWriter(pterm.Error.WithWriter(human)))
+	deploy.CleanupProjectSandbox(cmd.Context(), match.ProjectName, match.Path, ui.NewPtermWriter(pterm.Info.WithWriter(human)), ui.NewPtermWriter(pterm.Error.WithWriter(human)))
 	err = engine.DeleteProject(cmd.Context(), match.Path, ui.NewPtermWriter(pterm.Info.WithWriter(human)), ui.NewPtermWriter(pterm.Error.WithWriter(human)))
 	if err != nil {
 		spinner.Fail(err.Error())
@@ -232,7 +233,7 @@ func runUnregisteredDelete(cmd *cobra.Command, art engine.ProjectArtifacts) erro
 	fmt.Fprintln(human)
 
 	spinner := ui.StartSpinner(human, "Cleaning up leftover resources...")
-	cleanupProjectSandbox(cmd.Context(), art.Name, art.Root, ui.NewPtermWriter(pterm.Info.WithWriter(human)), ui.NewPtermWriter(pterm.Error.WithWriter(human)))
+	deploy.CleanupProjectSandbox(cmd.Context(), art.Name, art.Root, ui.NewPtermWriter(pterm.Info.WithWriter(human)), ui.NewPtermWriter(pterm.Error.WithWriter(human)))
 	if err := engine.DeleteProjectByName(cmd.Context(), art, ui.NewPtermWriter(pterm.Info.WithWriter(human)), ui.NewPtermWriter(pterm.Error.WithWriter(human))); err != nil {
 		spinner.Fail(err.Error())
 		return err

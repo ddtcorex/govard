@@ -1,5 +1,7 @@
 const state = {
   sidebarMode: "global-services",
+  // The id of the visible tab; the project card sizes itself from it.
+  activeTab: "dashboard",
   environments: [],
   // The sidebar list shows its loading frame until main.js publishes the first
   // dashboard, and again for every non-silent refresh. It lives here and not in

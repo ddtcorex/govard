@@ -128,7 +128,7 @@ export function ToolPalette({ bridge, onStatus, onToast, registerApi }: Props) {
           if (prev && next.some((preset) => preset.id === prev)) return prev;
           return next.length > 0 ? String(next[0].id || "") : "";
         });
-        setNotice((prev) => (prev === NO_PROJECT_GUIDANCE ? IDLE_NOTICE : prev));
+        setNotice((prev) => (prev === "" ? prev : IDLE_NOTICE));
         await loadHistory(target);
       } catch (err) {
         const message = String(err instanceof Error ? err.message : err);
@@ -353,7 +353,7 @@ export function ToolPalette({ bridge, onStatus, onToast, registerApi }: Props) {
                     className="flex items-center gap-2 text-xs text-text-secondary dark:text-slate-400"
                   >
                     {specLabel(spec)}
-                    {spec.required && <span className="text-red-500">*</span>}
+                    {spec.required && <span className="text-red-700 dark:text-red-400">*</span>}
                     <input
                       data-testid={`tool-arg-${spec.name}`}
                       aria-label={specLabel(spec)}
