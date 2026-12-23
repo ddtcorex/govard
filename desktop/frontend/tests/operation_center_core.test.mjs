@@ -4,7 +4,7 @@ import { readFile } from "node:fs/promises";
 
 import {
   OPERATIONS_NOTIFICATION_EVENT,
-  SYNC_PROGRESS_EVENT,
+  OPERATIONS_CHANGED_EVENT,
   isRetryable,
   normalizeHistoryList,
   normalizeOpList,
@@ -58,13 +58,13 @@ test("normalizeHistoryList keeps terminal records with status and message", () =
   assert.equal(records[1].status, "completed");
 });
 
-// Only failed ops show Retry: succeeded, cancelled, and interrupted records
-// must never offer a replay.
-test("isRetryable is true for failed ops only", () => {
-  assert.equal(isRetryable({ status: "failed" }), true);
-  assert.equal(isRetryable({ status: "completed" }), false);
-  assert.equal(isRetryable({ status: "cancelled" }), false);
-  assert.equal(isRetryable({ status: "interrupted" }), false);
+// Only the backend knows whether a failed run has a replay path, so Retry
+// follows its flag and a bare failed status is not enough.
+test("isRetryable follows the backend flag, in either casing", () => {
+  assert.equal(isRetryable({ status: "failed", retryable: true }), true);
+  assert.equal(isRetryable({ status: "failed", Retryable: true }), true);
+  assert.equal(isRetryable({ status: "failed" }), false);
+  assert.equal(isRetryable(normalizeHistoryList([{ id: "a", retryable: true }]).records[0]), true);
   assert.equal(isRetryable({}), false);
 });
 
@@ -92,13 +92,13 @@ test("the island renders cancel for running ops and gated retry for history", as
   assert.ok(island.includes("listHistory"), "history must load through the bridge");
 });
 
-// The center stays live: progress and notification events refresh both lists.
-// The literals live once in the module; the island subscribes through them.
-test("the island refreshes on sync progress and operation notifications", async () => {
-  assert.equal(SYNC_PROGRESS_EVENT, "sync:progress");
+// The center stays live: every change to the running ops and every terminal
+// notification refreshes both lists. The literals live once in the module.
+test("the island refreshes on operation changes and notifications", async () => {
+  assert.equal(OPERATIONS_CHANGED_EVENT, "operations:changed");
   assert.equal(OPERATIONS_NOTIFICATION_EVENT, "operations:notification");
   const island = await readIsland();
-  assert.ok(island.includes("SYNC_PROGRESS_EVENT"), "missing the sync progress subscription");
+  assert.ok(island.includes("OPERATIONS_CHANGED_EVENT"), "missing the operation change subscription");
   assert.ok(island.includes("OPERATIONS_NOTIFICATION_EVENT"), "missing the operations notification subscription");
   assert.ok(island.includes("onEvent("), "missing the event subscription call");
 });

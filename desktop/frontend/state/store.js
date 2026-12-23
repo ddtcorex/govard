@@ -46,13 +46,10 @@ const state = {
   currentSyncPresetDefs: [],
   currentSyncRemote: "",
   currentSyncPreset: "",
-  // The remotes island owns these now: it is the only reader of "a sync is
-  // running", and main.js's delegate no longer writes them. Declared here so the
-  // store keeps naming its own shape ("" rather than null: the island compares
-  // them against a remote name).
-  syncingProject: "",
-  syncingRemote: "",
-  syncingPreset: "",
+  // The sync operations the backend reports as running. The remotes island owns
+  // them: it is their only writer and reader.
+  /** @type {Array<{id: string; project: string; remote: string; preset: string; startedAt: string}>} */
+  runningSyncs: [],
   /**
    * Project-scoped env-operation locks, keyed by project to the label holding
    * it (`env-start`, `env-stop`, ...). Published by modules/operations.js on

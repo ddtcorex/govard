@@ -968,7 +968,15 @@ func (s *DeployService) ApplyRollback(project string, token string, confirm bool
 		return RollbackResult{}, fmt.Errorf("a rollback for remote %q is already running", name)
 	}
 	defer cancel()
-	defer FinishOp(opID)
+	// A stop that reports through the result returns a nil error; the
+	// history still needs to know the run did not finish.
+	var outcome error
+	defer deferFinishOp(opCtx, opID, &outcome)
+	defer func() {
+		if outcome = err; res.Cancelled {
+			outcome = context.Canceled
+		}
+	}()
 	preview, err := spendDeployPreviewToken(token, deployPreviewRollback, root)
 	if err != nil {
 		return RollbackResult{}, err
@@ -1378,7 +1386,15 @@ func (s *DeployService) SandboxUp(project string, token string, confirm bool) (r
 		return SandboxUpResult{}, fmt.Errorf("a sandbox creation for this project is already running")
 	}
 	defer cancel()
-	defer FinishOp(opID)
+	// A stop that reports through the result returns a nil error; the
+	// history still needs to know the run did not finish.
+	var outcome error
+	defer deferFinishOp(opCtx, opID, &outcome)
+	defer func() {
+		if outcome = err; res.Cancelled {
+			outcome = context.Canceled
+		}
+	}()
 	preview, err := spendDeployPreviewToken(token, deployPreviewSandboxUp, root)
 	if err != nil {
 		return SandboxUpResult{}, err
@@ -1482,7 +1498,15 @@ func (s *DeployService) SandboxDown(project string, token string, confirm bool) 
 		return SandboxDownResult{}, fmt.Errorf("a sandbox removal for this project is already running")
 	}
 	defer cancel()
-	defer FinishOp(opID)
+	// A stop that reports through the result returns a nil error; the
+	// history still needs to know the run did not finish.
+	var outcome error
+	defer deferFinishOp(opCtx, opID, &outcome)
+	defer func() {
+		if outcome = err; res.Cancelled {
+			outcome = context.Canceled
+		}
+	}()
 	preview, err := spendDeployPreviewToken(token, deployPreviewSandboxDown, root)
 	if err != nil {
 		return SandboxDownResult{}, err

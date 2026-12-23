@@ -37,6 +37,29 @@ var operationRegistry = struct {
 	running map[string]operationEntry
 }{running: map[string]operationEntry{}}
 
+var operationsChangedHook = struct {
+	sync.Mutex
+	fn func(running int)
+}{}
+
+// setOperationsChangedHook installs the listener told after every register,
+// finish and cancel. It is called without the registry lock, so it may list
+// operations. nil clears it.
+func setOperationsChangedHook(fn func(running int)) {
+	operationsChangedHook.Lock()
+	defer operationsChangedHook.Unlock()
+	operationsChangedHook.fn = fn
+}
+
+func announceOperationsChanged(running int) {
+	operationsChangedHook.Lock()
+	fn := operationsChangedHook.fn
+	operationsChangedHook.Unlock()
+	if fn != nil {
+		fn(running)
+	}
+}
+
 // RegisterOp records a cancellable op, stamping StartedAt. Registering an
 // id that is already running is rejected (false) and the original entry is
 // kept, so a duplicate can never displace a cancel func and orphan its
@@ -63,6 +86,12 @@ func RegisterOp(id string, project string, kind string, cancel context.CancelFun
 // Different projects never block each other; non-transfer ops are ignored.
 // After FinishOp/CancelOp the project accepts a new transfer again.
 func RegisterDBTransferOp(id string, project string, kind string, cancel context.CancelFunc) (bool, string) {
+	running := 0
+	defer func() {
+		if running > 0 {
+			announceOperationsChanged(running)
+		}
+	}()
 	operationRegistry.Lock()
 	defer operationRegistry.Unlock()
 	want := normalizeDBProject(project)
@@ -82,6 +111,7 @@ func RegisterDBTransferOp(id string, project string, kind string, cancel context
 		info:   OpInfo{ID: id, Project: project, Kind: kind, StartedAt: time.Now()},
 		cancel: cancel,
 	}
+	running = len(operationRegistry.running)
 	return true, ""
 }
 func CancelOp(id string) bool {
@@ -105,11 +135,13 @@ func CancelOp(id string) bool {
 		})
 		persistInflightLocked()
 	}
+	running := len(operationRegistry.running)
 	operationRegistry.Unlock()
 
 	if !ok {
 		return false
 	}
+	announceOperationsChanged(running)
 	if entry.cancel != nil {
 		entry.cancel()
 	}

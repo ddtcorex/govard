@@ -62,6 +62,11 @@ export const LogsStatus = "logs:status";
 export const OnboardingProgress = "onboarding:progress";
 
 /**
+ * Name of the custom event "operations:changed".
+ */
+export const OperationsChanged = "operations:changed";
+
+/**
  * Name of the custom event "operations:notification".
  */
 export const OperationsNotification = "operations:notification";
@@ -75,6 +80,11 @@ export const SnapshotCompleted = "snapshot:completed";
  * Name of the custom event "snapshot:failed".
  */
 export const SnapshotFailed = "snapshot:failed";
+
+/**
+ * Name of the custom event "sync:cancelled".
+ */
+export const SyncCancelled = "sync:cancelled";
 
 /**
  * Name of the custom event "sync:completed".

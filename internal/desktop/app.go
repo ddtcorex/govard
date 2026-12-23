@@ -73,5 +73,6 @@ func NewApp(opts ...AppOption) *App {
 	app.DB.platform = app.platform
 	app.Snapshot.platform = app.platform
 	app.watcher.platform = app.platform
+	RegisterOpRetryHandler(syncOpKind, app.Remote.retrySync)
 	return app
 }

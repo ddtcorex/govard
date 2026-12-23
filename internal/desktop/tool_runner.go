@@ -233,16 +233,16 @@ func isCurrentToolRun(opID string, gen uint64) bool {
 
 // finishToolRun frees the op only when gen is still the latest admitted run.
 // The lock id is stable per project across reruns, so a superseded watcher's
-// deferred FinishOp must not remove its successor's registration: without
+// deferred finish must not remove its successor's registration: without
 // the generation guard, A's stale watcher would unregister B and B's own
 // lines would then fail the publish gate.
-func finishToolRun(opID string, gen uint64) {
+func finishToolRun(ctx context.Context, opID string, gen uint64, err error) {
 	// Decide and act under one hold: a stale read followed by an unlocked
 	// FinishOp removed a successor's registration in the window above.
 	toolRunMu.Lock()
 	defer toolRunMu.Unlock()
 	if toolRunGenerations[opID] == gen {
-		FinishOp(opID)
+		finishOpWithOutcome(ctx, opID, err)
 	}
 }
 
@@ -294,7 +294,7 @@ func RunTool(ctx context.Context, p Platform, project string, presetID string, a
 	}
 	stdout, stderr, wait, err := startToolProcess(runCtx, root, argv)
 	if err != nil {
-		FinishOp(opID)
+		finishToolRun(runCtx, opID, gen, err)
 		cancel()
 		return "", err
 	}
@@ -330,7 +330,8 @@ func CancelToolRun(opID string) bool {
 // emits, so consumers observing the event see the final history.
 func watchToolRun(ctx context.Context, p Platform, opID string, gen uint64, root string, project string, presetID string, stdout io.Reader, stderr io.Reader, wait func() error, cancel context.CancelFunc) {
 	defer cancel()
-	defer finishToolRun(opID, gen)
+	var outcomeErr error
+	defer func() { finishToolRun(ctx, opID, gen, outcomeErr) }()
 
 	done := make(chan struct{}, 2)
 	go scanToolPipe(p, opID, gen, stdout, done)
@@ -348,6 +349,7 @@ func watchToolRun(ctx context.Context, p Platform, opID string, gen uint64, root
 		} else {
 			outcome = ToolHistoryOutcomeCancelled
 		}
+		outcomeErr = errors.New(message)
 		_ = updateToolHistoryOutcomeForRoot(root, opID, gen, outcome)
 		p.Emit(EventToolFailed, ToolResultPayload{
 			OpID:    opID,

@@ -5,6 +5,7 @@ import (
 	"bytes"
 	"compress/gzip"
 	"context"
+	"errors"
 	"fmt"
 	"io"
 	"os"
@@ -1479,8 +1480,11 @@ func dbTransferVerb(kind string) string {
 }
 
 // dbTransferFailureMessage renders a failure message for kind. A cancelled
-// context always reads as a user cancel, never as the context error text.
+// context always reads as a user cancel, never as the context error text; a deadline reads as a timeout.
 func dbTransferFailureMessage(kind string, err error, ctx context.Context) string {
+	if errors.Is(ctx.Err(), context.DeadlineExceeded) {
+		return dbTransferKindLabel(kind) + " timed out"
+	}
 	if ctx.Err() != nil {
 		return dbTransferKindLabel(kind) + " cancelled by user"
 	}
@@ -1536,18 +1540,20 @@ func streamDBTransfer(ctx context.Context, src io.Reader, dst io.Writer, total i
 // that looks like a dump, and an earlier file at dest survives. A .gz
 // destination compresses the stream like the CLI.
 func (s *DBService) runDBDump(ctx context.Context, opID string, generation uint64, conn dbConnection, dest string, estimate int64) {
-	defer FinishOp(opID)
+	var outcome error
+	defer deferFinishOp(ctx, opID, &outcome)
 	defer forgetDBTransferOp(opID, generation)
 	// Set once the partial file exists. It runs before the failure event, so
 	// whoever reacts to the event finds the file already gone.
 	discard := func() {}
 	fail := func(err error) {
 		discard()
+		outcome = errors.New(dbTransferFailureMessage(dbTransferOpKindDump, err, ctx))
 		s.emitDBTransfer(opID, generation, EventDBFailed, DBTransferFailed{
 			OpID:    opID,
 			Project: sanitizeUIText(conn.project, 0),
 			Kind:    dbTransferOpKindDump,
-			Message: sanitizeUIText(dbTransferFailureMessage(dbTransferOpKindDump, err, ctx), 0),
+			Message: sanitizeUIText(outcome.Error(), 0),
 		})
 	}
 	var written int64
@@ -1660,14 +1666,16 @@ func (s *DBService) runDBDump(ctx context.Context, opID string, generation uint6
 // open (re-sniff plus fresh stat), so reaching the writer means the writer
 // only ever sees a recognized dump of the project's own engine.
 func (s *DBService) runDBImport(ctx context.Context, opID string, generation uint64, conn dbConnection, src string, total int64) {
-	defer FinishOp(opID)
+	var outcome error
+	defer deferFinishOp(ctx, opID, &outcome)
 	defer forgetDBTransferOp(opID, generation)
 	fail := func(err error) {
+		outcome = errors.New(dbTransferFailureMessage(dbTransferOpKindImport, err, ctx))
 		s.emitDBTransfer(opID, generation, EventDBFailed, DBTransferFailed{
 			OpID:    opID,
 			Project: sanitizeUIText(conn.project, 0),
 			Kind:    dbTransferOpKindImport,
-			Message: sanitizeUIText(dbTransferFailureMessage(dbTransferOpKindImport, err, ctx), 0),
+			Message: sanitizeUIText(outcome.Error(), 0),
 		})
 	}
 	progress := func(bytesWritten int64, done bool) {

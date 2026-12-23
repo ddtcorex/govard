@@ -67,10 +67,11 @@ tab itself is the `OperationCenter` React island with pure helpers in
 | Running | `ListOps` | Oldest first, with a Cancel button per op |
 | History | `ListHistory` | Newest first; `ListHistory(limit)` caps the read, `limit <= 0` means all |
 
-The island refreshes both lists on the `sync:progress` and
-`operations:notification` backend events (subscribed through
-`services/events.js`; the constants `SYNC_PROGRESS_EVENT` and
-`OPERATIONS_NOTIFICATION_EVENT` live in `modules/operation-center.js`).
+The island refreshes both lists on the `operations:changed` backend event,
+emitted whenever an operation starts or ends, and on
+`operations:notification` (subscribed through `services/events.js`; the
+constants `OPERATIONS_CHANGED_EVENT` and `OPERATIONS_NOTIFICATION_EVENT`
+live in `modules/operation-center.js`).
 
 ### Concurrency: one sync per project
 
@@ -95,6 +96,8 @@ The island refreshes both lists on the `sync:progress` and
 - The registry rejects a duplicate op id (`RegisterOp` and
   `RegisterOpWithArgs` return false and keep the original entry), so a
   duplicate can never displace a cancel func and orphan its context.
+- A retried sync goes through the same claim, so it is refused while the
+  project is syncing.
 - A second `RetryOp` for a record that already has a retry in flight is
   refused; wait for the current run to finish before retrying.
 
@@ -106,13 +109,17 @@ The island refreshes both lists on the `sync:progress` and
   cancel racing a finish records exactly one terminal state. An unknown or
   already finished id returns false, which the UI treats as a harmless no-op
   (`<id> already finished`) rather than an error.
-- Limits, stated plainly: background syncs (`RemoteService.RunRemoteSync`)
-  and one-shot environment CLI calls are not tracked registry ops in this
-  release, so they do not appear under Running and the center cannot cancel
-  them. They run to completion and report through the `sync:failed` /
-  `sync:completed` events and the operation notifications below. Syncs
-  launched in an OS terminal (`RunRemoteSyncInTerminal`) run outside the app
-  entirely. Live log streams are separate: `StopLogStream` and
+- A background sync is a tracked op (`sync`): it is listed under Running and
+  `CancelOp` stops its whole process group. The project stays claimed until
+  the process is gone, then `sync:cancelled` reports what may be left behind:
+  files already copied stay in place; after a `db` sync the local database may
+  be incomplete; after a `full` sync both may be, and a step already running
+  inside a container can still finish. A failed sync can be retried with the
+  same remote, preset and options.
+- One-shot environment CLI calls are not tracked registry ops. Syncs launched
+  in an OS terminal (`RunRemoteSyncInTerminal`) run outside the app and are
+  not tracked either.
+- Live log streams are separate: `StopLogStream` and
   `StopGlobalServiceLogStream` stop the stream and kill the underlying
   `docker logs` process.
 
@@ -138,10 +145,12 @@ The island refreshes both lists on the `sync:progress` and
 
 ### Retry
 
-- The Retry button appears on failed records only. `RetryOp` replays the
-  stored args through the original service path under a fresh op id; the old
-  terminal record is never rewritten, so finish and cancel attribution keep
-  their exactly-once semantics.
+- The Retry button appears only on a failed record that can be replayed: its
+  kind has a registered replay handler and its stored args carry no `***`
+  placeholder (`ListHistory` reports this as `retryable`). `RetryOp` replays
+  the stored args through the original service path under a fresh op id; the
+  old terminal record is never rewritten, so finish and cancel attribution
+  keep their exactly-once semantics.
 - Every refusal fails closed with an actionable error: an unknown id or an
   id with no terminal record; a record that ended `completed`, `cancelled`
   or `interrupted`; stored args carrying a `***` scrub placeholder (re-run
@@ -152,10 +161,8 @@ The island refreshes both lists on the `sync:progress` and
 - Interrupted entries never replay. The history row shows a fresh-run hint
   instead: `Interrupted by an app restart. Start a fresh run; the stored
   args are kept for reference.`
-- Replay handlers for the WS-A/B/C operation families land with those
-  follow-ups. Until a kind registers its handler, `RetryOp` keeps failing
-  closed (`no replay path`) and the Retry button explains re-running the op
-  from its original view instead of replaying it here.
+- A kind without a replay handler shows no Retry button; re-run it from its
+  original view.
 
 ### Notifications
 
@@ -534,6 +541,11 @@ Onboarding detects a DDEV checkout and passes `--migrate-from ddev` to `init`, m
 ---
 
 ## Desktop Remote Actions
+
+The Remotes tab reads the running syncs from `ListOps` when it opens and on
+every `operations:changed`, so a sync that was already running is shown again
+after a reload: its card stays locked, and the sync panel reopens (earlier
+output is not shown) with a Cancel button.
 
 | Action | Behavior |
 | :--- | :--- |

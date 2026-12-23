@@ -8,14 +8,18 @@ import {
   formatAuthMethodLabel,
   getSyncPresetLabel,
   isPresetBlockedBySync,
+  isSameProject,
   normalizeRemotesPayload,
+  normalizeSyncResult,
   protectedWarningCopy,
+  runningSyncsFrom,
   safeRemotes,
   sanitizeSyncToastLine,
   syncInProgressReason,
   SYNC_PROGRESS_EVENT,
   syncPresets,
 } from "../modules/remotes.js";
+import { OPERATIONS_CHANGED_EVENT } from "../modules/operation-center.js";
 import { getState, setState } from "../state/store.js";
 import { useStore } from "../state/useStore.js";
 
@@ -43,6 +47,8 @@ type RemotesBridge = {
     preset: string,
     config: Record<string, unknown>,
   ): Promise<string>;
+  listOps(): Promise<unknown>;
+  cancelOp(id: string): Promise<unknown>;
 };
 type ToastKind = "info" | "success" | "error" | "warning";
 /** What main.js keeps calling after the tab moved into React. */
@@ -95,7 +101,18 @@ type ProgressState = {
   lines: string[];
   failed: boolean;
   running: boolean;
+  remote: string;
+  opId: string;
+  cancelling: boolean;
 };
+
+/** The one sync the panel follows. */
+type Followed = { opId: string; project: string; remote: string; running: boolean };
+
+type StartingSync = { project: string; remote: string; preset: string };
+
+const NOT_FOLLOWING: Followed = { opId: "", project: "", remote: "", running: false };
+const RECONNECT_NOTICE = "Reconnected to a running sync. Earlier output is not shown.";
 
 const IDLE_PROGRESS: ProgressState = {
   visible: false,
@@ -104,7 +121,12 @@ const IDLE_PROGRESS: ProgressState = {
   lines: ["Initializing connection..."],
   failed: false,
   running: false,
+  remote: "",
+  opId: "",
+  cancelling: false,
 };
+
+const panelHeading = (title: string) => [`   ${title}`, `   ${"-".repeat(title.length)}`, ""];
 
 /**
  * The remotes tab. The island owns the whole subtree the vanilla renderer
@@ -146,7 +168,13 @@ export function RemotesList({
   const progressPhase = useRef<string>("");
   /** False once unmounted: the loading floor below can finish after that. */
   const mounted = useRef(true);
-  const subscriptions = useRef<Array<() => void>>([]);
+  const followed = useRef<Followed>(NOT_FOLLOWING);
+  /** Syncs that already reported a result: a late ListOps must not revive one. */
+  const endedSyncs = useRef<Set<string>>(new Set());
+  /** Only the newest ListOps request may write runningSyncs. */
+  const syncsRequest = useRef(0);
+  /** Clicked but not yet registered by the backend: blocks the card meanwhile. */
+  const [starting, setStarting] = useState<StartingSync[]>([]);
   // The settled callback reaches the event handlers below through a ref, so a
   // run started before main.js handed a new callback still calls the newest one.
   const settled = useRef(onSyncSettled);
@@ -160,12 +188,6 @@ export function RemotesList({
     },
     [],
   );
-
-  const releaseSubscriptions = useCallback(() => {
-    subscriptions.current.forEach((off) => off());
-    subscriptions.current = [];
-  }, []);
-  useEffect(() => () => releaseSubscriptions(), [releaseSubscriptions]);
 
   const refresh = useCallback(
     async (options: { silent?: boolean } = {}) => {
@@ -347,15 +369,157 @@ export function RemotesList({
     [bridge, onStatus, onToast, runOpenRemoteAction],
   );
 
+  const refreshRunningSyncs = useCallback(async () => {
+    const request = syncsRequest.current + 1;
+    syncsRequest.current = request;
+    try {
+      const running = runningSyncsFrom(await bridge.listOps());
+      if (syncsRequest.current === request) {
+        setState({
+          runningSyncs: running.filter((sync) => !endedSyncs.current.has(sync.id)),
+        });
+      }
+    } catch (err) {
+      console.error("[Remotes] Failed to list running syncs:", err);
+    }
+  }, [bridge]);
+
+  /** Appends the outcome if the result belongs to the sync the panel follows. */
+  const endSync = useCallback(
+    (payload: unknown, label: string, fallback: string, failed: boolean) => {
+      const result = normalizeSyncResult(payload);
+      const message = sanitizeSyncToastLine(result.message) || fallback;
+      if (result.opId) {
+        endedSyncs.current.add(result.opId);
+        setState({
+          runningSyncs: getState().runningSyncs.filter((sync) => sync.id !== result.opId),
+        });
+      }
+      const panel = followed.current;
+      const ours =
+        !result.opId ||
+        (panel.opId
+          ? result.opId === panel.opId
+          : !result.project || isSameProject(result.project, panel.project));
+      if (panel.running && ours) {
+        followed.current = { ...panel, running: false };
+        setProgress((prev) => ({
+          ...prev,
+          failed,
+          running: false,
+          lines: [...prev.lines, "", `[${label}] ${message}`, ""],
+        }));
+      }
+      settled.current?.();
+      return message;
+    },
+    [],
+  );
+
+  // The subscriptions live as long as the island, not one run: a sync can be
+  // running before this page loaded.
+  useEffect(() => {
+    if (!hasEventRuntime()) {
+      return;
+    }
+    const offs = [
+      onEvent("sync:started", (payload: any) => {
+        const panel = followed.current;
+        const opId = String(payload?.opId || "");
+        if (
+          panel.running &&
+          !panel.opId &&
+          opId &&
+          isSameProject(payload?.project, panel.project) &&
+          payload?.remote === panel.remote
+        ) {
+          followed.current = { ...panel, opId };
+          setProgress((prev) => ({ ...prev, opId }));
+        }
+      }),
+      onEvent("sync:output", (payload) => {
+        if (!followed.current.running) {
+          return;
+        }
+        setProgress((prev) => ({
+          ...prev,
+          lines: applySyncOutputBatch(prev.lines, String(payload ?? "")),
+        }));
+      }),
+      // The toast shows the short human message only: one toast per phase,
+      // while the raw lines above stay in the progress panel.
+      onEvent(SYNC_PROGRESS_EVENT, (payload) => {
+        const desc = describeSyncProgress(payload);
+        if (!followed.current.running || !desc.message || desc.phase === progressPhase.current) {
+          return;
+        }
+        progressPhase.current = desc.phase;
+        onToast(desc.message, "info");
+      }),
+      onEvent("sync:completed", (payload) => {
+        endSync(payload, "SUCCESS", "Sync completed ✔", false);
+      }),
+      onEvent("sync:failed", (payload) => {
+        endSync(payload, "FAILED", "Sync failed", true);
+      }),
+      onEvent("sync:cancelled", (payload) => {
+        onToast(endSync(payload, "CANCELLED", "Sync cancelled.", false), "info");
+      }),
+      onEvent(OPERATIONS_CHANGED_EVENT, () => {
+        void refreshRunningSyncs();
+      }),
+    ];
+    return () => offs.forEach((off) => off());
+  }, [endSync, onToast, refreshRunningSyncs]);
+
+  useEffect(() => {
+    void refreshRunningSyncs();
+  }, [refreshRunningSyncs]);
+
+  // A running sync of the selected project that the panel is not following
+  // (the page was reloaded, or another view started it) opens the panel.
+  const selected = String(state.selectedProject || "").trim();
+  useEffect(() => {
+    const sync = state.runningSyncs.find((entry) => isSameProject(entry.project, selected));
+    const panel = followed.current;
+    if (!sync || (panel.running && isSameProject(panel.project, selected))) {
+      return;
+    }
+    followed.current = { opId: sync.id, project: sync.project, remote: sync.remote, running: true };
+    progressPhase.current = "";
+    const title = getSyncPresetLabel(sync.preset, sync.remote);
+    setProgress({
+      ...IDLE_PROGRESS,
+      visible: true,
+      title,
+      running: true,
+      remote: sync.remote,
+      opId: sync.id,
+      lines: [...panelHeading(title), RECONNECT_NOTICE],
+    });
+  }, [state.runningSyncs, selected]);
+
+  const cancelSync = useCallback(async () => {
+    const { opId } = followed.current;
+    setProgress((prev) => ({ ...prev, cancelling: true }));
+    try {
+      if (!(await bridge.cancelOp(opId))) {
+        onToast("Sync already finished.", "info");
+      }
+    } catch (err) {
+      setProgress((prev) => ({ ...prev, cancelling: false }));
+      onToast(`Could not cancel the sync: ${String(err)}`, "error");
+    }
+  }, [bridge, onToast]);
+
   /**
    * The one place a sync that never produced a sync:failed event ends: the
-   * bridge call rejected, or it resolved with the failure string. Both must
-   * stop the card, free the syncing flags and release the event subscriptions,
-   * otherwise the card pulses forever and every remote stays locked.
+   * bridge call rejected, or it resolved with the failure string.
    */
   const failSync = useCallback(
     (message: string) => {
       const failure = sanitizeSyncToastLine(message) || "Sync failed";
+      followed.current = { ...followed.current, running: false };
       setProgress((prev) => ({
         ...prev,
         failed: true,
@@ -363,12 +527,10 @@ export function RemotesList({
         // A sync:failed event may have reported the same failure already.
         lines: prev.failed ? prev.lines : [...prev.lines, "", `[FAILED] ${failure}`, ""],
       }));
-      setState({ syncingProject: "", syncingRemote: "", syncingPreset: "" });
       settled.current?.();
-      releaseSubscriptions();
       onToast(failure, "error");
     },
-    [onToast, releaseSubscriptions],
+    [onToast],
   );
 
   const runSync = useCallback(
@@ -391,65 +553,18 @@ export function RemotesList({
       }
 
       const title = getSyncPresetLabel(normalizedPreset, normalizedRemote);
-      setState({
-        syncingProject: normalizedProject,
-        syncingRemote: normalizedRemote,
-        syncingPreset: normalizedPreset,
-      });
-      setProgress({
-        visible: true,
-        entered: false,
-        title,
-        failed: false,
-        running: true,
-        lines: [`   ${title}`, `   ${"-".repeat(title.length)}`, ""],
-      });
-
-      releaseSubscriptions();
+      const entry = { project: normalizedProject, remote: normalizedRemote, preset: normalizedPreset };
+      setStarting((prev) => [...prev, entry]);
+      followed.current = { opId: "", project: normalizedProject, remote: normalizedRemote, running: true };
       progressPhase.current = "";
-      if (hasEventRuntime()) {
-        subscriptions.current = [
-          onEvent("sync:output", (payload) => {
-            setProgress((prev) => ({
-              ...prev,
-              lines: applySyncOutputBatch(prev.lines, String(payload ?? "")),
-            }));
-          }),
-          // The toast shows the short human message only: one toast per
-          // phase, while the raw lines above stay in the progress panel.
-          onEvent(SYNC_PROGRESS_EVENT, (payload) => {
-            const desc = describeSyncProgress(payload);
-            if (!desc.message || desc.phase === progressPhase.current) {
-              return;
-            }
-            progressPhase.current = desc.phase;
-            onToast(desc.message, "info");
-          }),
-          onEvent("sync:completed", (message) => {
-            const finalMessage = sanitizeSyncToastLine(message) || "Sync completed ✔";
-            setProgress((prev) => ({
-              ...prev,
-              running: false,
-              lines: [...prev.lines, "", `[SUCCESS] ${finalMessage}`, ""],
-            }));
-            setState({ syncingProject: "", syncingRemote: "", syncingPreset: "" });
-            settled.current?.();
-            releaseSubscriptions();
-          }),
-          onEvent("sync:failed", (message) => {
-            const finalMessage = sanitizeSyncToastLine(message) || "Sync failed";
-            setProgress((prev) => ({
-              ...prev,
-              failed: true,
-              running: false,
-              lines: [...prev.lines, "", `[FAILED] ${finalMessage}`, ""],
-            }));
-            setState({ syncingProject: "", syncingRemote: "", syncingPreset: "" });
-            settled.current?.();
-            releaseSubscriptions();
-          }),
-        ];
-      }
+      setProgress({
+        ...IDLE_PROGRESS,
+        visible: true,
+        title,
+        running: true,
+        remote: normalizedRemote,
+        lines: panelHeading(title),
+      });
 
       try {
         const result = await bridge.runRemoteSyncBackground(
@@ -467,9 +582,12 @@ export function RemotesList({
       } catch (err) {
         console.error("Sync failed to start:", err);
         failSync(String(err));
+      } finally {
+        await refreshRunningSyncs();
+        setStarting((prev) => prev.filter((other) => other !== entry));
       }
     },
-    [bridge, failSync, onToast, releaseSubscriptions],
+    [bridge, failSync, refreshRunningSyncs],
   );
 
   useEffect(() => {
@@ -527,9 +645,7 @@ export function RemotesList({
   const centerIconColor = visualProtected ? "text-amber-500" : "text-blue-500";
   const centerIcon = visualProtected ? "gpp_bad" : "cloud_sync";
 
-  const syncingProject = String(state.syncingProject || "");
-  const syncingRemote = String(state.syncingRemote || "");
-  const syncingPreset = String(state.syncingPreset || "");
+  const blockingSyncs: StartingSync[] = [...state.runningSyncs, ...starting];
   const selectedProject = String(state.selectedProject || "").trim();
 
   const cards = remotes.map((remote) => {
@@ -538,12 +654,14 @@ export function RemotesList({
     // remotes in the same project and every card of a second project stay
     // actionable. The backend guard stays global; this is only the visual scope.
     const isSyncingThisRemote = isPresetBlockedBySync({
-      syncingProject,
-      syncingRemote,
+      runningSyncs: blockingSyncs,
       selectedProject,
       remoteName: remote.name,
     });
     const isProtected = Boolean(remote.protected);
+    const runningPreset = blockingSyncs.find(
+      (sync) => isSameProject(sync.project, selectedProject) && sync.remote === remote.name,
+    )?.preset;
     const themeColor = isSyncingThisRemote ? "emerald" : isProtected ? "amber" : "blue";
     const themeIcon = isSyncingThisRemote ? "sync" : isProtected ? "rocket_launch" : "science";
     const borderColor = isSyncingThisRemote
@@ -670,7 +788,7 @@ export function RemotesList({
                 const enabled = canUse && !isSyncingThisRemote;
                 const spinner =
                   isSyncingThisRemote &&
-                  (syncingPreset === entry.preset || !syncingPreset);
+                  (runningPreset === entry.preset || !runningPreset);
                 const title = enabled
                   ? entry.label
                   : isSyncingThisRemote
@@ -914,7 +1032,20 @@ export function RemotesList({
                             className={`visual-sync-indicator flex h-1 w-1 rounded-full ${progress.failed ? "bg-rose-500" : "bg-primary"} ${progress.running ? "animate-pulse" : ""}`}
                           ></span>
                         </div>
-                        <div className="w-[50px] shrink-0"></div>
+                        <div className="w-[50px] shrink-0 flex justify-end">
+                          {progress.running && progress.opId ? (
+                            <button
+                              type="button"
+                              data-testid="sync-cancel"
+                              aria-label={`Cancel sync from ${progress.remote}`}
+                              disabled={progress.cancelling}
+                              onClick={() => void cancelSync()}
+                              className="text-[10px] font-bold uppercase tracking-wide text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white disabled:opacity-50"
+                            >
+                              Cancel
+                            </button>
+                          ) : null}
+                        </div>
                       </div>
                       <div
                         id="visual-sync-scroll-viewport"

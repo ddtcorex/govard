@@ -12,6 +12,7 @@
  */
 
 import { sanitizeUIText } from "../utils/sanitize.js";
+import { normalizeOpList } from "./operation-center.js";
 
 const asNumber = (value, fallback = 0) => {
   const parsed = Number(value);
@@ -119,30 +120,66 @@ export const protectedWarningCopy =
 export const syncInProgressReason = "Another sync is currently in progress.";
 
 /**
+ * The running sync operations of a ListOps payload. A sync's stored args
+ * start with the remote and the preset.
+ */
+export const runningSyncsFrom = (opsPayload) =>
+  normalizeOpList(opsPayload ?? [])
+    .ops.filter((op) => op.kind === "sync")
+    .map(({ id, project, args, startedAt }) => ({
+      id,
+      project,
+      remote: args[0] ?? "",
+      preset: args[1] ?? "",
+      startedAt,
+    }));
+
+/** The sync:completed, sync:failed and sync:cancelled payload. */
+export const normalizeSyncResult = (payload) => {
+  const source = typeof payload === "string" ? { message: payload } : (payload ?? {});
+  return {
+    opId: String(source.opId ?? ""),
+    project: String(source.project ?? ""),
+    message: String(source.message ?? ""),
+  };
+};
+
+/**
+ * The backend's canonical project identity (engine.NormalizeProjectName):
+ * trim, collapse every run outside [A-Za-z0-9_-] to "-", trim "-_" and
+ * lowercase. Onboarding can select a folder basename the backend then
+ * canonicalizes ("My Shop" -> "my-shop"), so raw string equality misses it.
+ */
+export const canonicalProject = (value) =>
+  String(value || "")
+    .trim()
+    .replace(/[^a-zA-Z0-9_-]+/g, "-")
+    .replace(/^[-_]+|[-_]+$/g, "")
+    .toLowerCase();
+
+export const isSameProject = (a, b) =>
+  canonicalProject(a) === canonicalProject(b);
+
+/**
  * Whether the preset buttons of one remote card are blocked by a running sync.
  * The lock is scoped per (project, remote): only the card that started the
  * sync disables. Other remotes in the same project and every card of a second
  * project stay actionable. The backend guard stays global; this is only the
  * visual scope, so a second concurrent sync is still refused backend-side.
+ *
+ * @param {{runningSyncs?: Array<{project: string; remote: string}>; selectedProject?: string; remoteName?: string}} [scope]
  */
 export const isPresetBlockedBySync = ({
-  syncingProject = "",
-  syncingRemote = "",
+  runningSyncs = [],
   selectedProject = "",
   remoteName = "",
-} = {}) => {
-  // Project identity is case-insensitive on the backend (EqualFold
-  // everywhere), so the visual gate lowercases before comparing: a sync
-  // started by name must still block the card addressed by domain-cased
-  // selection. Remote names stay exact.
-  const syncing = String(syncingProject || "").trim().toLowerCase();
-  const active = String(syncingRemote || "").trim();
-  const current = String(selectedProject || "").trim().toLowerCase();
-  const remote = String(remoteName || "").trim();
-  return (
-    syncing !== "" && active !== "" && syncing === current && active === remote
+} = {}) =>
+  // Remote names stay exact.
+  runningSyncs.some(
+    (sync) =>
+      isSameProject(sync.project, selectedProject) &&
+      String(sync.remote || "").trim() === String(remoteName || "").trim(),
   );
-};
 
 /**
  * A list containing `none` denies everything: the backend reports ["none"]

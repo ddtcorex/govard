@@ -731,3 +731,106 @@ test("the sync modal closes on transitionend, not only on the fallback timer", a
 
   assert.deepEqual(session.consoleErrors, []);
 });
+
+const SYNC_ID = "sync:sample-project:1";
+const CANCEL = "#remotes [data-testid='sync-cancel']";
+const PANEL = `document.getElementById("visual-sync-progress-line").textContent`;
+const PRESET = `document.querySelector("#remotesList [data-testid='remote-card'][data-remote-name='staging'] [data-testid='open-sync-modal'][data-preset='db']")`;
+
+const operationFixture = (method, result) => ({
+  service: "OperationService",
+  method,
+  args: method === "CancelOp" ? [SYNC_ID] : [],
+  result,
+});
+
+/**
+ * Reloads the page with a sync already running: the fixture is installed by the
+ * preview control itself, before the app mounts and first asks for the ops.
+ */
+async function openRemotesWithRunningSync(session) {
+  const running = operationFixture("ListOps", [
+    { ID: SYNC_ID, Project: "sample-project", Kind: "sync", Args: ["staging", "db"] },
+  ]);
+  await session.send("Page.enable", {});
+  await session.send("Page.addScriptToEvaluateOnNewDocument", {
+    source: `Object.defineProperty(window, "__govardPreview", {
+      configurable: true,
+      set(control) {
+        control.appendFixtures(${JSON.stringify([running])});
+        Object.defineProperty(window, "__govardPreview", { value: control, writable: true, configurable: true });
+      },
+    })`,
+  });
+  // The marker tells the new document apart from the one being replaced.
+  await session.evaluate(`window.__beforeReload = true`);
+  await session.navigate(await session.evaluate(`location.href`));
+  await session.waitFor(
+    `!window.__beforeReload && document.getElementById("status")?.textContent === "Status: Ready"`,
+    true,
+    { timeoutMs: 10000 },
+  );
+  // Installing the remotes fixtures replaces the running op; the app keeps what
+  // it read on mount until the next operations:changed.
+  await openRemotes(session);
+  await session.waitFor(`document.querySelector("${CANCEL}") !== null`, true);
+}
+
+test("a sync that was already running is shown after a reload", async (t) => {
+  const session = await withPreview(t);
+  if (!session) return;
+  await openRemotesWithRunningSync(session);
+
+  assert.equal(await session.evaluate(`${PRESET}.disabled`), true);
+  assert.equal(
+    await session.evaluate(`${PANEL}.includes("Reconnected to a running sync. Earlier output is not shown.")`),
+    true,
+  );
+  assert.equal(
+    await session.evaluate(`document.querySelector("${CANCEL}").getAttribute("aria-label")`),
+    "Cancel sync from staging",
+  );
+});
+
+test("Cancel stops the sync and frees the card", async (t) => {
+  const session = await withPreview(t);
+  if (!session) return;
+  await openRemotesWithRunningSync(session);
+  await session.evaluate(
+    `window.__govardPreview.appendFixtures(${JSON.stringify([operationFixture("CancelOp", true)])})`,
+  );
+
+  await session.evaluate(`document.querySelector("${CANCEL}").click()`);
+  assert.equal(await session.evaluate(`document.querySelector("${CANCEL}").disabled`), true);
+  await session.evaluate(`window.__govardPreview.pushEvent("operations:changed", { running: 0 })`);
+  await session.evaluate(
+    `window.__govardPreview.pushEvent("sync:cancelled", ${JSON.stringify({ opId: SYNC_ID, project: "sample-project", message: "Sync cancelled. Test copy." })})`,
+  );
+
+  await session.waitFor(`${PRESET}.disabled`, false);
+  await session.waitFor(`${PANEL}.includes("[CANCELLED] Sync cancelled. Test copy.")`, true);
+  assert.equal(await session.evaluate(`document.querySelector("${CANCEL}")`), null);
+  assert.equal(
+    await session.evaluate(`window.__govardPreview.getCalls().filter((c) => c.method === "CancelOp").length`),
+    1,
+  );
+  const toasts = await session.evaluate(`document.getElementById("toastContainer").textContent`);
+  assert.match(toasts, /Sync cancelled/);
+  assert.doesNotMatch(toasts, /fail|already finished/i);
+  assert.deepEqual(session.consoleErrors, []);
+});
+
+test("another project's result does not end this sync", async (t) => {
+  const session = await withPreview(t);
+  if (!session) return;
+  await openRemotesWithRunningSync(session);
+
+  await session.evaluate(
+    `window.__govardPreview.pushEvent("sync:completed", ${JSON.stringify({ opId: "sync:other-project:9", project: "other-project", message: "Sync completed" })})`,
+  );
+  await new Promise((resolve) => setTimeout(resolve, 300));
+
+  assert.equal(await session.evaluate(`${PANEL}.includes("[SUCCESS]")`), false);
+  assert.equal(await session.evaluate(`document.querySelector("${CANCEL}") !== null`), true);
+  assert.equal(await session.evaluate(`${PRESET}.disabled`), true);
+});

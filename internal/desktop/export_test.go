@@ -387,7 +387,7 @@ func FallbackServiceNamesForTest() []string {
 // returns, which is how a test makes a superseded watcher's cleanup land at a
 // chosen moment instead of racing for it.
 func FinishToolRunForTest(opID string, gen uint64) {
-	finishToolRun(opID, gen)
+	finishToolRun(context.Background(), opID, gen, nil)
 }
 
 // FormatBytesForTest exposes preflight byte formatting for tests.
@@ -899,7 +899,8 @@ func RunRemoteSyncBackgroundWithOptionsForTest(
 	preset string,
 	options map[string]bool,
 ) error {
-	return runRemoteSyncBackgroundWithOptions(ctx, p, project, remoteName, preset, options)
+	_, err := runRemoteSyncBackgroundWithOptions(ctx, p, project, remoteName, preset, options)
+	return err
 }
 
 // SanitizeDesktopSelfUpdateOutputForTest exposes self-update output sanitization.
@@ -928,6 +929,14 @@ func ScanLogPipeForTest(p Platform, r io.Reader, event string) {
 func ScanSyncPipeForTest(p Platform, r io.Reader) {
 	done := make(chan struct{}, 1)
 	scanSyncPipe(context.Background(), p, r, done)
+	<-done
+}
+
+// ScanSyncPipeWithContextForTest runs scanSyncPipe to completion against r
+// under ctx.
+func ScanSyncPipeWithContextForTest(ctx context.Context, p Platform, r io.Reader) {
+	done := make(chan struct{}, 1)
+	scanSyncPipe(ctx, p, r, done)
 	<-done
 }
 
@@ -1902,4 +1911,40 @@ func SetLaunchInTerminalForTest(fn func(string, string) error) func() {
 		launchInTerminalForDesktop = fn
 	}
 	return func() { launchInTerminalForDesktop = previous }
+}
+
+// DBTransferFailureMessageForTest and SnapshotOpFailureMessageForTest expose
+// the failure wording for one context state.
+func DBTransferFailureMessageForTest(ctx context.Context) string {
+	return dbTransferFailureMessage(dbTransferOpKindDump, ctx.Err(), ctx)
+}
+
+func SnapshotOpFailureMessageForTest(ctx context.Context) string {
+	return snapshotOpFailureMessage(snapshotOpKindCreate, ctx.Err(), ctx)
+}
+
+// SetDeployServiceContextForTest gives a service the lifecycle context that
+// app startup would, so a test can close the app under a running op.
+func SetDeployServiceContextForTest(s *DeployService, ctx context.Context) {
+	s.ctx = ctx
+}
+
+// SetOperationsChangedHookForTest observes registry changes.
+func SetOperationsChangedHookForTest(fn func(running int)) {
+	setOperationsChangedHook(fn)
+}
+
+// SetRemoteServiceContextForTest gives the service the lifecycle context that
+// app startup would.
+func SetRemoteServiceContextForTest(s *RemoteService, ctx context.Context) {
+	s.ctx = ctx
+}
+
+// SyncOpArgsForTest and ParseSyncOpArgsForTest expose the replay encoding.
+func SyncOpArgsForTest(remote, preset string, options map[string]bool) []string {
+	return syncOpArgs(remote, preset, options)
+}
+
+func ParseSyncOpArgsForTest(args []string) (string, string, map[string]bool, error) {
+	return parseSyncOpArgs(args)
 }

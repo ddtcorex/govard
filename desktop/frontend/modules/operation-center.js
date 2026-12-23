@@ -11,8 +11,8 @@
 /** The backend event the operation watcher emits per terminal op. */
 export const OPERATIONS_NOTIFICATION_EVENT = "operations:notification";
 
-/** The structured sync progress event the remotes flow emits mid-op. */
-export const SYNC_PROGRESS_EVENT = "sync:progress";
+/** The backend event emitted whenever an operation starts or ends. */
+export const OPERATIONS_CHANGED_EVENT = "operations:changed";
 
 /** A restart-interrupted entry never replays: its hint points at a fresh run. */
 export const INTERRUPTED_RERUN_HINT =
@@ -91,6 +91,7 @@ const normalizeRecord = (record = {}) => ({
   startedAt: asString(record.startedAt ?? record.StartedAt),
   endedAt: asString(record.endedAt ?? record.EndedAt),
   durationMs: Number(record.durationMs ?? record.DurationMS ?? 0) || 0,
+  retryable: Boolean(record.retryable ?? record.Retryable),
 });
 
 /**
@@ -117,12 +118,12 @@ export const normalizeHistoryList = (payload = {}) => {
 };
 
 /**
- * Only failed ops show Retry: succeeded and cancelled entries are done, and
- * an interrupted entry needs a fresh run (see rerunHintFor), never a replay.
+ * Retry shows only where the backend says it works: it alone knows which
+ * failed runs have a replay path.
  * @param {any} record
  */
 export const isRetryable = (record = {}) =>
-  asString(record.status ?? record.Status).toLowerCase() === "failed";
+  Boolean(record.retryable ?? record.Retryable);
 
 /**
  * @param {any} record

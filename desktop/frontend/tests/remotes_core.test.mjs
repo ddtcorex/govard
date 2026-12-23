@@ -404,60 +404,48 @@ test("sync preset disable is scoped to the syncing (project, remote)", async () 
   );
 });
 
+const syncOn = (project, remote, id = `sync:${project}:1`) => ({ id, project, remote });
+const blocked = async (input) =>
+  (await import("../modules/remotes.js")).isPresetBlockedBySync(input);
+
 test("isPresetBlockedBySync blocks only the syncing (project, remote)", async () => {
-  const { isPresetBlockedBySync } = await import(
-    "../modules/remotes.js"
+  const runningSyncs = [syncOn("demo", "staging")];
+  const on = (selectedProject, remoteName) =>
+    blocked({ runningSyncs, selectedProject, remoteName });
+  assert.equal(await on("demo", "staging"), true, "the syncing card itself must be blocked");
+  assert.equal(await on("demo", "production"), false, "another remote stays free");
+  assert.equal(await on("other", "staging"), false, "the same remote in another project stays free");
+  assert.equal(await blocked({ selectedProject: "demo", remoteName: "staging" }), false);
+  assert.equal(await blocked({}), false, "an empty state must block nothing");
+});
+
+test("two projects syncing at once each block only their own card", async () => {
+  const runningSyncs = [syncOn("alpha", "staging"), syncOn("beta", "production")];
+  const on = (selectedProject, remoteName) =>
+    blocked({ runningSyncs, selectedProject, remoteName });
+  assert.equal(await on("alpha", "staging"), true);
+  assert.equal(await on("beta", "production"), true);
+  assert.equal(await on("alpha", "production"), false);
+  assert.equal(await on("beta", "staging"), false);
+});
+
+test("runningSyncsFrom keeps sync operations with their remote and preset", async () => {
+  const { runningSyncsFrom } = await import("../modules/remotes.js");
+  assert.deepEqual(
+    runningSyncsFrom([
+      { ID: "sync:demo:1", Project: "demo", Kind: "sync", Args: ["staging", "db", "noPii=true"], StartedAt: "2026-01-01T00:00:00Z" },
+      { ID: "tool:demo", Project: "demo", Kind: "tool" },
+    ]),
+    [{ id: "sync:demo:1", project: "demo", remote: "staging", preset: "db", startedAt: "2026-01-01T00:00:00Z" }],
   );
-  assert.equal(
-    typeof isPresetBlockedBySync,
-    "function",
-    "the scoped preset gate must be an exported helper",
-  );
-  assert.equal(
-    isPresetBlockedBySync({
-      syncingProject: "demo",
-      syncingRemote: "staging",
-      selectedProject: "demo",
-      remoteName: "staging",
-    }),
-    true,
-    "the syncing card itself must be blocked",
-  );
-  assert.equal(
-    isPresetBlockedBySync({
-      syncingProject: "demo",
-      syncingRemote: "staging",
-      selectedProject: "demo",
-      remoteName: "production",
-    }),
-    false,
-    "another remote in the same project must stay free",
-  );
-  assert.equal(
-    isPresetBlockedBySync({
-      syncingProject: "demo",
-      syncingRemote: "staging",
-      selectedProject: "other",
-      remoteName: "staging",
-    }),
-    false,
-    "the same remote name in another project must stay free",
-  );
-  assert.equal(
-    isPresetBlockedBySync({
-      syncingProject: "",
-      syncingRemote: "",
-      selectedProject: "demo",
-      remoteName: "staging",
-    }),
-    false,
-    "no preset is blocked when no sync is active",
-  );
-  assert.equal(
-    isPresetBlockedBySync({}),
-    false,
-    "an empty state must block nothing",
-  );
+  assert.deepEqual(runningSyncsFrom(), []);
+});
+
+test("normalizeSyncResult accepts the payload or a bare string", async () => {
+  const { normalizeSyncResult } = await import("../modules/remotes.js");
+  assert.deepEqual(normalizeSyncResult({ opId: "a", project: "demo", message: "done" }), { opId: "a", project: "demo", message: "done" });
+  assert.deepEqual(normalizeSyncResult("done"), { opId: "", project: "", message: "done" });
+  assert.deepEqual(normalizeSyncResult(), { opId: "", project: "", message: "" });
 });
 
 test("a second project stays actionable while another project syncs", async () => {
@@ -473,17 +461,17 @@ test("a second project stays actionable while another project syncs", async () =
 });
 
 test("isPresetBlockedBySync matches project identity case-insensitively", async () => {
-  const { isPresetBlockedBySync } = await import(
-    "../modules/remotes.js"
-  );
   assert.equal(
-    isPresetBlockedBySync({
-      syncingProject: "Demo",
-      syncingRemote: "staging",
-      selectedProject: "demo",
-      remoteName: "staging",
-    }),
+    await blocked({ runningSyncs: [syncOn("Demo", "staging")], selectedProject: "demo", remoteName: "staging" }),
     true,
     "project identity is case-insensitive everywhere else, the gate must match it",
   );
+});
+
+test("isSameProject follows the backend canonical project name", async () => {
+  const { isSameProject } = await import("../modules/remotes.js");
+  assert.equal(isSameProject("My Shop", "my-shop"), true);
+  assert.equal(isSameProject("My.Shop", "my-shop"), true);
+  assert.equal(isSameProject(" ops-e2e ", "ops-e2e"), true);
+  assert.equal(isSameProject("ops-e2e", "ops-e2e-2"), false);
 });

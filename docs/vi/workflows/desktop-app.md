@@ -66,9 +66,10 @@ là React island `OperationCenter` với các helper thuần trong
 | Đang chạy (Running) | `ListOps` | Cũ nhất trước, mỗi op có nút Cancel |
 | Lịch sử (History) | `ListHistory` | Mới nhất trước; `ListHistory(limit)` giới hạn số bản ghi đọc, `limit <= 0` nghĩa là đọc tất cả |
 
-Island tải lại cả hai danh sách khi nhận sự kiện backend `sync:progress` và
+Island tải lại cả hai danh sách khi nhận sự kiện backend
+`operations:changed`, phát ra mỗi khi một thao tác bắt đầu hoặc kết thúc, và
 `operations:notification` (đăng ký qua `services/events.js`; hai hằng số
-`SYNC_PROGRESS_EVENT` và `OPERATIONS_NOTIFICATION_EVENT` nằm trong
+`OPERATIONS_CHANGED_EVENT` và `OPERATIONS_NOTIFICATION_EVENT` nằm trong
 `modules/operation-center.js`).
 
 ### Đồng thời: một sync mỗi project
@@ -95,6 +96,8 @@ Island tải lại cả hai danh sách khi nhận sự kiện backend `sync:prog
 - Registry từ chối id op trùng lặp (`RegisterOp` và `RegisterOpWithArgs`
   trả về false và giữ nguyên entry cũ), nên bản trùng không bao giờ đẩy
   được hàm cancel ra và làm mồ côi context của nó.
+- Sync được Retry đi qua cùng cơ chế giữ project, nên bị từ chối khi project
+  đang sync.
 - Một `RetryOp` thứ hai cho bản ghi đã có retry đang chạy cũng bị từ chối;
   hãy đợi lần chạy hiện tại kết thúc rồi mới retry.
 
@@ -107,13 +110,17 @@ Island tải lại cả hai danh sách khi nhận sự kiện backend `sync:prog
   thái terminal. Id không tồn tại hoặc đã kết thúc trả về false, và UI coi
   đó là thành công không cần báo (`<id> already finished`) chứ không phải
   lỗi.
-- Giới hạn, nói rõ ràng: các sync nền (`RemoteService.RunRemoteSync`) và
-  các lệnh CLI môi trường một lần hiện chưa phải op được registry theo dõi,
-  nên chúng không xuất hiện trong Running và trung tâm không thể hủy chúng.
-  Chúng chạy tới khi xong và báo cáo qua các sự kiện `sync:failed` /
-  `sync:completed` cùng notification thao tác bên dưới. Các sync mở trong
-  terminal của hệ điều hành (`RunRemoteSyncInTerminal`) chạy hoàn toàn ngoài
-  ứng dụng. Luồng log trực tiếp là cơ chế riêng: `StopLogStream` và
+- Sync nền là một op được theo dõi (`sync`): nó nằm trong danh sách Đang chạy
+  và `CancelOp` dừng cả process group của nó. Project vẫn bị giữ cho tới khi
+  process đã kết thúc, sau đó `sync:cancelled` cho biết những gì có thể còn dở
+  dang: file đã chép vẫn ở nguyên; sau sync `db`, database local có thể chưa
+  đầy đủ; sau sync `full`, cả hai đều có thể chưa đầy đủ, và một bước đang chạy
+  trong container vẫn có thể chạy xong. Sync thất bại có thể Retry với đúng
+  remote, preset và tùy chọn cũ.
+- Các lệnh CLI môi trường chạy một lần không phải op được theo dõi. Sync mở
+  trong terminal của hệ điều hành (`RunRemoteSyncInTerminal`) chạy ngoài app
+  nên cũng không được theo dõi.
+- Luồng log trực tiếp là cơ chế riêng: `StopLogStream` và
   `StopGlobalServiceLogStream` dừng luồng và kill tiến trình `docker logs`
   bên dưới.
 
@@ -141,10 +148,11 @@ Island tải lại cả hai danh sách khi nhận sự kiện backend `sync:prog
 
 ### Chạy lại (Retry)
 
-- Nút Retry chỉ xuất hiện trên các bản ghi thất bại. `RetryOp` phát lại
-  args đã lưu qua đúng đường service gốc dưới một id op mới; bản ghi
-  terminal cũ không bao giờ bị sửa, nên ngữ nghĩa exactly-once của finish
-  và cancel được giữ nguyên.
+- Nút Retry chỉ xuất hiện trên bản ghi thất bại có thể phát lại: loại op đó
+  đã đăng ký handler phát lại và args đã lưu không mang placeholder `***`
+  (`ListHistory` báo điều này qua `retryable`). `RetryOp` phát lại args đã lưu
+  qua đúng đường service gốc dưới một id op mới; bản ghi terminal cũ không bao
+  giờ bị sửa, nên ngữ nghĩa exactly-once của finish và cancel được giữ nguyên.
 - Mọi từ chối đều fail-closed kèm lỗi có hướng xử lý: id không tồn tại hoặc
   id không có bản ghi terminal; bản ghi đã kết thúc ở `completed`,
   `cancelled` hoặc `interrupted`; args đã lưu mang placeholder tẩy `***`
@@ -154,10 +162,8 @@ Island tải lại cả hai danh sách khi nhận sự kiện backend `sync:prog
 - Các entry bị gián đoạn không bao giờ phát lại. Dòng lịch sử hiển thị gợi
   ý chạy mới thay thế: `Interrupted by an app restart. Start a fresh run;
   the stored args are kept for reference.`
-- Các handler phát lại cho các họ thao tác WS-A/B/C sẽ đi kèm các follow-up
-  đó. Cho tới khi một loại đăng ký handler của mình, `RetryOp` vẫn fail-closed
-  (`no replay path`) và nút Retry hướng dẫn chạy lại thao tác từ view gốc thay
-  vì phát lại tại đây.
+- Loại op chưa có handler phát lại không hiện nút Retry; hãy chạy lại từ view
+  gốc của nó.
 
 ### Thông báo (Notifications)
 
@@ -531,6 +537,11 @@ Onboarding phát hiện checkout DDEV và truyền `--migrate-from ddev` cho `in
 ---
 
 ## Các thao tác Remote trên Desktop
+
+Tab Remotes đọc các sync đang chạy từ `ListOps` khi mở và ở mỗi sự kiện
+`operations:changed`, nên một sync đang chạy vẫn hiện lại sau khi tải lại
+trang: thẻ của nó vẫn bị khóa, và bảng sync mở lại (không hiển thị output
+trước đó) kèm nút Cancel.
 
 | Thao tác | Hành vi |
 | :--- | :--- |
