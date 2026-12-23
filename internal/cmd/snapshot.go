@@ -118,7 +118,7 @@ func runRemoteSnapshotCreate(cmd *cobra.Command, config engine.Config, envName s
 		dbDumpCommandStr = buildRemoteMySQLDumpCommandString(credentials, false, false, config.Framework, true)
 	}
 
-	_, mediaPath := engine.ResolveRemotePathsForConfig(config.Framework, remoteCfg)
+	_, mediaPath := engine.ResolveRemotePathsForConfig(config, remoteCfg)
 
 	if local {
 		return fmt.Errorf("--local mode is not yet implemented for remote snapshots")
@@ -128,7 +128,7 @@ func runRemoteSnapshotCreate(cmd *cobra.Command, config engine.Config, envName s
 	if err != nil {
 		return err
 	}
-	createCmdStr := remote.BuildRemoteSnapshotCreateCommandAtRoot(snapshotRoot, name, config.Framework, dbDumpCommandStr, mediaPath)
+	createCmdStr := remote.BuildRemoteSnapshotCreateCommandAtRoot(snapshotRoot, name, config.Framework, dbDumpCommandStr, mediaPath, engine.ResolveLocalMediaSubpath(config))
 
 	pterm.Info.Printf("Creating snapshot %s on remote %s...\n", name, remoteName)
 	sshCmd := sshScriptCommand(remoteName, remoteCfg, createCmdStr)
@@ -401,7 +401,7 @@ func runRemoteSnapshotRestore(cmd *cobra.Command, config engine.Config, envName 
 		dbImportCommandStr = buildRemoteMySQLImportCommandString(credentials)
 	}
 
-	_, mediaPath := engine.ResolveRemotePathsForConfig(config.Framework, remoteCfg)
+	_, mediaPath := engine.ResolveRemotePathsForConfig(config, remoteCfg)
 
 	restoreCmdStr := remote.BuildRemoteSnapshotRestoreCommand(remoteCfg, name, config.Framework, dbImportCommandStr, mediaPath, dbOnly, mediaOnly)
 

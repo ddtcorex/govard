@@ -125,8 +125,10 @@ Note: -e/--environment accepts remote name aliases (e.g. 'dev' matches a remote 
 		// exists only in memory: it must not be registered (the desktop
 		// dashboard lists every registry entry) nor logged as an operation.
 		inMemoryPlan := false
+		// A successful plan ran nothing, so it is not a completed operation.
+		planOnly := false
 		defer func() {
-			if inMemoryPlan {
+			if inMemoryPlan || (planOnly && err == nil) {
 				return
 			}
 			status := engine.OperationStatusSuccess
@@ -161,6 +163,7 @@ Note: -e/--environment accepts remote name aliases (e.g. 'dev' matches a remote 
 		// run gets no collector at all, so nothing can claim a login that no
 		// install produced.
 		adminApplied := false
+		planOnly = opts.Plan
 		if !opts.Plan {
 			opts.AdminApplied = &adminApplied
 		}
@@ -622,7 +625,7 @@ func shouldSkipBootstrapMediaSync(config engine.Config, opts BootstrapRuntimeOpt
 	// lookup: for a sandbox the identity is the container's, and a block's
 	// `paths.media` is not part of the allowlist, so it must never redirect the
 	// media sync.
-	_, remoteMediaPath := engine.ResolveRemotePathsForConfig(config.Framework, remoteCfg)
+	_, remoteMediaPath := engine.ResolveRemotePathsForConfig(config, remoteCfg)
 	remoteMediaPath = strings.TrimSpace(remoteMediaPath)
 	if remoteMediaPath == "" {
 		return true, "remote media path is empty"

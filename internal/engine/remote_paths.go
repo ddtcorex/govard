@@ -7,16 +7,19 @@ func ResolveRemotePaths(cfg Config, name string) (string, string) {
 	if !ok {
 		return "", ""
 	}
-	return ResolveRemotePathsForConfig(cfg.Framework, remote)
+	return ResolveRemotePathsForConfig(cfg, remote)
 }
 
-func ResolveRemotePathsForConfig(framework string, remote RemoteConfig) (string, string) {
+func ResolveRemotePathsForConfig(cfg Config, remote RemoteConfig) (string, string) {
 	root := remote.Path
 	if strings.TrimSpace(remote.Paths.Media) != "" {
 		return root, remote.Paths.Media
 	}
 
-	mediaSubpath := ResolveFrameworkRemoteMediaSubpath(framework)
+	mediaSubpath := cfg.MediaPath
+	if mediaSubpath == "" {
+		mediaSubpath = ResolveFrameworkRemoteMediaSubpath(cfg.Framework)
+	}
 	if root == "" {
 		return root, "/" + strings.TrimLeft(mediaSubpath, "/")
 	}

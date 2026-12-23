@@ -45,9 +45,12 @@ type FrameworkManifestConfig struct {
 }
 
 type FrameworkPathConfig struct {
-	LocalMedia        string                      `json:"local_media"`
-	RemoteMedia       string                      `json:"remote_media"`
-	WebRootCandidates []FrameworkWebRootCandidate `json:"web_root_candidates"`
+	LocalMedia  string `json:"local_media"`
+	RemoteMedia string `json:"remote_media"`
+	// UnrecordedSnapshotMedia is where a snapshot without media_path was taken,
+	// for a framework whose LocalMedia has moved since.
+	UnrecordedSnapshotMedia string                      `json:"unrecorded_snapshot_media"`
+	WebRootCandidates       []FrameworkWebRootCandidate `json:"web_root_candidates"`
 }
 
 type FrameworkWebRootCandidate struct {

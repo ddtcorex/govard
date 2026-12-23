@@ -253,6 +253,10 @@ Case Studies:
 			return err
 		}
 
+		if warning := movedMediaWarning(config, endpoints, execOpts); warning != "" {
+			policyWarnings = append(policyWarnings, warning)
+		}
+
 		executionPlan, err := buildSyncExecutionPlan(config, endpoints, execOpts, cmd.ErrOrStderr())
 		if err != nil {
 			return err
@@ -294,6 +298,10 @@ Case Studies:
 
 		if err := engine.RunHooks(config, engine.HookPreSync, cmd.OutOrStdout(), cmd.ErrOrStderr()); err != nil {
 			return fmt.Errorf("pre-synchronization hooks failed to execute: %w", err)
+		}
+
+		if err := createLocalMediaParent(endpoints, execOpts); err != nil {
+			return err
 		}
 
 		for i, rsyncCmd := range executionPlan.RsyncCommands {

@@ -231,6 +231,9 @@ Case Studies:
 			if existingConfig.TablePrefix != "" {
 				config.TablePrefix = existingConfig.TablePrefix
 			}
+			if existingConfig.MediaPath != "" {
+				config.MediaPath = existingConfig.MediaPath
+			}
 			if existingConfig.Stack.PHPVersion != "" {
 				config.Stack.PHPVersion = existingConfig.Stack.PHPVersion
 			}

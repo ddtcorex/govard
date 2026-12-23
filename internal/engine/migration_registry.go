@@ -25,5 +25,9 @@ func lookupMigrationFramework(source, externalType string) string {
 	if framework := migrationFrameworks[strings.ToLower(strings.TrimSpace(source))][normalized]; framework != "" {
 		return framework
 	}
-	return externalType
+	if _, registered := getFrameworkManifestConfig(normalized); registered {
+		return normalized
+	}
+	// A generic type such as DDEV's "php" names no framework; init detects one.
+	return ""
 }

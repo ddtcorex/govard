@@ -25,8 +25,10 @@ var manifest = engine.FrameworkManifestConfig{
 		"users",
 	},
 	Paths: engine.FrameworkPathConfig{
-		LocalMedia:  "public/media",
-		RemoteMedia: "public/media",
+		LocalMedia:  "storage/app/public",
+		RemoteMedia: "storage/app/public",
+		// Snapshots that record no media path were taken from here.
+		UnrecordedSnapshotMedia: "public/media",
 		WebRootCandidates: []engine.FrameworkWebRootCandidate{
 			{Path: "public", Value: "/public"},
 		},

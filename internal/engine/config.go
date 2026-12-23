@@ -79,6 +79,7 @@ type Config struct {
 	ExtraDomains     []string            `yaml:"extra_domains,omitempty"`
 	StoreDomains     StoreDomainMappings `yaml:"store_domains,omitempty"`
 	TablePrefix      string              `yaml:"table_prefix,omitempty"`
+	MediaPath        string              `yaml:"media_path,omitempty"`
 	LinkedProjects   []string            `yaml:"linked_projects,omitempty"`
 
 	Lock              LockConfig              `yaml:"lock,omitempty"`

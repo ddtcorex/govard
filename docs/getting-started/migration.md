@@ -34,7 +34,7 @@ before you boot anything:
 | DDEV key | Govard field |
 | :--- | :--- |
 | `name` | `project_name` and the `*.test` domain |
-| `type` | `framework` |
+| `type` | `framework`; a generic type such as `php` keeps the framework detected from the code |
 | `docroot` | `stack.web_root` |
 | `php_version`, `nodejs_version`, `composer_version` | the matching `stack.*` versions |
 | `webserver_type` | `stack.services.web_server` |

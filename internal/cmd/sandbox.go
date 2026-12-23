@@ -222,8 +222,12 @@ func seedSandboxFramework(config engine.Config, request *deploy.SandboxRequest) 
 	request.EnvRewriter = definition.Rewrite
 	request.DBRewrite = definition.DBRewrite
 	if definition.MediaPath != "" {
-		request.SeedMediaSource = conventions.DefaultWorkDir + "/" + definition.MediaPath
-		request.SeedMediaTarget = shared + "/" + definition.MediaPath
+		mediaPath := definition.MediaPath
+		if config.MediaPath != "" {
+			mediaPath = config.MediaPath
+		}
+		request.SeedMediaSource = conventions.DefaultWorkDir + "/" + mediaPath
+		request.SeedMediaTarget = shared + "/" + mediaPath
 	}
 	if definition.EnvPath != "" {
 		request.SeedEnvSource = conventions.DefaultWorkDir + "/" + definition.EnvPath

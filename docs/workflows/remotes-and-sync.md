@@ -202,6 +202,18 @@ with `CAPABILITY_MISSING` rather than reporting the name as unconfigured.
 | `-m, --media [mode]` | Framework-specific media assets; bare `--media` defaults to `optimized` |
 | `-b, --db` | Project database |
 
+For Laravel, media is `storage/app/public` (the public disk). A project that keeps uploads
+elsewhere, such as `public/media`, sets `media_path` in `.govard.yml`:
+
+```bash
+govard config set media_path public/media
+```
+
+Media sync, bootstrap and snapshots then use that directory, locally and on every remote that
+does not set its own `paths.media`. While a Laravel project still has a `public/media` directory
+and no `media_path`, a media sync warns that it no longer covers it. A snapshot restores into the
+directory it was taken from; one taken before this path changed restores into `public/media`.
+
 ### Transfer Flags
 
 | Flag | Description |

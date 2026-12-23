@@ -1298,3 +1298,12 @@ func WriteOperationEventForTest(
 func LocalAdminDBQueryArgsForTest(container, user, database, query string, withPassword bool) []string {
 	return localAdminDBQueryArgs(container, user, database, query, withPassword)
 }
+
+// SetDoctorReportForTest replaces the doctor run, so no check or fix touches the host.
+func SetDoctorReportForTest(report engine.DoctorReport) func() {
+	previous := doctorRunDiagnostics
+	doctorRunDiagnostics = func(engine.DoctorDependencies) engine.DoctorReport { return report }
+	return func() {
+		doctorRunDiagnostics = previous
+	}
+}

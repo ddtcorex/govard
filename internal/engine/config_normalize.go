@@ -31,6 +31,7 @@ func NormalizeConfig(config *Config, root string) {
 	}
 	config.StoreDomains = normalizeStoreDomainMappings(config.StoreDomains)
 	config.TablePrefix = NormalizeTablePrefix(config.TablePrefix)
+	config.MediaPath = strings.TrimSpace(config.MediaPath)
 	if config.TablePrefix == "" && root != "" {
 		config.TablePrefix = DetectFrameworkTablePrefix(root, config.Framework)
 	}

@@ -60,6 +60,9 @@ func ValidateConfig(cfg Config) error {
 	if !ValidateTablePrefix(cfg.TablePrefix) {
 		return fmt.Errorf("table_prefix %q is invalid (allowed: letters, numbers, and underscore)", cfg.TablePrefix)
 	}
+	if cfg.MediaPath != "" && (!filepath.IsLocal(cfg.MediaPath) || filepath.Clean(cfg.MediaPath) == ".") {
+		return fmt.Errorf("media_path %q is invalid (use a directory inside the project, e.g. public/media)", cfg.MediaPath)
+	}
 	if err := validateBlueprintRegistryConfig(cfg.BlueprintRegistry); err != nil {
 		return err
 	}

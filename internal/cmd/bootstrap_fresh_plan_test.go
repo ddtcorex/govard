@@ -274,9 +274,8 @@ func TestBootstrapPlanWithoutConfigWritesNoRegistryOrEvent(t *testing.T) {
 	}
 }
 
-// With a real .govard.yml the plan is about a real project, whose existing
-// tracking is kept.
-func TestBootstrapPlanWithConfigStillTracksTheRealProject(t *testing.T) {
+// A plan only reads, even for a real project.
+func TestBootstrapPlanWithConfigLeavesTheRegistryAlone(t *testing.T) {
 	home := filepath.Join(t.TempDir(), "govard-home")
 	t.Setenv(engine.OperationsLogPathEnvVar, filepath.Join(t.TempDir(), "operations.log"))
 
@@ -288,8 +287,8 @@ func TestBootstrapPlanWithConfigStillTracksTheRealProject(t *testing.T) {
 	if _, err := runFreshPlanInHome(t, dir, home, "--fresh", "--plan"); err != nil {
 		t.Fatalf("plan failed: %v", err)
 	}
-	if _, err := os.Stat(filepath.Join(home, "projects.json")); err != nil {
-		t.Fatalf("a plan for a real project keeps its registry tracking: %v", err)
+	if _, err := os.Stat(filepath.Join(home, "projects.json")); !errors.Is(err, os.ErrNotExist) {
+		t.Fatalf("a plan wrote the project registry (stat err=%v)", err)
 	}
 }
 
