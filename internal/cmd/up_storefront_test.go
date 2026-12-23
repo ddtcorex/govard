@@ -64,6 +64,23 @@ func TestUpStorefrontReadinessIsBoundedAndNonFatal(t *testing.T) {
 	}
 }
 
+func TestUpStorefrontReadinessCountsTheTimeProbesTake(t *testing.T) {
+	probes := 0
+	stubStorefrontProbe(t, func(string) error {
+		probes++
+		time.Sleep(30 * time.Millisecond)
+		return errors.New("lookup timed out")
+	})
+	upStorefrontTimeout = 100 * time.Millisecond
+
+	if err := waitForUpStorefrontReadiness(engine.Config{Domain: "shop.test"}, nil); err == nil {
+		t.Fatal("expected an error")
+	}
+	if probes > 4 {
+		t.Errorf("%d probes of 30ms ran against a 100ms limit", probes)
+	}
+}
+
 func TestUpStorefrontReadinessSkipsProjectsWithoutADomain(t *testing.T) {
 	probed := false
 	stubStorefrontProbe(t, func(string) error { probed = true; return nil })

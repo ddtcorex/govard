@@ -904,7 +904,10 @@ func waitForUpStorefrontReadiness(config engine.Config, services []string) error
 
 	var lastErr error
 	refreshed := false
-	for attempt := 1; attempt <= attempts; attempt++ {
+	started := time.Now()
+	// A probe can itself take seconds (a slow DNS lookup), so the attempt count
+	// alone does not hold the limit.
+	for attempt := 1; attempt <= attempts && time.Since(started) < upStorefrontTimeout; attempt++ {
 		lastErr = upStorefrontProbe(url)
 		if lastErr == nil {
 			return nil
