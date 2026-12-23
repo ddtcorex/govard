@@ -38,8 +38,13 @@ window.__govardPreviewGlobalLogsPollMs = 1000;
 // so a behaviour test can stop the 12 s startup schedule and run each background
 // check itself instead of waiting on (and racing) the production timer.
 window.__govardPreviewExposeUpdatePrompt = true;
-await import("../main.js");
+const { bootSettled } = await import("../main.js");
 
 // After the app has booted, so the island's store reads see the same state
 // main.js has already set. Preview-only: nothing imports this from index.html.
 await import("./demo-island-mount.js").then((m) => m.mountDemoIsland());
+
+// "Status: Ready" shows up before the last boot loads have run, so a behaviour
+// test waits for this instead.
+await bootSettled;
+window.__govardPreviewBooted = true;

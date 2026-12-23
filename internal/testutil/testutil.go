@@ -17,12 +17,14 @@ import (
 )
 
 // Main is the TestMain harness for a test package: it disables pterm colour,
-// stops child git processes from doing background housekeeping, gives the
-// package its own temporary GOVARD_HOME_DIR, and restores the environment on
-// exit.
+// stops child git processes from doing background housekeeping, puts a php
+// stand-in first on PATH, gives the package its own temporary GOVARD_HOME_DIR,
+// and restores the environment on exit.
 func Main(m *testing.M) {
 	pterm.DisableColor()
 	disableGitHousekeeping()
+	originalPath := os.Getenv("PATH")
+	phpDir := installPHPStandIn()
 	originalGovardHome, hadGovardHome := os.LookupEnv("GOVARD_HOME_DIR")
 
 	tempGovardHome, err := os.MkdirTemp("", "govard-tests-home-*")
@@ -37,6 +39,8 @@ func Main(m *testing.M) {
 	code := m.Run()
 
 	_ = os.RemoveAll(tempGovardHome)
+	_ = os.RemoveAll(phpDir)
+	_ = os.Setenv("PATH", originalPath)
 	if hadGovardHome {
 		_ = os.Setenv("GOVARD_HOME_DIR", originalGovardHome)
 	} else {
@@ -174,18 +178,37 @@ func Git(t testing.TB, dir string, args ...string) string {
 	return Run(t, dir, args...)
 }
 
-// HermeticPHP installs a `php` that answers the two probes the deploy preflight
-// makes and succeeds silently for anything else. It does not run PHP code, so a
-// test that needs real PHP semantics must not use it.
+// phpStandIn answers the two probes the deploy preflight makes and succeeds
+// silently for anything else.
+const phpStandIn = "#!/bin/sh\n" +
+	"case \"$*\" in\n" +
+	"  *PHP_VERSION*) printf '8.3.6' ;;\n" +
+	"  *extension_loaded*) printf '0' ;;\n" +
+	"esac\n"
+
+// installPHPStandIn puts phpStandIn first on PATH for the whole test binary and
+// returns its directory.
+func installPHPStandIn() string {
+	dir, err := os.MkdirTemp("", "govard-tests-php-*")
+	if err != nil {
+		panic(err)
+	}
+	if err := os.WriteFile(dir+"/php", []byte(phpStandIn), 0o755); err != nil {
+		panic(err)
+	}
+	if err := os.Setenv("PATH", dir+string(os.PathListSeparator)+os.Getenv("PATH")); err != nil {
+		panic(err)
+	}
+	return dir
+}
+
+// HermeticPHP puts phpStandIn first on PATH again, over any php the test itself
+// installed. It does not run PHP code, so a test that needs real PHP semantics
+// must not use it.
 func HermeticPHP(t testing.TB) {
 	t.Helper()
 	dir := t.TempDir()
-	script := "#!/bin/sh\n" +
-		"case \"$*\" in\n" +
-		"  *PHP_VERSION*) printf '8.3.6' ;;\n" +
-		"  *extension_loaded*) printf '0' ;;\n" +
-		"esac\n"
-	if err := os.WriteFile(dir+"/php", []byte(script), 0o755); err != nil {
+	if err := os.WriteFile(dir+"/php", []byte(phpStandIn), 0o755); err != nil {
 		t.Fatalf("write php stand-in: %v", err)
 	}
 	t.Setenv("PATH", dir+string(os.PathListSeparator)+os.Getenv("PATH"))

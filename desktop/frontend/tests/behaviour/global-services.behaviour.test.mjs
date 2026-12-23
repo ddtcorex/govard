@@ -362,12 +362,17 @@ test("the log pane keeps loading until its latest request settles", async (t) =>
   );
 
   // Two overlapping refreshes: the first answers after 400 ms, the second after
-  // 2000 ms. The route delay is read when a call is made, so it is set per click.
-  const refresh = `document.querySelector("[data-testid='refresh-global-logs']").click()`;
-  await session.evaluate(`window.__govardPreviewRouteDelayMs = 400`);
-  await session.evaluate(refresh);
-  await session.evaluate(`window.__govardPreviewRouteDelayMs = 2000`);
-  await session.evaluate(refresh);
+  // 2000 ms. The route delay is read when a call reaches the transport, which is
+  // some time after the click, so each delay stays set until its call is recorded.
+  const logCalls = `window.__govardPreview.getCalls().filter((c) => c.method === "GetGlobalServiceLogs").length`;
+  const refreshWithDelay = async (delayMs) => {
+    const before = await session.evaluate(logCalls);
+    await session.evaluate(`window.__govardPreviewRouteDelayMs = ${delayMs}`);
+    await session.evaluate(`document.querySelector("[data-testid='refresh-global-logs']").click()`);
+    await session.waitFor(logCalls, before + 1);
+  };
+  await refreshWithDelay(400);
+  await refreshWithDelay(2000);
   await session.evaluate(`window.__govardPreviewRouteDelayMs = 0`);
 
   // The first request has settled by now; the newest one has not.

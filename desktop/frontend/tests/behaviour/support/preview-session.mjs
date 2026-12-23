@@ -1,9 +1,9 @@
 // @ts-check
-import { mkdtempSync } from "node:fs";
+import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { frontendRoot } from "../../support/paths.mjs";
-import { findFreePort, launchChrome, openTab } from "./cdp.mjs";
+import { findFreePort, killChrome, launchChrome, openTab } from "./cdp.mjs";
 import { startVite } from "./dev-server.mjs";
 
 export const FRONTEND_DIR = frontendRoot;
@@ -14,10 +14,9 @@ export const FRONTEND_DIR = frontendRoot;
  * on another, and Chrome and vite torn down even when the scenario fails.
  *
  * Every behaviour file shares this so the boot contract lives in one place. The
- * quiescence wait is part of it: main.js's bootstrap writes "Status: Ready" only
- * after refreshDashboard awaits loadFooterVersion, which retries GetVersion 15
- * times at 300ms while the route answers the generic "" default, so a scenario
- * that starts earlier races the boot.
+ * wait for __govardPreviewBooted is part of it: the app writes "Status: Ready"
+ * while later boot loads still run, and those overwrite the status line and
+ * reload the log panes under a scenario that starts earlier.
  *
  * @param {import("node:test").TestContext} t
  * @returns {Promise<import("./cdp.mjs").Session | null>} null when skipped
@@ -35,16 +34,17 @@ export async function withPreview(t) {
   t.after(async () => {
     // SIGKILL: a graceful kill can leave the debug port held by a zombie long
     // enough to fail the next scenario's Chrome start.
-    chrome.kill("SIGKILL");
+    await killChrome(chrome);
     await vite.stop();
+    rmSync(userDataDir, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
   });
   const session = await openTab({ port: chromePort, url: `${vite.baseUrl}/preview.html`, chrome });
   t.after(async () => {
     await session.close();
   });
   await session.navigate(`${vite.baseUrl}/preview.html`);
-  await session.waitFor(`document.getElementById("status").textContent`, "Status: Ready", {
-    timeoutMs: 10000,
+  await session.waitFor(`window.__govardPreviewBooted`, true, {
+    timeoutMs: 30000,
   });
   return session;
 }
