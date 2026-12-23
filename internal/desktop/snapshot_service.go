@@ -4,6 +4,7 @@ import (
 	"context"
 	"crypto/rand"
 	"encoding/hex"
+	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -644,6 +645,9 @@ func snapshotOpCancelMessage(kind string) string {
 // context always reads as a stopped track, never as the context error text
 // and never as a delivered cancellation.
 func snapshotOpFailureMessage(kind string, err error, ctx context.Context) string {
+	if errors.Is(ctx.Err(), context.DeadlineExceeded) {
+		return snapshotOpKindLabel(kind) + " timed out; the underlying operation may run to completion"
+	}
 	if ctx.Err() != nil {
 		return snapshotOpCancelMessage(kind)
 	}
@@ -657,14 +661,16 @@ func snapshotOpFailureMessage(kind string, err error, ctx context.Context) strin
 // failed or cancelled create emits snapshot:failed; only a clean engine
 // return emits snapshot:completed.
 func (s *SnapshotService) runSnapshotCreate(ctx context.Context, opID string, generation uint64, project string, root string, cfg engine.Config, name string) {
-	defer FinishOp(opID)
+	var outcome error
+	defer deferFinishOp(ctx, opID, &outcome)
 	defer forgetSnapshotOp(opID, generation)
 	fail := func(err error) {
+		outcome = errors.New(snapshotOpFailureMessage(snapshotOpKindCreate, err, ctx))
 		s.emitSnapshotOp(opID, generation, EventSnapshotFailed, SnapshotOpFailed{
 			OpID:    opID,
 			Project: sanitizeUIText(project, 0),
 			Kind:    snapshotOpKindCreate,
-			Message: sanitizeUIText(snapshotOpFailureMessage(snapshotOpKindCreate, err, ctx), 0),
+			Message: sanitizeUIText(outcome.Error(), 0),
 		})
 	}
 	if ctx.Err() != nil {
@@ -692,14 +698,16 @@ func (s *SnapshotService) runSnapshotCreate(ctx context.Context, opID string, ge
 // op. Reaching here means the preview token validated and confirm was true;
 // anything else (cancel, engine error) emits snapshot:failed.
 func (s *SnapshotService) runSnapshotRestore(ctx context.Context, opID string, generation uint64, project string, target SnapshotRestoreTarget) {
-	defer FinishOp(opID)
+	var outcome error
+	defer deferFinishOp(ctx, opID, &outcome)
 	defer forgetSnapshotOp(opID, generation)
 	fail := func(err error) {
+		outcome = errors.New(snapshotOpFailureMessage(snapshotOpKindRestore, err, ctx))
 		s.emitSnapshotOp(opID, generation, EventSnapshotFailed, SnapshotOpFailed{
 			OpID:    opID,
 			Project: sanitizeUIText(project, 0),
 			Kind:    snapshotOpKindRestore,
-			Message: sanitizeUIText(snapshotOpFailureMessage(snapshotOpKindRestore, err, ctx), 0),
+			Message: sanitizeUIText(outcome.Error(), 0),
 		})
 	}
 	if ctx.Err() != nil {
@@ -724,14 +732,16 @@ func (s *SnapshotService) runSnapshotRestore(ctx context.Context, opID string, g
 
 // runSnapshotExport executes the engine export for one registered op.
 func (s *SnapshotService) runSnapshotExport(ctx context.Context, opID string, generation uint64, project string, root string, name string, dest string) {
-	defer FinishOp(opID)
+	var outcome error
+	defer deferFinishOp(ctx, opID, &outcome)
 	defer forgetSnapshotOp(opID, generation)
 	fail := func(err error) {
+		outcome = errors.New(snapshotOpFailureMessage(snapshotOpKindExport, err, ctx))
 		s.emitSnapshotOp(opID, generation, EventSnapshotFailed, SnapshotOpFailed{
 			OpID:    opID,
 			Project: sanitizeUIText(project, 0),
 			Kind:    snapshotOpKindExport,
-			Message: sanitizeUIText(snapshotOpFailureMessage(snapshotOpKindExport, err, ctx), 0),
+			Message: sanitizeUIText(outcome.Error(), 0),
 		})
 	}
 	if ctx.Err() != nil {

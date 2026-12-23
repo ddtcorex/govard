@@ -2323,6 +2323,15 @@ export class OpRecord {
              */
             this["duration_ms"] = 0;
         }
+        if (/** @type {any} */(false)) {
+            /**
+             * Retryable is computed by ListHistory and never written to disk: a
+             * failed run whose kind has a replay handler and whose args are intact.
+             * @member
+             * @type {boolean | undefined}
+             */
+            this["retryable"] = undefined;
+        }
 
         Object.assign(this, $$source);
     }
@@ -2462,6 +2471,38 @@ export class OperationNotification {
             $$parsedSource["actions"] = $$createField8_0($$parsedSource["actions"]);
         }
         return new OperationNotification(/** @type {Partial<OperationNotification>} */($$parsedSource));
+    }
+}
+
+/**
+ * OperationsChangedPayload is the operations:changed payload: how many ops
+ * are running after one started or ended.
+ */
+export class OperationsChangedPayload {
+    /**
+     * Creates a new OperationsChangedPayload instance.
+     * @param {Partial<OperationsChangedPayload>} [$$source = {}] - The source object to create the OperationsChangedPayload.
+     */
+    constructor($$source = {}) {
+        if (!("running" in $$source)) {
+            /**
+             * @member
+             * @type {number}
+             */
+            this["running"] = 0;
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new OperationsChangedPayload instance from a string or object.
+     * @param {any} [$$source = {}]
+     * @returns {OperationsChangedPayload}
+     */
+    static createFrom($$source = {}) {
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        return new OperationsChangedPayload(/** @type {Partial<OperationsChangedPayload>} */($$parsedSource));
     }
 }
 
@@ -3529,8 +3570,53 @@ export class SyncProgressPayload {
 }
 
 /**
- * SyncStartedPayload replaces the map[string]string sync:started payload with
- * byte-identical JSON.
+ * SyncResultPayload is the sync:completed, sync:failed and sync:cancelled
+ * payload. Two projects can sync at once, so it says which run ended.
+ */
+export class SyncResultPayload {
+    /**
+     * Creates a new SyncResultPayload instance.
+     * @param {Partial<SyncResultPayload>} [$$source = {}] - The source object to create the SyncResultPayload.
+     */
+    constructor($$source = {}) {
+        if (!("opId" in $$source)) {
+            /**
+             * @member
+             * @type {string}
+             */
+            this["opId"] = "";
+        }
+        if (!("project" in $$source)) {
+            /**
+             * @member
+             * @type {string}
+             */
+            this["project"] = "";
+        }
+        if (!("message" in $$source)) {
+            /**
+             * @member
+             * @type {string}
+             */
+            this["message"] = "";
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new SyncResultPayload instance from a string or object.
+     * @param {any} [$$source = {}]
+     * @returns {SyncResultPayload}
+     */
+    static createFrom($$source = {}) {
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        return new SyncResultPayload(/** @type {Partial<SyncResultPayload>} */($$parsedSource));
+    }
+}
+
+/**
+ * SyncStartedPayload is the sync:started payload.
  */
 export class SyncStartedPayload {
     /**
@@ -3538,6 +3624,13 @@ export class SyncStartedPayload {
      * @param {Partial<SyncStartedPayload>} [$$source = {}] - The source object to create the SyncStartedPayload.
      */
     constructor($$source = {}) {
+        if (!("opId" in $$source)) {
+            /**
+             * @member
+             * @type {string}
+             */
+            this["opId"] = "";
+        }
         if (!("project" in $$source)) {
             /**
              * @member

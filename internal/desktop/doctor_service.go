@@ -369,12 +369,12 @@ func RunDoctorForProject(projectRoot string) (DoctorReportView, error) {
 	return runDoctorReport(abs)
 }
 
-func runDoctorReport(dir string) (DoctorReportView, error) {
+func runDoctorReport(dir string) (res DoctorReportView, err error) {
 	opID := nextDoctorOpID("doctor")
 	ctx, cancel := context.WithCancel(context.Background())
 	defer cancel()
 	RegisterOp(opID, normalizeDoctorProjectRoot(dir), "doctor", cancel)
-	defer FinishOp(opID)
+	defer deferFinishOp(ctx, opID, &err)
 
 	// Own the CWD for the whole run: the diagnostics goroutine below reads
 	// it through the engine, so the directory must not move until the run
@@ -494,7 +494,7 @@ func PreviewDoctorFixForProject(checkID string, projectRoot string) (DoctorFixPr
 // preview op makes a stuck plan cancellable before the ceiling hits.
 const doctorPreviewTimeout = 2 * time.Minute
 
-func previewDoctorFix(checkID string, projectRoot string) (DoctorFixPreview, error) {
+func previewDoctorFix(checkID string, projectRoot string) (res DoctorFixPreview, err error) {
 	id := strings.TrimSpace(checkID)
 	kind, known := doctorFixKindForID(id)
 	if !known {
@@ -511,7 +511,7 @@ func previewDoctorFix(checkID string, projectRoot string) (DoctorFixPreview, err
 	ctx, cancel := context.WithTimeout(context.Background(), doctorPreviewTimeout)
 	defer cancel()
 	RegisterOp(opID, normalizeDoctorProjectRoot(projectRoot), "doctor-preview", cancel)
-	defer FinishOp(opID)
+	defer deferFinishOp(ctx, opID, &err)
 
 	actions, summary, err := runDoctorFixExecutor(ctx, id, projectRoot, true)
 	if err != nil {
@@ -556,7 +556,7 @@ func ApplyDoctorFixForProject(checkID string, previewID string, confirm bool, pr
 	return applyDoctorFix(checkID, previewID, confirm, projectRoot)
 }
 
-func applyDoctorFix(checkID string, previewID string, confirm bool, projectRoot string) (DoctorFixOutcome, error) {
+func applyDoctorFix(checkID string, previewID string, confirm bool, projectRoot string) (res DoctorFixOutcome, err error) {
 	id := strings.TrimSpace(checkID)
 	kind, known := doctorFixKindForID(id)
 	if !known {
@@ -580,8 +580,8 @@ func applyDoctorFix(checkID string, previewID string, confirm bool, projectRoot 
 	opID := nextDoctorOpID("doctor-fix")
 	ctx, cancel := context.WithCancel(context.Background())
 	defer cancel()
-	RegisterOp(opID, "", "doctor-fix", cancel)
-	defer FinishOp(opID)
+	RegisterOp(opID, projectRoot, "doctor-fix", cancel)
+	defer deferFinishOp(ctx, opID, &err)
 
 	if kind == DoctorFixKindRisky {
 		if err := reverifyDoctorPreview(ctx, id, planHash, projectRoot); err != nil {

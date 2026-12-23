@@ -159,7 +159,7 @@ func TestBackgroundSyncIdleTimeoutReleasesHungSync(t *testing.T) {
 	failed := waitForSyncEvent(t, fake, desktop.EventSyncFailed, 20*time.Second)
 	matched := false
 	for _, payload := range failed {
-		if s, ok := payload.(string); ok && strings.Contains(s, "timed out") {
+		if r, ok := payload.(desktop.SyncResultPayload); ok && strings.Contains(r.Message, "timed out") {
 			matched = true
 		}
 	}

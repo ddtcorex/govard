@@ -49,6 +49,13 @@ func RegisterOpRetryHandler(kind string, handler OpRetryFunc) {
 	opRetryHandlers.handlers[key] = handler
 }
 
+// opRetryHandler is the replay entry point for a kind, or nil.
+func opRetryHandler(kind string) OpRetryFunc {
+	opRetryHandlers.Lock()
+	defer opRetryHandlers.Unlock()
+	return opRetryHandlers.handlers[strings.ToLower(strings.TrimSpace(kind))]
+}
+
 // opRetryInflight marks record IDs with a dispatched retry still running, so
 // a concurrent RetryOp for the same record is refused instead of dispatching
 // a second run. It has its own mutex: the mark is taken while holding the
@@ -94,10 +101,8 @@ func RetryOp(recordID string) (string, error) {
 		operationRegistry.Unlock()
 		return "", fmt.Errorf("retry: operation %q stored redacted secrets; re-run it with fresh credentials instead of replaying", id)
 	}
-	opRetryHandlers.Lock()
-	handler, ok := opRetryHandlers.handlers[strings.ToLower(strings.TrimSpace(record.Kind))]
-	opRetryHandlers.Unlock()
-	if !ok {
+	handler := opRetryHandler(record.Kind)
+	if handler == nil {
 		operationRegistry.Unlock()
 		return "", fmt.Errorf("retry: operation kind %q has no replay path; re-run it from its original view", record.Kind)
 	}

@@ -15,8 +15,10 @@ const (
 	EventSyncProgress           = "sync:progress"
 	EventSyncFailed             = "sync:failed"
 	EventSyncCompleted          = "sync:completed"
+	EventSyncCancelled          = "sync:cancelled"
 	EventOnboardingProgress     = "onboarding:progress"
 	EventOperationsNotification = "operations:notification"
+	EventOperationsChanged      = "operations:changed"
 	EventAuditProgress          = "audit:progress"
 	EventToolOutput             = "tool:output"
 	EventToolCompleted          = "tool:completed"
@@ -50,9 +52,23 @@ type ToolOutputPayload struct {
 	Text string `json:"text"`
 }
 
-// SyncStartedPayload replaces the map[string]string sync:started payload with
-// byte-identical JSON.
+// OperationsChangedPayload is the operations:changed payload: how many ops
+// are running after one started or ended.
+type OperationsChangedPayload struct {
+	Running int `json:"running"`
+}
+
+// SyncResultPayload is the sync:completed, sync:failed and sync:cancelled
+// payload. Two projects can sync at once, so it says which run ended.
+type SyncResultPayload struct {
+	OpID    string `json:"opId"`
+	Project string `json:"project"`
+	Message string `json:"message"`
+}
+
+// SyncStartedPayload is the sync:started payload.
 type SyncStartedPayload struct {
+	OpID    string `json:"opId"`
 	Project string `json:"project"`
 	Remote  string `json:"remote"`
 	Preset  string `json:"preset"`

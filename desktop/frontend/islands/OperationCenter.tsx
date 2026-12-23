@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { hasEventRuntime, onEvent } from "../services/events.js";
 import {
+  OPERATIONS_CHANGED_EVENT,
   OPERATIONS_NOTIFICATION_EVENT,
-  SYNC_PROGRESS_EVENT,
   isRetryable,
   normalizeHistoryList,
   normalizeOpList,
@@ -24,6 +24,7 @@ type HistoryRecord = {
   message: string;
   startedAt: string;
   durationMs: number;
+  retryable: boolean;
 };
 
 type OperationsBridge = {
@@ -140,21 +141,21 @@ export function OperationCenter({ bridge, onStatus, onToast, registerApi }: Prop
     return () => registerApi(null);
   }, [registerApi, refresh]);
 
-  // The center stays live: progress and terminal notifications refresh both
-  // lists. The guard keeps node and preview contexts without a backend from
+  // The center stays live: every start, end and terminal notification
+  // refreshes both lists. The guard keeps node and preview contexts without a backend from
   // subscribing.
   useEffect(() => {
     if (!hasEventRuntime()) {
       return;
     }
-    const offProgress = onEvent(SYNC_PROGRESS_EVENT, () => {
+    const offChanged = onEvent(OPERATIONS_CHANGED_EVENT, () => {
       void refresh();
     });
     const offNotification = onEvent(OPERATIONS_NOTIFICATION_EVENT, () => {
       void refresh();
     });
     return () => {
-      offProgress();
+      offChanged();
       offNotification();
     };
   }, [refresh]);

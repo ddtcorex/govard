@@ -119,6 +119,18 @@ func syncFailedMessage(err error) string {
 	return sanitizeUIText(fmt.Sprintf("Sync failed: %v", err), 0)
 }
 
+// syncCancelledMessage says what a stopped sync may have left behind.
+func syncCancelledMessage(preset string) string {
+	switch preset {
+	case "db":
+		return "Sync cancelled. The local database may be incomplete; sync it again before using it."
+	case "full":
+		return "Sync cancelled. Local files and the database may be incomplete, and a step already running inside a container can still finish. Sync again before using the project."
+	default:
+		return "Sync cancelled. Files already copied stay in place; sync again to finish."
+	}
+}
+
 func containsSyncMarker(lowered string, markers []string) bool {
 	for _, marker := range markers {
 		if strings.Contains(lowered, marker) {
@@ -155,13 +167,30 @@ func parseSyncPercent(lowered string) (int, bool) {
 // same reason as scanLogPipe: every pipe carries the cancellation parent of
 // the exec.CommandContext that produced it.
 func scanSyncPipe(ctx context.Context, p Platform, pipe io.Reader, done chan<- struct{}) {
-	_ = ctx
+	// A cancel or timeout closes the pipes, and the read error that follows is
+	// expected: without dropping it the user sees an error toast beside the
+	// cancel message.
+	platform := syncErrorSilencer{Platform: p, ctx: ctx}
 
-	streamSanitizedBatches(p, pipe, func(batch []string) {
-		p.Emit(EventSyncOutput, strings.Join(batch, "\n"))
+	streamSanitizedBatches(platform, pipe, func(batch []string) {
+		platform.Emit(EventSyncOutput, strings.Join(batch, "\n"))
 		if payload, ok := mapSyncProgressLine(batch[len(batch)-1]); ok {
-			p.Emit(EventSyncProgress, payload)
+			platform.Emit(EventSyncProgress, payload)
 		}
 	})
 	done <- struct{}{}
+}
+
+// syncErrorSilencer drops the scanner's pipe error once ctx is done: the
+// scanner then only reports the pipe this side closed.
+type syncErrorSilencer struct {
+	Platform
+	ctx context.Context
+}
+
+func (s syncErrorSilencer) Emit(event string, data any) {
+	if event == EventLogsError && s.ctx.Err() != nil {
+		return
+	}
+	s.Platform.Emit(event, data)
 }

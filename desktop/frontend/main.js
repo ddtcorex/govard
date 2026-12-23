@@ -766,9 +766,10 @@ const syncModalIsland = mountIsland(
 );
 
 // The operations tab is an island over the OperationService surface: the
-// running list with real cancel plus history with failed-only retry. It
-// refreshes itself on sync:progress and operations:notification; main.js
-// keeps a refresh handle for tab switches, handed back on unmount.
+// running list with real cancel plus history with a Retry where the backend
+// allows replay. It refreshes itself on operations:changed and
+// operations:notification; main.js keeps a refresh handle for tab switches,
+// handed back on unmount.
 const OPERATIONS_API_STUB = {
   refresh: async () => {},
 };

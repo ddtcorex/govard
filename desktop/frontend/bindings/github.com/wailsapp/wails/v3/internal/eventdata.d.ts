@@ -23,11 +23,13 @@ declare module "@wailsio/runtime" {
             "logs:line": string;
             "logs:status": string;
             "onboarding:progress": desktop$0.OnboardingProgressPayload;
+            "operations:changed": desktop$0.OperationsChangedPayload;
             "operations:notification": desktop$0.OperationNotification;
             "snapshot:completed": desktop$0.SnapshotOpCompleted;
             "snapshot:failed": desktop$0.SnapshotOpFailed;
-            "sync:completed": string;
-            "sync:failed": string;
+            "sync:cancelled": desktop$0.SyncResultPayload;
+            "sync:completed": desktop$0.SyncResultPayload;
+            "sync:failed": desktop$0.SyncResultPayload;
             "sync:output": string;
             "sync:progress": desktop$0.SyncProgressPayload;
             "sync:started": desktop$0.SyncStartedPayload;

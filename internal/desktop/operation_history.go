@@ -4,6 +4,7 @@ import (
 	"bufio"
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"log"
 	"os"
@@ -59,6 +60,9 @@ type OpRecord struct {
 	StartedAt  time.Time `json:"started_at"`
 	EndedAt    time.Time `json:"ended_at"`
 	DurationMS int64     `json:"duration_ms"`
+	// Retryable is computed by ListHistory and never written to disk: a
+	// failed run whose kind has a replay handler and whose args are intact.
+	Retryable bool `json:"retryable,omitempty"`
 }
 
 // inflightEntry is the crash-recovery sidecar: every registered op is
@@ -101,6 +105,12 @@ func operationInflightPath() string {
 // Registering an id that is already running is rejected
 // (false) exactly like RegisterOp.
 func RegisterOpWithArgs(id string, project string, kind string, args []string, cancel context.CancelFunc) bool {
+	running := 0
+	defer func() {
+		if running > 0 {
+			announceOperationsChanged(running)
+		}
+	}()
 	operationRegistry.Lock()
 	defer operationRegistry.Unlock()
 	if _, ok := operationRegistry.running[id]; ok {
@@ -117,6 +127,7 @@ func RegisterOpWithArgs(id string, project string, kind string, args []string, c
 		cancel: cancel,
 	}
 	persistInflightLocked()
+	running = len(operationRegistry.running)
 	return true
 }
 
@@ -126,6 +137,12 @@ func RegisterOpWithArgs(id string, project string, kind string, args []string, c
 // terminal state is appended exactly once no matter how finish and cancel
 // race: only the side that claims the running entry records.
 func FinishOpWithStatus(id string, status OpStatus, message string) bool {
+	running := -1
+	defer func() {
+		if running >= 0 {
+			announceOperationsChanged(running)
+		}
+	}()
 	operationRegistry.Lock()
 	defer operationRegistry.Unlock()
 	entry, ok := operationRegistry.running[id]
@@ -150,7 +167,36 @@ func FinishOpWithStatus(id string, status OpStatus, message string) bool {
 		DurationMS: now.Sub(entry.info.StartedAt).Milliseconds(),
 	})
 	persistInflightLocked()
+	running = len(operationRegistry.running)
 	return true
+}
+
+// finishOpWithOutcome records how an op ended from its real error: nil is
+// completed; a cancelled context while the op is still registered means the app
+// is closing (CancelOp removes the entry first), so interrupted; anything else,
+// a deadline included, is failed. It reports false when CancelOp already
+// recorded the op.
+func finishOpWithOutcome(ctx context.Context, id string, err error) bool {
+	switch {
+	case err == nil:
+		return FinishOpWithStatus(id, OpStatusCompleted, "")
+	case errors.Is(ctx.Err(), context.Canceled):
+		return FinishOpWithStatus(id, OpStatusInterrupted, err.Error())
+	case strings.Contains(err.Error(), context.DeadlineExceeded.Error()): // some callers flatten the cause with %v
+		return FinishOpWithStatus(id, OpStatusFailed, "timed out: "+err.Error())
+	default:
+		return FinishOpWithStatus(id, OpStatusFailed, err.Error())
+	}
+}
+
+// deferFinishOp is finishOpWithOutcome for a deferred call on a named error. A
+// panic is recorded as failed and re-raised for the outer RecoverPanic.
+func deferFinishOp(ctx context.Context, id string, err *error) {
+	if r := recover(); r != nil {
+		finishOpWithOutcome(context.Background(), id, fmt.Errorf("internal error: %v", r))
+		panic(r)
+	}
+	finishOpWithOutcome(ctx, id, *err)
 }
 
 // ListHistory returns persisted terminal records, newest first, capped at
@@ -166,6 +212,11 @@ func ListHistory(limit int) []OpRecord {
 	}
 	if limit > 0 && len(records) > limit {
 		records = records[:limit]
+	}
+	for i := range records {
+		records[i].Retryable = records[i].Status == OpStatusFailed &&
+			!opArgsContainScrubMarker(records[i].Args) &&
+			opRetryHandler(records[i].Kind) != nil
 	}
 	return records
 }

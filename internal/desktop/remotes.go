@@ -7,12 +7,14 @@ import (
 	"govard/internal/conventions"
 	"govard/internal/deploy"
 	"io"
+	"maps"
 	"net"
 	"net/url"
 	"os"
 	"os/exec"
 	"path/filepath"
 	"runtime"
+	"slices"
 	"strconv"
 	"strings"
 	"sync/atomic"
@@ -877,28 +879,28 @@ func runRemoteSyncBackgroundWithOptions(
 	remoteName string,
 	preset string,
 	options map[string]bool,
-) error {
+) (string, error) {
 	remoteName = strings.TrimSpace(remoteName)
 	if remoteName == "" {
-		return fmt.Errorf("remote name is required")
+		return "", fmt.Errorf("remote name is required")
 	}
 
 	root, _, err := resolveProjectRootForRemotes(project)
 	if err != nil {
-		return err
+		return "", err
 	}
 
 	snapshot, err := listProjectRemotesByPath(root)
 	if err != nil {
-		return err
+		return "", err
 	}
 	if !hasRemoteName(snapshot.Remotes, remoteName) {
-		return fmt.Errorf("unknown remote: %s", remoteName)
+		return "", fmt.Errorf("unknown remote: %s", remoteName)
 	}
 
 	normalizedPreset, err := normalizeRemoteSyncPreset(preset)
 	if err != nil {
-		return err
+		return "", err
 	}
 
 	var args []string
@@ -909,7 +911,7 @@ func runRemoteSyncBackgroundWithOptions(
 	}
 
 	if err != nil {
-		return err
+		return "", err
 	}
 
 	// We no longer run in the background with event emitting to the UI for some things,
@@ -924,15 +926,9 @@ func runRemoteSyncBackgroundWithOptions(
 	syncID := canonicalProjectID(project)
 	if !tryRegisterSyncingProjectByID(syncID, remoteName, syncingAliasCandidateKeys(project)...) {
 		if remote := syncingRemoteForProject(project); remote != "" {
-			return fmt.Errorf("cannot start sync for %q while sync from %q is in progress", strings.TrimSpace(project), remote)
+			return "", fmt.Errorf("cannot start sync for %q while sync from %q is in progress", strings.TrimSpace(project), remote)
 		}
-		return fmt.Errorf("cannot start sync for %q: another sync is already in progress", strings.TrimSpace(project))
-	}
-
-	binary, err := exec.LookPath("govard")
-	if err != nil {
-		unregisterSyncingProjectByID(syncID)
-		return fmt.Errorf("govard CLI not found in PATH")
+		return "", fmt.Errorf("cannot start sync for %q: another sync is already in progress", strings.TrimSpace(project))
 	}
 
 	// The cancel below belongs to the waiter goroutine, not to this
@@ -941,39 +937,55 @@ func runRemoteSyncBackgroundWithOptions(
 	// Start. Every early return calls cancel explicitly.
 	ctx, cancel := context.WithCancel(ctx)
 
-	cmd := exec.CommandContext(ctx, binary, args...)
-	cmd.Dir = filepath.Clean(root)
-
-	stdout, err := cmd.StdoutPipe()
-	if err != nil {
-		cancel()
-		unregisterSyncingProjectByID(syncID)
-		return fmt.Errorf("failed to pipe stdout: %w", err)
-	}
-	stderr, err := cmd.StderrPipe()
-	if err != nil {
-		cancel()
-		unregisterSyncingProjectByID(syncID)
-		return fmt.Errorf("failed to pipe stderr: %w", err)
-	}
-
-	if err := cmd.Start(); err != nil {
-		cancel()
-		unregisterSyncingProjectByID(syncID)
-		return fmt.Errorf("failed to start background sync: %w", err)
-	}
-
-	// The atomic claim above registered the canonical project identity, so
-	// the badge, the guard and the flag below all share it regardless of
-	// whether the caller addressed the project by name, domain or path.
-	// The event carries the canonical identity too: consumers keying on it
-	// (visual locks, notifications) agree with the guard instead of with
-	// whichever identifier this call happened to use.
 	startedProject := syncID
 	if startedProject == "" {
 		startedProject = project
 	}
+	opID := fmt.Sprintf("%s:%s:%d", syncOpKind, startedProject, time.Now().UnixNano())
+	if !RegisterOpWithArgs(opID, startedProject, syncOpKind, syncOpArgs(remoteName, normalizedPreset, options), cancel) {
+		cancel()
+		unregisterSyncingProjectByID(syncID)
+		return "", fmt.Errorf("sync %q is already running", opID)
+	}
+	abort := func(err error) (string, error) {
+		unregisterSyncingProjectByID(syncID)
+		finishOpWithOutcome(ctx, opID, err)
+		cancel()
+		return "", err
+	}
+
+	binary, err := exec.LookPath("govard")
+	if err != nil {
+		return abort(fmt.Errorf("govard CLI not found in PATH"))
+	}
+
+	cmd := exec.CommandContext(ctx, binary, args...)
+	cmd.Dir = filepath.Clean(root)
+	// A stop kills the whole group: a surviving rsync, ssh or database
+	// client would keep writing after the sync reads as stopped.
+	setDesktopProcessGroup(cmd)
+	cmd.Cancel = func() error {
+		killDesktopProcessTree(cmd)
+		return nil
+	}
+
+	stdout, err := cmd.StdoutPipe()
+	if err != nil {
+		return abort(fmt.Errorf("failed to pipe stdout: %w", err))
+	}
+	stderr, err := cmd.StderrPipe()
+	if err != nil {
+		return abort(fmt.Errorf("failed to pipe stderr: %w", err))
+	}
+
+	if err := cmd.Start(); err != nil {
+		return abort(fmt.Errorf("failed to start background sync: %w", err))
+	}
+
+	// The event carries the canonical identity the claim uses, so consumers
+	// keying on it agree with the guard whichever identifier the caller used.
 	p.Emit(EventSyncStarted, SyncStartedPayload{
+		OpID:    opID,
 		Project: startedProject,
 		Remote:  remoteName,
 		Preset:  preset,
@@ -1007,12 +1019,21 @@ func runRemoteSyncBackgroundWithOptions(
 		ticker := time.NewTicker(tick)
 		defer ticker.Stop()
 		timedOut := false
+		stopped := ctx.Done()
+		closePipes := func() {
+			// An orphan holding a pipe must not block the waiter.
+			_ = stdout.Close()
+			_ = stderr.Close()
+		}
 		for finished := 0; finished < 2; {
 			select {
 			case <-done:
 				finished++
+			case <-stopped:
+				stopped = nil
+				closePipes()
 			case <-ticker.C:
-				if !timedOut && tracker.idleFor() > idleTimeout {
+				if !timedOut && ctx.Err() == nil && tracker.idleFor() > idleTimeout {
 					// Gone quiet past the ceiling: kill the process and
 					// close our pipe ends so the scanners finish even
 					// when an orphaned grandchild (or a leftover rsync)
@@ -1020,23 +1041,31 @@ func runRemoteSyncBackgroundWithOptions(
 					// The scanners may log one expected read error each.
 					timedOut = true
 					cancel()
-					_ = stdout.Close()
-					_ = stderr.Close()
+					closePipes()
 				}
 			}
 		}
 		err := cmd.Wait()
+		// Released only once the process is gone, so a new sync cannot
+		// overlap a dying one.
 		unregisterSyncingProjectByID(syncID)
+		result := func(message string) SyncResultPayload {
+			return SyncResultPayload{OpID: opID, Project: startedProject, Message: message}
+		}
 		if timedOut {
-			p.Emit(EventSyncFailed, fmt.Sprintf("Sync timed out after %s of no output; partial state may remain", idleTimeout))
+			message := fmt.Sprintf("Sync timed out after %s of no output; partial state may remain", idleTimeout)
+			FinishOpWithStatus(opID, OpStatusFailed, message)
+			p.Emit(EventSyncFailed, result(message))
+		} else if !finishOpWithOutcome(ctx, opID, err) {
+			p.Emit(EventSyncCancelled, result(syncCancelledMessage(normalizedPreset)))
 		} else if err != nil {
-			p.Emit(EventSyncFailed, syncFailedMessage(err))
+			p.Emit(EventSyncFailed, result(syncFailedMessage(err)))
 		} else {
-			p.Emit(EventSyncCompleted, "Sync completed successfully")
+			p.Emit(EventSyncCompleted, result("Sync completed successfully"))
 		}
 	}()
 
-	return nil
+	return opID, nil
 }
 
 // LaunchInTerminal opens a new OS terminal window and executes the given command.
@@ -1725,10 +1754,48 @@ func (s *RemoteService) RunRemoteSyncInTerminal(project string, remoteName strin
 
 func (s *RemoteService) RunRemoteSync(project string, remoteName string, preset string, options map[string]bool) (res string, err error) {
 	defer RecoverPanic(&err, "RunRemoteSync")
-	if err := runRemoteSyncBackgroundWithOptions(s.lifecycleContext(), s.platform, project, remoteName, preset, options); err != nil {
+	if _, err := runRemoteSyncBackgroundWithOptions(s.lifecycleContext(), s.platform, project, remoteName, preset, options); err != nil {
 		return "", err
 	}
 	return "Sync started", nil
+}
+
+const syncOpKind = "sync"
+
+// syncOpArgs is what a retry replays: the remote, the normalized preset, then
+// each option as key=bool sorted by key.
+func syncOpArgs(remote, preset string, options map[string]bool) []string {
+	args := []string{remote, preset}
+	for _, key := range slices.Sorted(maps.Keys(options)) {
+		args = append(args, fmt.Sprintf("%s=%t", key, options[key]))
+	}
+	return args
+}
+
+func parseSyncOpArgs(args []string) (remote, preset string, options map[string]bool, err error) {
+	if len(args) < 2 {
+		return "", "", nil, fmt.Errorf("stored sync arguments are incomplete")
+	}
+	options = map[string]bool{}
+	for _, arg := range args[2:] {
+		key, value, found := strings.Cut(arg, "=")
+		enabled, parseErr := strconv.ParseBool(value)
+		if !found || parseErr != nil {
+			return "", "", nil, fmt.Errorf("stored sync option %q is not key=bool", key)
+		}
+		options[key] = enabled
+	}
+	return args[0], args[1], options, nil
+}
+
+// retrySync replays a failed sync through the same path as the first run. It
+// runs on the app's lifecycle context, not the caller's.
+func (s *RemoteService) retrySync(_ context.Context, project string, args []string) (string, error) {
+	remote, preset, options, err := parseSyncOpArgs(args)
+	if err != nil {
+		return "", err
+	}
+	return runRemoteSyncBackgroundWithOptions(s.lifecycleContext(), s.platform, project, remote, preset, options)
 }
 
 func writeDesktopOperationEvent(

@@ -17,14 +17,18 @@ function configure() {
         "db:failed": $$createType2,
         "db:progress": $$createType3,
         "onboarding:progress": $$createType4,
-        "operations:notification": $$createType5,
-        "snapshot:completed": $$createType6,
-        "snapshot:failed": $$createType7,
-        "sync:progress": $$createType8,
-        "sync:started": $$createType9,
-        "tool:completed": $$createType10,
-        "tool:failed": $$createType10,
-        "tool:output": $$createType11,
+        "operations:changed": $$createType5,
+        "operations:notification": $$createType6,
+        "snapshot:completed": $$createType7,
+        "snapshot:failed": $$createType8,
+        "sync:cancelled": $$createType9,
+        "sync:completed": $$createType9,
+        "sync:failed": $$createType9,
+        "sync:progress": $$createType10,
+        "sync:started": $$createType11,
+        "tool:completed": $$createType12,
+        "tool:failed": $$createType12,
+        "tool:output": $$createType13,
     }));
 }
 
@@ -34,12 +38,14 @@ const $$createType1 = desktop$0.DBTransferCompleted.createFrom;
 const $$createType2 = desktop$0.DBTransferFailed.createFrom;
 const $$createType3 = desktop$0.DBTransferProgress.createFrom;
 const $$createType4 = desktop$0.OnboardingProgressPayload.createFrom;
-const $$createType5 = desktop$0.OperationNotification.createFrom;
-const $$createType6 = desktop$0.SnapshotOpCompleted.createFrom;
-const $$createType7 = desktop$0.SnapshotOpFailed.createFrom;
-const $$createType8 = desktop$0.SyncProgressPayload.createFrom;
-const $$createType9 = desktop$0.SyncStartedPayload.createFrom;
-const $$createType10 = desktop$0.ToolResultPayload.createFrom;
-const $$createType11 = desktop$0.ToolOutputPayload.createFrom;
+const $$createType5 = desktop$0.OperationsChangedPayload.createFrom;
+const $$createType6 = desktop$0.OperationNotification.createFrom;
+const $$createType7 = desktop$0.SnapshotOpCompleted.createFrom;
+const $$createType8 = desktop$0.SnapshotOpFailed.createFrom;
+const $$createType9 = desktop$0.SyncResultPayload.createFrom;
+const $$createType10 = desktop$0.SyncProgressPayload.createFrom;
+const $$createType11 = desktop$0.SyncStartedPayload.createFrom;
+const $$createType12 = desktop$0.ToolResultPayload.createFrom;
+const $$createType13 = desktop$0.ToolOutputPayload.createFrom;
 
 configure();

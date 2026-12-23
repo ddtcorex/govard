@@ -587,11 +587,11 @@ func emitAuditProgress(p Platform, payload AuditProgressPayload) {
 // banner keeps its last completed result. A completed run is recorded under
 // the normalized project root and persisted to disk, so LastAuditResult
 // survives service restarts.
-func RunIntegrityAudit(p Platform, projectRoot string) (AuditResultView, error) {
+func RunIntegrityAudit(p Platform, projectRoot string) (res AuditResultView, err error) {
 	opID := nextAuditOpID("audit")
 	ctx, cancel := context.WithCancel(context.Background())
 	defer cancel()
-	// Deferred order is FinishOp then the scrub (LIFO): an op that recorded
+	// Deferred order is the finish then the scrub (LIFO): an op that recorded
 	// before a late cancel still exits mark-free.
 	defer forgetAuditOpCancelled(opID)
 	// The op carries its normalized project scope so the panel can recover
@@ -600,7 +600,7 @@ func RunIntegrityAudit(p Platform, projectRoot string) (AuditResultView, error) 
 	// normalized root, so every audit:progress event of this run carries the
 	// banner's key identity at emit time.
 	RegisterOp(opID, normalizeAuditProjectRoot(projectRoot), "audit", cancel)
-	defer FinishOp(opID)
+	defer deferFinishOp(ctx, opID, &err)
 
 	progressScope := normalizeAuditProjectRoot(projectRoot)
 

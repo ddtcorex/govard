@@ -6,7 +6,8 @@ import (
 	"time"
 )
 
-// operationWatcher polls operation events and emits operations:notification.
+// operationWatcher polls operation events and emits operations:notification,
+// and emits operations:changed while it runs.
 // It is registered as a Wails service only for its lifecycle; it has no
 // methods the frontend can call.
 type operationWatcher struct {
@@ -32,6 +33,10 @@ func (w *operationWatcher) start(ctx context.Context) {
 	}
 	watchCtx, cancel := context.WithCancel(ctx)
 	w.cancel = cancel
+	platform := w.platform
+	setOperationsChangedHook(func(running int) {
+		platform.Emit(EventOperationsChanged, OperationsChangedPayload{Running: running})
+	})
 	go watchOperationNotifications(watchCtx, w.platform, w.onEvent, w.interval())
 }
 
@@ -49,5 +54,6 @@ func (w *operationWatcher) stop() {
 	if w.cancel != nil {
 		w.cancel()
 		w.cancel = nil
+		setOperationsChangedHook(nil)
 	}
 }
