@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { hasEventRuntime, onEvent } from "../services/events.js";
+import { getState } from "../state/store.js";
 import { useStore } from "../state/useStore.js";
 import {
   NO_PROJECT_GUIDANCE,
@@ -93,6 +94,9 @@ export function ToolPalette({ bridge, onStatus, onToast, registerApi }: Props) {
   const [notice, setNotice] = useState(IDLE_NOTICE);
   const runRef = useRef<RunState>(IDLE_RUN);
   runRef.current = run;
+  // A fast run can end before the start call returns its op id: its terminal
+  // event waits here. Null while no start is in flight.
+  const held = useRef<Map<string, { payload: unknown; event: string }> | null>(null);
 
   const selectedPreset = presets.find((preset) => preset.id === presetId) || null;
   const argSpecs = selectedPreset?.argSpec || [];
@@ -178,11 +182,14 @@ export function ToolPalette({ bridge, onStatus, onToast, registerApi }: Props) {
 
   const settleRun = (payload: unknown, event: string) => {
     const current = runRef.current;
-    if (!current.running) return;
-    const data = (payload || {}) as { opId?: unknown; gen?: unknown };
+    const data = (payload || {}) as { opId?: unknown; gen?: unknown; outcome?: unknown };
+    if (!current.running) {
+      held.current?.set(String(data.opId ?? ""), { payload, event });
+      return;
+    }
     const next = applyToolTerminalEvent(
       { opId: current.opId, gen: current.gen, finished: false, outcome: "" },
-      { opId: data.opId, gen: data.gen, event },
+      { opId: data.opId, gen: data.gen, event, outcome: data.outcome },
     );
     if (!next.finished) return;
     const settled: RunState = {
@@ -196,14 +203,20 @@ export function ToolPalette({ bridge, onStatus, onToast, registerApi }: Props) {
     setLines((prev) => [
       ...prev,
       "",
-      next.outcome === "success" ? "[SUCCESS] Tool run completed" : "[FAILED] Tool run failed",
+      next.outcome === "success"
+        ? "[SUCCESS] Tool run completed"
+        : next.outcome === "cancelled"
+          ? "[CANCELLED] Tool run cancelled"
+          : "[FAILED] Tool run failed",
     ]);
-    const target = String(project || "").trim();
+    const target = String(getState().selectedProject || "").trim();
     if (target) {
       void loadHistory(target);
     }
     if (next.outcome === "success") {
       onToast("Tool run completed", "success");
+    } else if (next.outcome === "cancelled") {
+      onToast("Tool run cancelled", "info");
     } else {
       onToast("Tool run failed", "error");
     }
@@ -218,12 +231,23 @@ export function ToolPalette({ bridge, onStatus, onToast, registerApi }: Props) {
       return;
     }
     setNotice("");
+    const early = new Map<string, { payload: unknown; event: string }>();
+    held.current = early;
     try {
       const opId = String(await bridge.runTool(target, payload.presetId, payload.args));
+      held.current = null;
+      // The pane now belongs to another project.
+      if (String(getState().selectedProject || "") !== project) return;
       const started: RunState = { opId, gen: 0, running: true, finished: false, outcome: "" };
       setRun(started);
       setLines([`$ ${presetCommand(selectedPreset || { id: payload.presetId })}`, ""]);
       onStatus(`Tool run started: ${payload.presetId}`);
+      const ended = early.get(opId);
+      if (ended) {
+        runRef.current = started;
+        settleRun(ended.payload, ended.event);
+        return;
+      }
       // Learn the admitted generation before the terminal can arrive: the
       // backend promotes the history entry before it emits the outcome, so
       // the newest entry for this op is the current generation.
@@ -233,12 +257,14 @@ export function ToolPalette({ bridge, onStatus, onToast, registerApi }: Props) {
         setHistory(list);
         const gen = currentToolGeneration(list, opId);
         if (gen > 0) {
-          setRun({ ...started, gen });
+          // The run may have ended while the history loaded.
+          setRun((prev) => (prev.running ? { ...prev, gen } : prev));
         }
       } catch {
         // The run streams without attribution until the next refresh.
       }
     } catch (err) {
+      held.current = null;
       const message = String(err instanceof Error ? err.message : err);
       setNotice(message || "Tool run failed to start.");
       onToast(message || "Tool run failed to start.", "error");
@@ -308,7 +334,7 @@ export function ToolPalette({ bridge, onStatus, onToast, registerApi }: Props) {
               <select
                 data-testid="tool-history"
                 aria-label="Recent tool runs"
-                className="bg-surface-secondary text-xs text-text-primary dark:text-white px-3 py-2 rounded-md border border-border-primary focus:border-primary/50 focus:outline-hidden max-w-56"
+                className="bg-surface-secondary text-xs text-text-primary dark:text-white pl-3 pr-8 py-2 rounded-md border border-border-primary focus:border-primary/50 focus:outline-hidden max-w-56"
                 value=""
                 disabled={!enabled || history.length === 0}
                 onChange={(event) => applyHistoryEntry(Number(event.target.value))}

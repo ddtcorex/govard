@@ -1,6 +1,8 @@
 package desktop_test
 
 import (
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 
@@ -516,5 +518,20 @@ func TestDBService_LockWordInLiteralStillPasses(t *testing.T) {
 	}
 	if calls != 1 {
 		t.Errorf("executor calls = %d, want 1", calls)
+	}
+}
+
+func TestRunDBQueryErrorCarriesTheDatabaseMessage(t *testing.T) {
+	bin := t.TempDir()
+	script := "#!/bin/sh\nprintf -- '--------------\\nSELECT * FROM nope\\n--------------\\n\\n' >&2\necho \"ERROR 1146 (42S02) at line 1: Table 'app.nope' doesn't exist\" >&2\nexit 1\n"
+	if err := os.WriteFile(filepath.Join(bin, "docker"), []byte(script), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	t.Setenv("PATH", bin+string(os.PathListSeparator)+os.Getenv("PATH"))
+
+	_, err := desktop.DefaultRunDBQueryForTest("SELECT * FROM nope")
+	want := "exit status 1: ERROR 1146 (42S02) at line 1: Table 'app.nope' doesn't exist"
+	if err == nil || err.Error() != want {
+		t.Fatalf("err = %v, want %s", err, want)
 	}
 }

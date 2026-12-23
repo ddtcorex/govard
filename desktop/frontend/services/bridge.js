@@ -58,6 +58,7 @@ export const ROUTES = {
   PickProjectDirectory: ["OnboardingService", "PickProjectDirectory"],
   OnboardProject: ["OnboardingService", "OnboardProject"],
   DetectMigrationSource: ["OnboardingService", "DetectMigrationSource"],
+  IsFolderEmpty: ["OnboardingService", "IsFolderEmpty"],
   CheckForUpdates: ["UpdateService", "CheckForUpdates"],
   GetUpdateChannel: ["UpdateService", "GetUpdateChannel"],
   SetUpdateChannel: ["UpdateService", "SetUpdateChannel"],
@@ -319,6 +320,10 @@ export const desktopBridge = {
   },
   async pickProjectDirectory() {
     return invoke("PickProjectDirectory");
+  },
+  /** @param {string} projectPath */
+  async isFolderEmpty(projectPath) {
+    return invoke("IsFolderEmpty", projectPath);
   },
   async listFrameworks() {
     return invoke("ListFrameworks");

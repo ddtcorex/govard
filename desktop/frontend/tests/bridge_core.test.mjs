@@ -20,7 +20,7 @@ test("every route targets a known service", () => {
     assert.ok(services.has(service), `${name} routes to unknown service ${service}`);
     assert.match(method, /^[A-Z][A-Za-z]+$/, `${name} has a bad method name`);
   }
-  assert.equal(Object.keys(ROUTES).length, 102);
+  assert.equal(Object.keys(ROUTES).length, 103);
 });
 
 test("health routes reach the HealthService bindings", () => {

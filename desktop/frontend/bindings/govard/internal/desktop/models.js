@@ -461,6 +461,15 @@ export class DBInfo {
              */
             this["displayUrl"] = "";
         }
+        if (!("running" in $$source)) {
+            /**
+             * Running is false when the database container is not up; only Project and
+             * Engine are set then.
+             * @member
+             * @type {boolean}
+             */
+            this["running"] = false;
+        }
 
         Object.assign(this, $$source);
     }
@@ -1625,6 +1634,20 @@ export class Environment {
              */
             this["framework"] = "";
         }
+        if (!("auditSupported" in $$source)) {
+            /**
+             * @member
+             * @type {boolean}
+             */
+            this["auditSupported"] = false;
+        }
+        if (!("xdebug" in $$source)) {
+            /**
+             * @member
+             * @type {boolean}
+             */
+            this["xdebug"] = false;
+        }
         if (!("technologies" in $$source)) {
             /**
              * @member
@@ -1699,25 +1722,25 @@ export class Environment {
      */
     static createFrom($$source = {}) {
         const $$createField2_0 = $$createType6;
-        const $$createField5_0 = $$createType6;
-        const $$createField8_0 = $$createType12;
-        const $$createField9_0 = $$createType6;
-        const $$createField13_0 = $$createType13;
+        const $$createField7_0 = $$createType6;
+        const $$createField10_0 = $$createType12;
+        const $$createField11_0 = $$createType6;
+        const $$createField15_0 = $$createType13;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("extraDomains" in $$parsedSource) {
             $$parsedSource["extraDomains"] = $$createField2_0($$parsedSource["extraDomains"]);
         }
         if ("technologies" in $$parsedSource) {
-            $$parsedSource["technologies"] = $$createField5_0($$parsedSource["technologies"]);
+            $$parsedSource["technologies"] = $$createField7_0($$parsedSource["technologies"]);
         }
         if ("services" in $$parsedSource) {
-            $$parsedSource["services"] = $$createField8_0($$parsedSource["services"]);
+            $$parsedSource["services"] = $$createField10_0($$parsedSource["services"]);
         }
         if ("serviceTargets" in $$parsedSource) {
-            $$parsedSource["serviceTargets"] = $$createField9_0($$parsedSource["serviceTargets"]);
+            $$parsedSource["serviceTargets"] = $$createField11_0($$parsedSource["serviceTargets"]);
         }
         if ("envVars" in $$parsedSource) {
-            $$parsedSource["envVars"] = $$createField13_0($$parsedSource["envVars"]);
+            $$parsedSource["envVars"] = $$createField15_0($$parsedSource["envVars"]);
         }
         return new Environment(/** @type {Partial<Environment>} */($$parsedSource));
     }
@@ -3998,6 +4021,15 @@ export class ToolResultPayload {
              * @type {number}
              */
             this["gen"] = 0;
+        }
+        if (!("outcome" in $$source)) {
+            /**
+             * Outcome is one of the ToolHistoryOutcome values: a cancel arrives on
+             * tool:failed and must not read as a failure.
+             * @member
+             * @type {string}
+             */
+            this["outcome"] = "";
         }
 
         Object.assign(this, $$source);

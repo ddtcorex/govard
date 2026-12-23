@@ -8,11 +8,13 @@ import {
   normalizeOpList,
   rerunHintFor,
 } from "../modules/operation-center.js";
+import { operationName, operationProject } from "../modules/activity-strip.js";
 
 type RunningOp = {
   id: string;
   project: string;
   kind: string;
+  args: string[];
   startedAt: string;
 };
 
@@ -20,6 +22,7 @@ type HistoryRecord = {
   id: string;
   project: string;
   kind: string;
+  args: string[];
   status: string;
   message: string;
   startedAt: string;
@@ -47,6 +50,14 @@ type Props = {
   onToast(message: string, kind?: ToastKind): void;
   registerApi(api: OperationCenterApi | null): void;
 };
+
+const localTime = (value: string) => {
+  const parsed = new Date(value);
+  return Number.isNaN(parsed.getTime()) ? "" : parsed.toLocaleString();
+};
+
+const whereAndWhen = (op: { project: string; startedAt: string }) =>
+  [operationProject(op), localTime(op.startedAt)].filter(Boolean).join(" · ");
 
 const errorMessage = (err: unknown) =>
   err instanceof Error ? err.message : String(err);
@@ -95,7 +106,7 @@ export function OperationCenter({ bridge, onStatus, onToast, registerApi }: Prop
   }, [bridge, onToast]);
 
   const cancelOpAction = useCallback(
-    async (id: string) => {
+    async (id: string, name: string) => {
       setBusy((prev) => ({ ...prev, [id]: true }));
       try {
         // False means nothing was running (unknown or already finished):
@@ -103,12 +114,12 @@ export function OperationCenter({ bridge, onStatus, onToast, registerApi }: Prop
         // so instead of erroring.
         const cancelled = await bridge.cancelOp(id);
         if (cancelled) {
-          onStatus(`Cancelling ${id}...`);
+          onStatus(`Cancelling ${name}...`);
         } else {
-          onToast(`${id} already finished.`, "info");
+          onToast(`${name} already finished.`, "info");
         }
       } catch (err) {
-        onToast(`Could not cancel ${id}: ${errorMessage(err)}`, "error");
+        onToast(`Could not cancel ${name}: ${errorMessage(err)}`, "error");
       } finally {
         setBusy((prev) => ({ ...prev, [id]: false }));
         void refresh();
@@ -122,9 +133,9 @@ export function OperationCenter({ bridge, onStatus, onToast, registerApi }: Prop
       setBusy((prev) => ({ ...prev, [record.id]: true }));
       try {
         await bridge.retryOp(record.id);
-        onStatus(`Retrying ${record.id}...`);
+        onStatus(`Retrying ${operationName(record)}...`);
       } catch (err) {
-        onToast(`Could not retry ${record.id}: ${errorMessage(err)}`, "error");
+        onToast(`Could not retry ${operationName(record)}: ${errorMessage(err)}`, "error");
       } finally {
         setBusy((prev) => ({ ...prev, [record.id]: false }));
         void refresh();
@@ -185,12 +196,12 @@ export function OperationCenter({ bridge, onStatus, onToast, registerApi }: Prop
                   key={op.id}
                   className="glass-panel p-4 rounded-xl border border-border-primary flex items-center gap-4"
                 >
-                  <div className="flex-1 min-w-0">
+                  <div className="flex-1 min-w-0" title={op.id}>
                     <p className="text-sm font-semibold text-slate-900 dark:text-slate-200 truncate">
-                      {op.kind === "" ? "Operation" : op.kind}
+                      {operationName(op) || "Operation"}
                     </p>
                     <p className="text-xs text-text-secondary dark:text-slate-500 truncate">
-                      {op.project === "" ? op.id : `${op.project} · ${op.id}`}
+                      {whereAndWhen(op)}
                     </p>
                   </div>
                   <button
@@ -198,7 +209,7 @@ export function OperationCenter({ bridge, onStatus, onToast, registerApi }: Prop
                     data-testid="operation-cancel"
                     aria-label={`Cancel ${op.id}`}
                     disabled={Boolean(busy[op.id])}
-                    onClick={() => void cancelOpAction(op.id)}
+                    onClick={() => void cancelOpAction(op.id, operationName(op) || "Operation")}
                     className="px-4 py-2 text-xs font-bold rounded-lg border border-slate-200 dark:border-white/10 text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-white/5 transition-all active:scale-95 disabled:opacity-50"
                   >
                     Cancel
@@ -227,15 +238,15 @@ export function OperationCenter({ bridge, onStatus, onToast, registerApi }: Prop
                     key={`${record.id}-${record.startedAt}`}
                     className="glass-panel p-4 rounded-xl border border-border-primary flex items-center gap-4"
                   >
-                    <div className="flex-1 min-w-0">
+                    <div className="flex-1 min-w-0" title={record.id}>
                       <p className="text-sm font-semibold text-slate-900 dark:text-slate-200 truncate">
-                        {record.kind === "" ? "Operation" : record.kind}
+                        {operationName(record) || "Operation"}
                         <span className="ml-2 text-xs font-mono text-text-tertiary">
                           {record.status === "" ? "unknown" : record.status}
                         </span>
                       </p>
                       <p className="text-xs text-text-secondary dark:text-slate-500 truncate">
-                        {record.project === "" ? record.id : `${record.project} · ${record.id}`}
+                        {whereAndWhen(record)}
                       </p>
                       {record.message !== "" ? (
                         <p className="text-xs text-slate-500 dark:text-slate-400 truncate">

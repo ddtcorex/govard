@@ -135,13 +135,13 @@ func onboardProjectWithOptionsInternalWithContext(
 	}
 
 	if input.CloneFromGit {
-		if !input.ConfirmFolderOverride {
-			err := fmt.Errorf("please confirm folder override before cloning from Git")
+		if !input.ConfirmFolderOverride && !isEmptyDirectory(root) {
+			err := errFolderOverrideUnconfirmed
 			category = "validation"
 			message = err.Error()
 			return "", err
 		}
-		if err := cloneProjectSourceFromGit(root, input.GitProtocol, input.GitURL, reportProgress); err != nil {
+		if err := cloneProjectSourceFromGit(root, input.GitProtocol, input.GitURL, input.ConfirmFolderOverride, reportProgress); err != nil {
 			category = "validation"
 			message = err.Error()
 			return "", err
@@ -245,6 +245,21 @@ func (s *OnboardingService) DetectMigrationSource(projectPath string) (res strin
 		return "", err
 	}
 	return detectOnboardingMigrationSource(root), nil
+}
+
+// IsFolderEmpty reports whether cloning into the folder would delete nothing.
+func (s *OnboardingService) IsFolderEmpty(projectPath string) (res bool, err error) {
+	defer RecoverPanic(&err, "IsFolderEmpty")
+	root, err := normalizeProjectPath(projectPath)
+	if err != nil {
+		return false, err
+	}
+	return isEmptyDirectory(root), nil
+}
+
+func isEmptyDirectory(path string) bool {
+	entries, err := os.ReadDir(path)
+	return err == nil && len(entries) == 0
 }
 
 func loadProjectConfigForOnboarding(root string) (engine.Config, bool, error) {

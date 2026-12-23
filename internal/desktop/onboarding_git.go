@@ -3,6 +3,7 @@ package desktop
 import (
 	"bytes"
 	"context"
+	"errors"
 	"fmt"
 	"net/url"
 	"os"
@@ -105,7 +106,7 @@ var cloneGitRepoForDesktop = defaultCloneGitRepoForDesktop
 
 type onboardingCloneStepReporter func(step string, message string)
 
-func cloneProjectSourceFromGit(projectPath string, gitProtocol string, gitURL string, report onboardingCloneStepReporter) error {
+func cloneProjectSourceFromGit(projectPath string, gitProtocol string, gitURL string, confirmed bool, report onboardingCloneStepReporter) error {
 	normalizedProtocol, err := normalizeOnboardingGitProtocol(gitProtocol)
 	if err != nil {
 		return err
@@ -122,7 +123,7 @@ func cloneProjectSourceFromGit(projectPath string, gitProtocol string, gitURL st
 	}
 
 	reportCloneStep(report, "folder.prepare", "Preparing target folder...")
-	if err := prepareGitCloneDestination(projectPath); err != nil {
+	if err := prepareGitCloneDestination(projectPath, confirmed); err != nil {
 		return err
 	}
 
@@ -133,6 +134,8 @@ func cloneProjectSourceFromGit(projectPath string, gitProtocol string, gitURL st
 
 	return nil
 }
+
+var errFolderOverrideUnconfirmed = errors.New("please confirm folder override before cloning from Git")
 
 func normalizeOnboardingGitProtocol(value string) (string, error) {
 	switch strings.ToLower(strings.TrimSpace(value)) {
@@ -167,7 +170,7 @@ func validateOnboardingGitURL(protocol string, repoURL string) error {
 	}
 }
 
-func prepareGitCloneDestination(projectPath string) error {
+func prepareGitCloneDestination(projectPath string, confirmed bool) error {
 	absPath, err := filepath.Abs(filepath.Clean(strings.TrimSpace(projectPath)))
 	if err != nil {
 		return fmt.Errorf("resolve clone destination: %w", err)
@@ -183,6 +186,11 @@ func prepareGitCloneDestination(projectPath string) error {
 	entries, readErr := os.ReadDir(cleanPath)
 	if readErr != nil {
 		return fmt.Errorf("read selected project folder: %w", readErr)
+	}
+
+	// Checked right before the wipe: files may have arrived since the folder was chosen.
+	if len(entries) > 0 && !confirmed {
+		return errFolderOverrideUnconfirmed
 	}
 
 	for _, entry := range entries {

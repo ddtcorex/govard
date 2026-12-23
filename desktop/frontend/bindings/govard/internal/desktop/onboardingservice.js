@@ -24,6 +24,15 @@ export function DetectMigrationSource(projectPath) {
 }
 
 /**
+ * IsFolderEmpty reports whether cloning into the folder would delete nothing.
+ * @param {string} projectPath
+ * @returns {$CancellablePromise<boolean>}
+ */
+export function IsFolderEmpty(projectPath) {
+    return $Call.ByID(2450442814, projectPath);
+}
+
+/**
  * @param {$models.OnboardInput} input
  * @returns {$CancellablePromise<string>}
  */

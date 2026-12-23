@@ -114,7 +114,7 @@ test("the more menu closes on Escape, on an outside click and after a choice and
   const order = await session.evaluate(`[...document.querySelectorAll(
     '[role="menu"] [data-testid]',
   )].map((el) => el.dataset.testid)`);
-  assert.deepEqual(order, ["hero-pull", "hero-menu-separator", "hero-delete"]);
+  assert.deepEqual(order, ["hero-pull", "hero-xdebug", "hero-menu-separator", "hero-delete"]);
 
   await escapeKey(session);
   await session.waitFor(`document.querySelector(${JSON.stringify(MENU)}) === null`, true);
@@ -309,11 +309,56 @@ test("the open menu is not covered", async (t) => {
       `${tab}: opening the menu focuses the first item`,
     );
     await arrowKey(session, "ArrowDown", 40);
-    await session.waitFor(`document.activeElement?.dataset?.testid`, "hero-delete");
+    await session.waitFor(`document.activeElement?.dataset?.testid`, "hero-xdebug");
     await arrowKey(session, "ArrowUp", 38);
     await session.waitFor(`document.activeElement?.dataset?.testid`, "hero-pull");
 
     await escapeKey(session);
     await session.waitFor(`document.querySelector(${JSON.stringify(MENU)}) === null`, true);
   }
+});
+
+const XDEBUG = `document.querySelector('[data-testid="hero-xdebug"]')`;
+
+test("the project menu turns Xdebug on and off and shows the restart state", async (t) => {
+  const session = await withPreview(t);
+  if (!session) return;
+  await bootDashboard(session);
+
+  const show = async (xdebug, status, delayMs = 0) => {
+    await session.evaluate(`window.__govardPreview.reset()`);
+    await session.evaluate(`window.__govardPreview.appendFixtures([
+      { service: "EnvironmentService", method: "GetDashboard", args: [], result: { environments: [{ project: "sample-project", name: "sample-project", domain: "sample-project.test", framework: "Laravel", services: [], status: "${status}", xdebug: ${xdebug} }] } },
+      { service: "EnvironmentService", method: "QuickActionForProject", args: ["toggle-xdebug", "sample-project"], result: "Xdebug enabled", delayMs: ${delayMs} },
+    ])`);
+    await session.evaluate(`document.getElementById("refresh").click()`);
+  };
+  const openMenu = async () => {
+    await session.waitFor(`document.querySelector('${MORE}')?.getAttribute("aria-disabled") !== "true"`, true, { timeoutMs: 5000 });
+    await session.evaluate(`if (!${XDEBUG}) document.querySelector('${MORE}').click()`);
+  };
+  const label = `${XDEBUG}?.textContent.replace("bug_report", "").trim()`;
+
+  await show(true, "stopped");
+  await openMenu();
+  await session.waitFor(label, "Turn Xdebug off", { timeoutMs: 5000 });
+  assert.equal(await session.evaluate(`${XDEBUG}.disabled`), true);
+
+  await show(false, "running", 1500);
+  await openMenu();
+  await session.waitFor(`${XDEBUG}?.disabled === false`, true, { timeoutMs: 5000 });
+  assert.equal(await session.evaluate(label), "Turn Xdebug on");
+  await session.evaluate(`${XDEBUG}.click()`);
+  await session.waitFor(`document.querySelector('${MORE}').getAttribute("aria-disabled")`, "true", { timeoutMs: 3000 });
+  await session.waitFor(
+    `window.__govardPreview.getCalls().filter((c) => c.method === "QuickActionForProject").length`,
+    1,
+    { timeoutMs: 5000 },
+  );
+});
+
+test("the signed-in name is not a button", async (t) => {
+  const session = await withPreview(t);
+  if (!session) return;
+  assert.equal(await session.evaluate(`document.getElementById("userName").closest("button") === null`), true);
 });

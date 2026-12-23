@@ -34,7 +34,7 @@ The desktop focuses on operational essentials:
 | **Environment Dashboard** | Start/stop/open/delete — including orphaned Docker project detection |
 | **Project Workspace** | Environments list, quick actions, onboarding flow |
 | **Quick Actions** | PHPMyAdmin, Xdebug toggle, health check, Mailpit, DB client |
-| **Remotes Tab** | Add/test/open/sync-plan workflows for remote environments |
+| **Remotes Tab** | Test/open/sync-plan workflows for remote environments; add a remote with `govard remote add` |
 | **Deploy Tab** | Read-only status/releases/plan/check plus preview-gated rollback and sandbox rehearse |
 | **Data Tab** | Masked DB fact sheet, guarded ad-hoc queries, dump/import, snapshots (see below) |
 | **Resource Monitor** | CPU, RAM, network, OOM hints |
@@ -214,6 +214,11 @@ a select-a-project error instead of auditing the working directory. With no
 project selected the run stays host-level (working directory) under the
 empty scope.
 
+Both panels name the project they act on, or say that none is selected. Audit is disabled, with the
+reason, for a framework it does not support. A check that passes has no Fix button. In the Logs tab,
+starting Live clears the loaded lines, because the stream sends the last 100 again, and "Live Stream"
+shows only while Live is on. With every service selected, Live follows all of them.
+
 ### Doctor fixes: what each button means
 
 Every doctor check carries one of three fix affordances. `Fix` applies in one
@@ -335,6 +340,16 @@ with the 15-minute long ceiling; the fast cache clears keep the 2-minute
 default. A timeout reports its duration, and the history entry records the
 run as failed (timeout) or cancelled (cancel).
 
+A cancelled run reads "[CANCELLED] Tool run cancelled", not as a failure. A run that ends before
+its start call returns is still reported.
+
+Operations are listed by name with their project and local time; the id is in the tooltip. Release
+notes show headings, lists, bold text and links. Git onboarding asks to wipe the folder only when it
+has files. The sandbox profile is a choice of basic, php (default) and full, and each removal option
+says what it deletes.
+
+The project menu turns Xdebug on or off for a running project, which recreates the PHP container.
+
 ### No-shell guarantee
 
 The palette sends a preset ID plus an args map only. The exec argv stays
@@ -392,6 +407,10 @@ covers the masked connection fact sheet, guarded ad-hoc queries,
 dump/import with streaming progress, and snapshot list/create/export plus
 preview-gated restore.
 
+The connection facts exist only while the database container runs. Otherwise the tab says
+"Start the environment to see its connection", and Open DB refuses, asking to start the environment. Open
+folder and Open IDE work on a stopped project.
+
 ### Read-only queries by default, explicit opt-in for writes
 
 `DBService.RunDBQuery(project, sql, allowWrite, confirmToken)` classifies
@@ -414,6 +433,9 @@ passes it back to `RunDBQuery`. The token format is
 `confirm-write:<lowercased-project>` and stays Go-owned; the island only
 carries it. The token guards against accidental clicks, not against
 malice: the desktop already holds the credentials.
+
+Tab-separated results with a header show as a table that scrolls sideways; anything else stays
+plain text. Copy takes the raw text. The restore preview names only what it will replace.
 
 ### Restore is preview plus confirm, never one-shot
 
@@ -609,6 +631,9 @@ check reports that probe ran, so the check is never presented as purely
 observational. Fetching stays gated behind the remote picker: with no remote
 picked, no call leaves the panel.
 
+A remote without `deploy_path` is read from the layout already on the target, as the CLI does. When
+none is found, the status reads "deploy path not configured".
+
 ### M2: guarded actions
 
 | Panel action | CLI equivalent |
@@ -661,6 +686,8 @@ Preferences are stored in:
 ```
 ~/.govard/desktop-preferences.json
 ```
+
+`GOVARD_HOME_DIR` moves it with the rest of Govard's home.
 
 Current persisted preferences:
 - Theme (light/dark)

@@ -127,3 +127,90 @@ test("switching project drops a pending overwrite", async (t) => {
     0,
   );
 });
+
+test("an environment that stops while Data is open updates its connection", async (t) => {
+  const session = await withPreview(t);
+  if (!session) return;
+
+  await pickDump(session);
+  await session.evaluate(`(async () => {
+    const fixtures = await (await fetch("/preview/fixtures/data.json")).json();
+    for (const fixture of fixtures) {
+      if (fixture.method === "GetDashboard") fixture.result.environments[0].status = "stopped";
+      if (fixture.method === "GetDBInfo") fixture.result = { project: "sample-project", engine: "mariadb", running: false };
+    }
+    window.__govardPreview.reset();
+    window.__govardPreview.appendFixtures(fixtures);
+    document.getElementById("refresh").click();
+  })()`);
+  await session.waitFor(
+    `document.querySelector('[data-testid="db-info"]').textContent.includes("Start the environment to see its connection")`,
+    true,
+    { timeoutMs: 10000 },
+  );
+  const text = await session.evaluate(`document.querySelector('[data-testid="db-info"]').textContent`);
+  assert.doesNotMatch(text, /127\.0\.0\.1|sample_db/);
+});
+
+test("an import that ends before the start call returns still reports success", async (t) => {
+  const session = await withPreview(t);
+  if (!session) return;
+
+  await pickDump(session);
+  await session.waitFor(PANEL_SHOWN, true, { timeoutMs: 5000 });
+  await session.evaluate(`window.__govardPreview.appendFixtures([
+    { service: "DBService", method: "ImportDB", args: ["sample-project", "/tmp/sample.sql.gz"], result: "op-1", delayMs: 1500 },
+  ])`);
+  await click(session, `document.querySelector('[data-testid="confirm-import"]')`);
+  await session.waitFor(
+    `window.__govardPreview.getCalls().some((c) => c.method === "ImportDB")`,
+    true,
+  );
+  await session.evaluate(
+    `window.__govardPreview.pushEvent("db:completed", { opId: "op-1", generation: 1, message: "Import of sample_db finished" })`,
+  );
+  await session.waitFor(
+    `document.body.textContent.includes("Import of sample_db finished")`,
+    true,
+    { timeoutMs: 8000 },
+  );
+});
+
+test("query rows become a table and keep empty and long values", async (t) => {
+  const session = await withPreview(t);
+  if (!session) return;
+
+  await pickDump(session);
+  const long = "x".repeat(600);
+  const output = `id\tnote\tvalue\n1\t\t${long}\n2\tb\t\n`;
+  await session.evaluate(`window.__govardPreview.appendFixtures([
+    { service: "DBService", method: "RunDBQuery", args: ["sample-project", "SELECT 1", false, ""], result: ${JSON.stringify({ output })} },
+    { service: "DBService", method: "RunDBQuery", args: ["sample-project", "SELECT 2", false, ""], result: { output: "ERROR 1146: no such table" } },
+  ])`);
+  const run = async (sql) => {
+    await session.evaluate(`(() => {
+      const box = document.querySelector('[data-testid="db-query-input"]');
+      Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, "value").set.call(box, ${JSON.stringify(sql)});
+      box.dispatchEvent(new Event("input", { bubbles: true }));
+    })()`);
+    await click(session, `document.querySelector('[data-testid="db-run-query"]')`);
+  };
+  const OUT = `document.querySelector('[data-testid="db-query-output"]')`;
+
+  await run("SELECT 1");
+  await session.waitFor(`${OUT}?.querySelector("table") != null`, true, { timeoutMs: 5000 });
+  const rows = JSON.parse(
+    await session.evaluate(
+      `JSON.stringify([...${OUT}.querySelectorAll("tr")].map((r) => [...r.children].map((c) => c.textContent)))`,
+    ),
+  );
+  assert.deepEqual(rows, [["id", "note", "value"], ["1", "", long], ["2", "b", ""]]);
+  assert.equal(
+    await session.evaluate(`${OUT}.offsetWidth <= document.getElementById("tab-data").clientWidth`),
+    true,
+  );
+
+  await run("SELECT 2");
+  await session.waitFor(`${OUT}.textContent.includes("no such table")`, true, { timeoutMs: 5000 });
+  assert.equal(await session.evaluate(`${OUT}.querySelector("table") === null`), true);
+});

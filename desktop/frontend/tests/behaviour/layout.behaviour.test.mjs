@@ -103,7 +103,7 @@ const TABS = [
   {
     id: "operations",
     fixture: "dashboard",
-    ready: `document.getElementById("tab-operations").textContent.includes("tool:history-1")`,
+    ready: `document.querySelector('#tab-operations [title="tool:history-1"]') !== null`,
   },
   {
     id: "tools",

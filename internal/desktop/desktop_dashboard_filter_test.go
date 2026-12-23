@@ -1,9 +1,13 @@
 package desktop_test
 
 import (
+	"fmt"
+	"os"
+	"path/filepath"
 	"testing"
 
 	"govard/internal/desktop"
+	"govard/internal/engine"
 )
 
 func TestDesktopPkgLooksLikeGovardForTest(t *testing.T) {
@@ -75,5 +79,33 @@ func TestDesktopRollupEnvironmentStatusForTest(t *testing.T) {
 				t.Fatalf("rollup(%d/%d) = %q, want %q", tc.running, tc.total, got, tc.want)
 			}
 		})
+	}
+}
+
+func TestDesktopDashboardReportsAuditSupport(t *testing.T) {
+	for framework, want := range map[string]bool{"magento2": true, "laravel": false} {
+		dir := t.TempDir()
+		config := "project_name: demo\nframework: " + framework + "\ndomain: demo.test\n"
+		if err := os.WriteFile(filepath.Join(dir, ".govard.yml"), []byte(config), 0o600); err != nil {
+			t.Fatal(err)
+		}
+		env := desktop.BuildRegistryEnvironmentEntryForTest(engine.ProjectRegistryEntry{Path: dir}, "demo")
+		if env.AuditSupported != want {
+			t.Errorf("%s: AuditSupported = %v, want %v", framework, env.AuditSupported, want)
+		}
+	}
+}
+
+func TestDesktopDashboardReportsXdebug(t *testing.T) {
+	for _, want := range []bool{true, false} {
+		dir := t.TempDir()
+		config := fmt.Sprintf("project_name: demo\nframework: laravel\ndomain: demo.test\nstack:\n  features:\n    xdebug: %v\n", want)
+		if err := os.WriteFile(filepath.Join(dir, ".govard.yml"), []byte(config), 0o600); err != nil {
+			t.Fatal(err)
+		}
+		env := desktop.BuildRegistryEnvironmentEntryForTest(engine.ProjectRegistryEntry{Path: dir}, "demo")
+		if env.Xdebug != want {
+			t.Errorf("Xdebug = %v, want %v", env.Xdebug, want)
+		}
 	}
 }

@@ -22,15 +22,6 @@ export function GetGlobalServiceLogs(serviceID, lines) {
 
 /**
  * @param {string} project
- * @param {number} lines
- * @returns {$CancellablePromise<string>}
- */
-export function GetLogs(project, lines) {
-    return $Call.ByID(436647391, project, lines);
-}
-
-/**
- * @param {string} project
  * @param {string} service
  * @param {number} lines
  * @returns {$CancellablePromise<string>}
@@ -57,14 +48,6 @@ export function SaveLogsToFile(content, suggestedName) {
  */
 export function StartGlobalServiceLogStream(serviceID) {
     return $Call.ByID(893848252, serviceID);
-}
-
-/**
- * @param {string} project
- * @returns {$CancellablePromise<string>}
- */
-export function StartLogStream(project) {
-    return $Call.ByID(4126401894, project);
 }
 
 /**

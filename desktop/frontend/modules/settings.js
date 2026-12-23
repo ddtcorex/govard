@@ -169,7 +169,9 @@ export const createSettingsController = ({
       const shouldShowChangelog = updateState.outdated && hasChangelog;
       refs.settingsUpdateChangelog.classList.toggle("hidden", !shouldShowChangelog);
       if (shouldShowChangelog) {
-        refs.settingsUpdateChangelog.textContent = updateState.changelog;
+        refs.settingsUpdateChangelog.dispatchEvent(
+          new CustomEvent("release-notes", { detail: updateState.changelog }),
+        );
       }
     }
 

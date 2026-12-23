@@ -18,6 +18,10 @@ func TestDesktopSmokeOnboardingRemotesShellActionsSettings(t *testing.T) {
 	t.Setenv("PATH", "")
 	t.Setenv(engine.ProjectRegistryPathEnvVar, registryPath)
 	desktop.ResetStateForTest()
+	// The database client opens only for a running database.
+	t.Cleanup(desktop.SetInspectDBContainerEnvForDesktopForTest(
+		func(string) (string, error) { return "MYSQL_DATABASE=app\n", nil },
+	))
 
 	projectRoot := t.TempDir()
 	baseConfig := strings.TrimSpace(`
@@ -121,7 +125,7 @@ remotes:
 		t.Fatalf("expected normalized proxy target smoke.test, got %q", settings.ProxyTarget)
 	}
 
-	mailAction, err := app.Environment.QuickAction("open-mail-client")
+	mailAction, err := app.Environment.QuickActionForProject("open-mail-client", "")
 	if err != nil {
 		t.Fatalf("quick action mail: %v", err)
 	}

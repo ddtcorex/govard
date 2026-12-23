@@ -136,11 +136,7 @@ func savePreferences(prefs *preferences) error {
 }
 
 func preferencesPath() (string, error) {
-	home, err := os.UserHomeDir()
-	if err != nil {
-		return "", err
-	}
-	dir := filepath.Join(home, ".govard")
+	dir := conventions.GetGovardHome()
 	if err := os.MkdirAll(dir, conventions.DefaultDirPerm); err != nil {
 		return "", err
 	}

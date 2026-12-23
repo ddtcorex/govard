@@ -347,6 +347,17 @@ export const createOnboardingController = ({
     setHint(refs.onboardingSubmitHint, message, level);
   };
 
+  // Unknown reads as not empty, so the confirmation stays visible.
+  let folderEmpty = false;
+  let rechecking = false;
+  const checkFolder = async (path) => {
+    try {
+      folderEmpty = Boolean(await bridge.isFolderEmpty(path));
+    } catch {
+      folderEmpty = false;
+    }
+  };
+
   const syncPreview = ({ forceValidation = false } = {}) => {
     const shouldShowErrors = forceValidation || hasAttemptedSubmit;
     const projectPath = String(refs.projectPath?.value || "").trim();
@@ -358,7 +369,8 @@ export const createOnboardingController = ({
     const gitURLMissing = cloneFromGit && !gitURL;
     const gitURLInvalid = cloneFromGit && gitURL && !gitURLMatches;
     const confirmFolderOverride = Boolean(refs.gitConfirmOverride?.checked);
-    const confirmOverrideMissing = cloneFromGit && !confirmFolderOverride;
+    const needsOverride = cloneFromGit && !folderEmpty;
+    const confirmOverrideMissing = needsOverride && !confirmFolderOverride;
     const gitValidationMessage = gitURLMissing
       ? "Repository URL is required when Git onboarding is enabled."
       : gitURLInvalid
@@ -410,7 +422,7 @@ export const createOnboardingController = ({
         gitURLPlaceholderByProtocol.ssh;
     }
     if (refs.gitConfirmContainer) {
-      refs.gitConfirmContainer.classList.toggle("hidden", !cloneFromGit);
+      refs.gitConfirmContainer.classList.toggle("hidden", !needsOverride);
     }
     if (refs.projectFrameworkVersion) {
       refs.projectFrameworkVersion.placeholder =
@@ -480,6 +492,8 @@ export const createOnboardingController = ({
         "Enable Git onboarding to require folder override confirmation.",
         "muted",
       );
+    } else if (folderEmpty) {
+      setHint(refs.gitConfirmHint, "The folder is empty.", "muted");
     } else if (confirmOverrideMissing) {
       setHint(
         refs.gitConfirmHint,
@@ -557,7 +571,8 @@ export const createOnboardingController = ({
       cloneFromGit,
       gitProtocol,
       gitURL,
-      confirmFolderOverride,
+      confirmFolderOverride: needsOverride && confirmFolderOverride,
+      needsOverride,
       gitValidationMessage,
     };
   };
@@ -603,6 +618,7 @@ export const createOnboardingController = ({
 
   const resetForm = () => {
     hasAttemptedSubmit = false;
+    folderEmpty = false;
     if (refs.projectPath) refs.projectPath.value = "";
     if (refs.displayProjectPath) {
       refs.displayProjectPath.textContent = "No folder selected";
@@ -790,6 +806,8 @@ export const createOnboardingController = ({
       if (refs.projectPath) {
         refs.projectPath.value = path;
       }
+      if (refs.gitConfirmOverride) refs.gitConfirmOverride.checked = false;
+      await checkFolder(path);
       if (refs.displayProjectPath) {
         refs.displayProjectPath.textContent = formatPathForDisplay(path);
         refs.displayProjectPath.title = path;
@@ -830,6 +848,15 @@ export const createOnboardingController = ({
 
   const addProject = async () => {
     hasAttemptedSubmit = true;
+    // The folder may have gained files since it was chosen.
+    const chosen = String(refs.projectPath?.value || "").trim();
+    if (chosen && refs.onboardFromGit?.checked) {
+      // The button is not locked yet, so a second click must not start another run.
+      if (rechecking) return;
+      rechecking = true;
+      await checkFolder(chosen);
+      rechecking = false;
+    }
     const preview = syncPreview({ forceValidation: true });
     if (!preview.projectPath) {
       onStatus("Project root directory is required.");
@@ -851,7 +878,7 @@ export const createOnboardingController = ({
       onToast(preview.gitValidationMessage, "warning");
       return;
     }
-    if (preview.cloneFromGit && !preview.confirmFolderOverride) {
+    if (preview.needsOverride && !preview.confirmFolderOverride) {
       const confirmMessage =
         "Please confirm folder override before cloning from Git.";
       onStatus(confirmMessage);

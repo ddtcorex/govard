@@ -201,13 +201,24 @@ export const createActionsController = ({
       return;
     }
 
+    if (action === "toggle-xdebug") {
+      // It recreates the PHP container, so it holds the project like a restart.
+      await runEnvironmentAction(
+        (name) => bridge.quickActionForProject(action, name),
+        project,
+        `Toggled Xdebug for ${project}`,
+        `Recreating the PHP container for ${project}...`,
+        "env-restart",
+      );
+      return;
+    }
+
     // "check-health" is gone: the container-count stub behind it was replaced
     // by the doctor/audit health panels (HealthPanels island), so the action
     // no longer reaches the bridge.
     if (
       [
         "open-pma",
-        "toggle-xdebug",
         "open-folder",
         "open-ide",
         "open-db-client",

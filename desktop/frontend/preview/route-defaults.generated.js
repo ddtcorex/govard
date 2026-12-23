@@ -90,26 +90,14 @@ export const ROUTE_DEFAULTS = {
     "kind": "model",
     "model": "Dashboard"
   },
-  "EnvironmentService.GetEnvironmentURL": {
-    "kind": "value",
-    "value": ""
-  },
   "EnvironmentService.ListFrameworks": {
     "kind": "slice"
-  },
-  "EnvironmentService.OpenDocs": {
-    "kind": "value",
-    "value": ""
   },
   "EnvironmentService.OpenEnvironment": {
     "kind": "value",
     "value": ""
   },
   "EnvironmentService.PullEnvironment": {
-    "kind": "value",
-    "value": ""
-  },
-  "EnvironmentService.QuickAction": {
     "kind": "value",
     "value": ""
   },
@@ -217,10 +205,6 @@ export const ROUTE_DEFAULTS = {
     "kind": "value",
     "value": ""
   },
-  "LogService.GetLogs": {
-    "kind": "value",
-    "value": ""
-  },
   "LogService.GetLogsForService": {
     "kind": "value",
     "value": ""
@@ -230,10 +214,6 @@ export const ROUTE_DEFAULTS = {
     "value": ""
   },
   "LogService.StartGlobalServiceLogStream": {
-    "kind": "value",
-    "value": ""
-  },
-  "LogService.StartLogStream": {
     "kind": "value",
     "value": ""
   },
@@ -256,6 +236,10 @@ export const ROUTE_DEFAULTS = {
   "OnboardingService.DetectMigrationSource": {
     "kind": "value",
     "value": ""
+  },
+  "OnboardingService.IsFolderEmpty": {
+    "kind": "value",
+    "value": false
   },
   "OnboardingService.OnboardProject": {
     "kind": "value",

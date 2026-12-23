@@ -1,4 +1,4 @@
-import { doctorFixControl, selectAuditEntry, selectDoctorEntry, selectPreviewEntry } from "../modules/health.js";
+import { auditUnsupportedReason, doctorFixControl, selectAuditEntry, selectDoctorEntry, selectPreviewEntry } from "../modules/health.js";
 import { useStore } from "../state/useStore.js";
 
 export type DoctorCheck = {
@@ -39,6 +39,14 @@ export type HealthPanelCallbacks = {
   onRunAudit(): void;
   onCancelAudit(): void;
 };
+
+function ProjectScope({ panel, project }: { panel: string; project: string }) {
+  return (
+    <p data-testid={`${panel}-scope`} className="mt-1 text-[11px] text-text-tertiary break-all">
+      {project ? `Project: ${project}` : "No project selected"}
+    </p>
+  );
+}
 
 const doctorStatusTone = (status: string) => {
   switch (String(status || "")) {
@@ -110,6 +118,8 @@ function DoctorPanel({ callbacks }: { callbacks: HealthPanelCallbacks }) {
           </button>
         </div>
       </div>
+
+      <ProjectScope panel="doctor" project={state.selectedProject} />
 
       {doctor.error ? (
         <p data-testid="doctor-error" className="mt-2 text-[11px] text-red-700 dark:text-red-400">
@@ -250,6 +260,7 @@ function AuditPanel({ callbacks }: { callbacks: HealthPanelCallbacks }) {
   };
   const result = audit.result;
   const running = audit.loading || audit.phase === "running";
+  const unsupported = auditUnsupportedReason(state);
 
   return (
     <section
@@ -276,7 +287,7 @@ function AuditPanel({ callbacks }: { callbacks: HealthPanelCallbacks }) {
           <button
             type="button"
             data-testid="run-audit"
-            disabled={audit.loading}
+            disabled={audit.loading || unsupported !== ""}
             onClick={() => callbacks.onRunAudit()}
             className="px-3 py-1.5 rounded-lg text-[11px] font-bold bg-primary text-slate-900 hover:bg-primary/90 disabled:opacity-50 transition-all inline-flex items-center gap-1"
           >
@@ -285,6 +296,13 @@ function AuditPanel({ callbacks }: { callbacks: HealthPanelCallbacks }) {
           </button>
         </div>
       </div>
+
+      <ProjectScope panel="audit" project={state.selectedProject} />
+      {unsupported ? (
+        <p data-testid="audit-unsupported-scope" className="mt-1 text-[11px] text-text-tertiary">
+          {unsupported}
+        </p>
+      ) : null}
 
       {audit.error ? (
         <p data-testid="audit-error" className="mt-2 text-[11px] text-red-700 dark:text-red-400">

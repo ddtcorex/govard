@@ -53,7 +53,7 @@ export function ProjectHero({ onAction, onRetry, onOpenOnboarding }: Props) {
   // outside the trigger or the menu closes it.
   useEffect(() => {
     if (!menuOpen) return;
-    const first = menuRef.current?.querySelector<HTMLButtonElement>('[role="menuitem"]');
+    const first = menuRef.current?.querySelector<HTMLButtonElement>('[role="menuitem"]:not(:disabled)');
     first?.focus();
     const onOutsideClick = (event: MouseEvent) => {
       const target = event.target as Node | null;
@@ -402,6 +402,21 @@ export function ProjectHero({ onAction, onRetry, onOpenOnboarding }: Props) {
                 >
                   <span className="material-symbols-outlined text-lg" aria-hidden="true">download</span>
                   Pull images
+                </button>
+                <button
+                  type="button"
+                  role="menuitem"
+                  data-testid="hero-xdebug"
+                  tabIndex={-1}
+                  disabled={isLocked || isStopped}
+                  className={`${MENU_ITEM} text-text-primary hover:bg-surface-primary disabled:opacity-50 disabled:cursor-not-allowed`}
+                  onClick={() => {
+                    closeMenu();
+                    onAction("toggle-xdebug", project);
+                  }}
+                >
+                  <span className="material-symbols-outlined text-lg" aria-hidden="true">bug_report</span>
+                  {env?.xdebug ? "Turn Xdebug off" : "Turn Xdebug on"}
                 </button>
                 <div
                   role="separator"

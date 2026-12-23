@@ -387,7 +387,9 @@ func buildRegistryEnvironmentEntry(ent engine.ProjectRegistryEntry, name string)
 	if info, err := loadProjectInfoFromPath(ent.Path); err == nil {
 		env.Domain = info.config.Domain
 		env.Framework = displayFramework(info.config.Framework)
+		env.AuditSupported = engine.FrameworkSupportsAuditIntegrity(info.config.Framework)
 		env.PHP = info.config.Stack.PHPVersion
+		env.Xdebug = info.config.Stack.Features.Xdebug
 		env.Database = formatDatabase(info.config.Stack.Services.DB, info.config.Stack.DBVersion)
 		env.Services = deriveServices(info.config, info.serviceState)
 		env.ServiceTargets = collectServiceTargetsFromServices(info, env.Services)
@@ -404,6 +406,7 @@ func buildRegistryEnvironmentEntry(ent engine.ProjectRegistryEntry, name string)
 	env.ExtraDomains = ent.ExtraDomains
 	if env.Framework == "Unknown" && ent.Framework != "" {
 		env.Framework = displayFramework(ent.Framework)
+		env.AuditSupported = engine.FrameworkSupportsAuditIntegrity(ent.Framework)
 	}
 
 	if remote := syncingRemoteForProject(name); remote != "" {
@@ -531,17 +534,12 @@ func (s *EnvironmentService) ToggleEnvironment(project string) (res string, err 
 	return s.StartEnvironment(project)
 }
 
-func (s *EnvironmentService) GetEnvironmentURL(project string) (res string, err error) {
-	defer RecoverPanic(&err, "GetEnvironmentURL")
-	return environmentURL(project)
-}
-
 // OpenEnvironment resolves the project URL and hands it to the OS browser.
 // The frontend shows its own success toast, so the returned string is only a
 // fallback message.
 func (s *EnvironmentService) OpenEnvironment(project string) (res string, err error) {
 	defer RecoverPanic(&err, "OpenEnvironment")
-	url, errEnv := s.GetEnvironmentURL(project)
+	url, errEnv := environmentURL(project)
 	if errEnv != nil {
 		return "", errEnv
 	}
@@ -549,22 +547,6 @@ func (s *EnvironmentService) OpenEnvironment(project string) (res string, err er
 		return "Open " + url + " manually", nil
 	}
 	return "Opening " + url + "...", nil
-}
-
-func (s *EnvironmentService) OpenDocs(path string) (res string, err error) {
-	defer RecoverPanic(&err, "OpenDocs")
-	if path == "" {
-		return "", fmt.Errorf("no docs path provided")
-	}
-	if errOpen := openDocs(s.platform, path); errOpen != nil {
-		return "", fmt.Errorf("failed to open docs: %w", errOpen)
-	}
-	return "Opening docs...", nil
-}
-
-func (s *EnvironmentService) QuickAction(action string) (res string, err error) {
-	defer RecoverPanic(&err, "QuickAction")
-	return quickAction(s.platform, action, "")
 }
 
 func (s *EnvironmentService) QuickActionForProject(action string, project string) (res string, err error) {
@@ -907,7 +889,9 @@ func buildEnvironment(info *projectInfo) Environment {
 		env.Domain = info.config.Domain
 		env.ExtraDomains = info.config.ExtraDomains
 		env.Framework = displayFramework(info.config.Framework)
+		env.AuditSupported = engine.FrameworkSupportsAuditIntegrity(info.config.Framework)
 		env.PHP = info.config.Stack.PHPVersion
+		env.Xdebug = info.config.Stack.Features.Xdebug
 		env.Database = formatDatabase(info.config.Stack.Services.DB, info.config.Stack.DBVersion)
 		env.Services = deriveServices(info.config, info.serviceState)
 		env.ServiceTargets = collectServiceTargetsFromServices(info, env.Services)

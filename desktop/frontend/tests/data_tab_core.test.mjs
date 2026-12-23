@@ -215,6 +215,7 @@ test("display info allowlist drops every secret, even an unexpected one", async 
     "host",
     "port",
     "project",
+    "running",
     "user",
   ]);
   assert.ok(
@@ -437,4 +438,13 @@ test("island disables start buttons and names the running op", () => {
     gated.length >= 6,
     `start buttons must gate on the active transfer, found ${gated.length} gates`,
   );
+});
+
+test("only consistent tab-separated output with a header is a table", async () => {
+  const { parseQueryTable } = await loadHelpers();
+  assert.deepEqual(parseQueryTable("a\tb\n1\t\n"), [["a", "b"], ["1", ""]]);
+  assert.equal(parseQueryTable("a\tb\n"), null);
+  assert.equal(parseQueryTable("count\n3\n"), null);
+  assert.equal(parseQueryTable("a\tb\n1\n"), null);
+  assert.equal(parseQueryTable("(no output)"), null);
 });

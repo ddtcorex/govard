@@ -149,6 +149,10 @@ export function LogsTab({ bridge, onStatus, onToast, registerController, livePol
     // Optimistic: the button flips as soon as the user asks, and the mode
     // settles to "poll" if the backend stream is not available.
     setLiveMode("stream");
+    // The stream starts by sending the last lines again.
+    setLines([]);
+    setPending(0);
+    setNotice("");
     if (bridge.startLogStreamForService && hasEventRuntime()) {
       try {
         await bridge.startLogStreamForService(project, service);
@@ -378,9 +382,11 @@ export function LogsTab({ bridge, onStatus, onToast, registerController, livePol
                 </div>
                 <div className="flex items-center gap-3">
                   <h3 className="text-sm font-bold text-slate-800 dark:text-white leading-none">Logs</h3>
-                  <span className="text-[10px] uppercase tracking-wider text-primary bg-primary/10 border border-primary/20 px-2.5 py-0.5 rounded-full font-bold leading-none">
-                    Live Stream
-                  </span>
+                  {liveMode !== "off" && (
+                    <span className="text-[10px] uppercase tracking-wider text-primary bg-primary/10 border border-primary/20 px-2.5 py-0.5 rounded-full font-bold leading-none">
+                      Live Stream
+                    </span>
+                  )}
                 </div>
               </div>
               <div className="flex items-center gap-2 ml-auto h-full">
