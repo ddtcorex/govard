@@ -4,6 +4,9 @@
 package testutil
 
 import (
+	"context"
+	"errors"
+	"net"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -17,12 +20,14 @@ import (
 )
 
 // Main is the TestMain harness for a test package: it disables pterm colour,
-// stops child git processes from doing background housekeeping, puts a php
+// stops child git processes from doing background housekeeping, fails DNS
+// queries at once, puts a php
 // stand-in first on PATH, gives the package its own temporary GOVARD_HOME_DIR,
 // and restores the environment on exit.
 func Main(m *testing.M) {
 	pterm.DisableColor()
 	disableGitHousekeeping()
+	disableHostDNS()
 	originalPath := os.Getenv("PATH")
 	phpDir := installPHPStandIn()
 	originalGovardHome, hadGovardHome := os.LookupEnv("GOVARD_HOME_DIR")
@@ -48,6 +53,18 @@ func Main(m *testing.M) {
 	}
 
 	os.Exit(code)
+}
+
+// disableHostDNS answers names from the hosts file only. A host that sends
+// *.test to Govard's own DNS waits out a timeout on every lookup while the
+// proxy is down, which made these tests as slow as the host's network.
+func disableHostDNS() {
+	net.DefaultResolver = &net.Resolver{
+		PreferGo: true,
+		Dial: func(context.Context, string, string) (net.Conn, error) {
+			return nil, errors.New("DNS is disabled in tests")
+		},
+	}
 }
 
 // disableGitHousekeeping stops the git processes these tests start from doing
