@@ -1,4 +1,5 @@
-import { useEffect } from "react";
+import { useEffect, useRef, useState } from "react";
+import { ReleaseNotes } from "./ReleaseNotes";
 import { byId } from "../utils/dom.js";
 import { trapTabKey } from "../utils/focus-trap.js";
 
@@ -50,6 +51,23 @@ const collectRefs = () => ({
   settingsDirtyDot: byId("settingsDirtyDot"),
   proxyTargetError: byId("proxyTargetError"),
 });
+
+/** The settings controller owns the box; the formatted notes are React's. */
+function SettingsNotes() {
+  const [source, setSource] = useState("");
+  const anchor = useRef<HTMLDivElement | null>(null);
+  useEffect(() => {
+    const box = anchor.current?.parentElement;
+    const show = (event: Event) => setSource(String((event as CustomEvent).detail ?? ""));
+    box?.addEventListener("release-notes", show);
+    return () => box?.removeEventListener("release-notes", show);
+  }, []);
+  return (
+    <div ref={anchor}>
+      <ReleaseNotes source={source} />
+    </div>
+  );
+}
 
 /**
  * The settings drawer. The markup mirrors what renderSettingsDrawer injected,
@@ -306,8 +324,10 @@ export function SettingsDrawer({ bridge, controller, onOpenChange, onResetSettin
                   </p>
                   <div
                     id="settingsUpdateChangelog"
-                    className="hidden text-[13px] leading-relaxed text-slate-600 dark:text-slate-400 max-h-[160px] overflow-y-auto font-sans whitespace-pre-wrap select-text custom-scrollbar pr-2"
-                  ></div>
+                    className="hidden text-[13px] leading-relaxed text-slate-600 dark:text-slate-400 max-h-[160px] overflow-y-auto font-sans select-text custom-scrollbar pr-2"
+                  >
+                    <SettingsNotes />
+                  </div>
                   <p
                     id="settingsUpdateLastChecked"
                     className="text-[11px] text-slate-500 dark:text-slate-400"

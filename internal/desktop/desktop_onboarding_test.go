@@ -1,6 +1,7 @@
 package desktop_test
 
 import (
+	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -230,6 +231,10 @@ func TestDesktopPkgOnboardProjectFromGitForPathForTestRequiresFolderOverrideConf
 		return nil
 	})
 	defer restoreValidate()
+	keep := filepath.Join(root, "keep.txt")
+	if err := os.WriteFile(keep, []byte("keep"), 0o600); err != nil {
+		t.Fatal(err)
+	}
 
 	_, err := desktop.OnboardProjectFromGitWithConfirmationForPathForTest(
 		root,
@@ -725,5 +730,45 @@ domain: ddev-demo.test
 	}
 	if !strings.Contains(strings.ToLower(message), "initialized") {
 		t.Fatalf("expected initialized message, got %q", message)
+	}
+}
+
+func TestOnboardFromGitIntoEmptyFolderNeedsNoConfirmation(t *testing.T) {
+	t.Setenv(engine.ProjectRegistryPathEnvVar, filepath.Join(t.TempDir(), "projects.json"))
+	defer desktop.SetValidateGitConnectionForDesktopForTest(func(string, string) error { return nil })()
+	cloned := false
+	defer desktop.SetCloneGitRepoForDesktopForTest(func(string, string) error {
+		cloned = true
+		return errors.New("stop after clone")
+	})()
+
+	_, err := desktop.OnboardProjectFromGitWithConfirmationForPathForTest(
+		t.TempDir(), "laravel", "https", "https://example.com/acme/shop.git", false,
+	)
+	if !cloned {
+		t.Fatalf("clone did not run: %v", err)
+	}
+}
+
+func TestOnboardFromGitKeepsFilesAddedAfterTheFolderWasChosen(t *testing.T) {
+	t.Setenv(engine.ProjectRegistryPathEnvVar, filepath.Join(t.TempDir(), "projects.json"))
+	root := t.TempDir()
+	late := filepath.Join(root, "late.txt")
+	defer desktop.SetValidateGitConnectionForDesktopForTest(func(string, string) error {
+		return os.WriteFile(late, []byte("late"), 0o600)
+	})()
+	defer desktop.SetCloneGitRepoForDesktopForTest(func(string, string) error {
+		t.Error("clone must not run")
+		return nil
+	})()
+
+	_, err := desktop.OnboardProjectFromGitWithConfirmationForPathForTest(
+		root, "laravel", "https", "https://example.com/acme/shop.git", false,
+	)
+	if err == nil || !strings.Contains(err.Error(), "confirm folder override") {
+		t.Fatalf("expected confirmation error, got %v", err)
+	}
+	if _, statErr := os.Stat(late); statErr != nil {
+		t.Fatalf("the added file was removed: %v", statErr)
 	}
 }

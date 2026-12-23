@@ -88,9 +88,9 @@ const normalizeRecord = (record = {}) => ({
   args: asStringList(record.args ?? record.Args),
   status: asString(record.status ?? record.Status).toLowerCase(),
   message: asString(record.message ?? record.Message),
-  startedAt: asString(record.startedAt ?? record.StartedAt),
-  endedAt: asString(record.endedAt ?? record.EndedAt),
-  durationMs: Number(record.durationMs ?? record.DurationMS ?? 0) || 0,
+  startedAt: asString(record.started_at),
+  endedAt: asString(record.ended_at),
+  durationMs: Number(record.duration_ms) || 0,
   retryable: Boolean(record.retryable ?? record.Retryable),
 });
 

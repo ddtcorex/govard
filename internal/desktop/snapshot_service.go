@@ -244,7 +244,7 @@ func (s *SnapshotService) PreviewSnapshotRestore(project string, name string, db
 		MediaOnly:        mediaOnly,
 		WillReplaceDB:    willDB,
 		WillReplaceMedia: willMedia,
-		Summary:          buildSnapshotRestoreSummary(displayProject, cleanName, dbOnly, mediaOnly, willDB, willMedia, found),
+		Summary:          buildSnapshotRestoreSummary(displayProject, cleanName, willDB, willMedia, found),
 	}, nil
 }
 
@@ -428,28 +428,19 @@ func snapshotDisplayProject(project string, root string, cfg engine.Config) stri
 // line for the confirm dialog. Every part is sanitized, and parts the
 // snapshot does not hold (or the scope excludes) read as staying untouched,
 // so the dialog never implies more will be replaced than the apply touches.
-func buildSnapshotRestoreSummary(project string, name string, dbOnly bool, mediaOnly bool, willDB bool, willMedia bool, meta *engine.SnapshotMetadata) string {
+func buildSnapshotRestoreSummary(project string, name string, willDB bool, willMedia bool, meta *engine.SnapshotMetadata) string {
 	safeProject := sanitizeUIText(project, 0)
 	safeName := sanitizeUIText(name, 0)
-	var scope string
-	switch {
-	case dbOnly:
-		scope = "the local database"
-	case mediaOnly:
-		scope = "the local media"
-	default:
-		scope = "the local database and media"
-	}
-	var detail string
+	var effect string
 	switch {
 	case willDB && willMedia:
-		detail = "both will be replaced"
+		effect = "replace the local database and media."
 	case willDB:
-		detail = "the database will be replaced; media stays untouched"
+		effect = "replace the local database. Media stays untouched."
 	case willMedia:
-		detail = "media will be replaced; the database stays untouched"
+		effect = "replace the local media. The database stays untouched."
 	default:
-		detail = "nothing will be replaced: the snapshot holds neither database nor media in this scope"
+		effect = "replace nothing: the snapshot holds neither database nor media in this scope."
 	}
 	context := ""
 	if meta != nil && !meta.CreatedAt.IsZero() {
@@ -457,8 +448,7 @@ func buildSnapshotRestoreSummary(project string, name string, dbOnly bool, media
 			", ~" + formatDBBytes(meta.SizeBytes) + ")"
 	}
 	return sanitizeUIText(
-		"Restoring snapshot "+safeName+" will replace "+scope+
-			" for project "+safeProject+": "+detail+context+".",
+		"Restoring snapshot "+safeName+" for project "+safeProject+context+" will "+effect,
 		0,
 	)
 }

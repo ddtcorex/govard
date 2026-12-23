@@ -9,10 +9,12 @@ import {
   isDataActionEnabled,
   isSnapshotRestoreConfirmEnabled,
   isStartBlocked,
+  parseQueryTable,
   pickDisplayDBInfo,
   snapshotScopeFlags,
 } from "../modules/data-tab.js";
 import { getState } from "../state/store.js";
+import { projectKey } from "../modules/dashboard.js";
 import { useStore } from "../state/useStore.js";
 
 type DisplayDBInfo = {
@@ -24,6 +26,7 @@ type DisplayDBInfo = {
   user: string;
   hasPassword: boolean;
   displayUrl: string;
+  running: boolean;
 };
 
 type SnapshotRow = {
@@ -246,11 +249,32 @@ export function DataTab({ bridge, onStatus, onToast, registerApi }: Props) {
     setPendingImport(null);
   }, [project]);
 
+  // A fast operation can end before its start call returns the op id: that
+  // event is held here and replayed once the op is tracked.
+  const trackedOp = useRef("");
+  const heldEvents = useRef(new Map<string, { name: string; data: unknown }>());
+  const handlers = useRef<Record<string, (data: unknown) => void>>({});
+
   /** Bumped by every load: only the newest request may write the pane. */
   const loadRequest = useRef(0);
 
   const mode = classifyQueryMode(sql);
+  const queryTable = parseQueryTable(queryOutput);
+  const copyOutput = async () => {
+    try {
+      await navigator.clipboard.writeText(queryOutput);
+      onToast("Copied to clipboard!", "success");
+    } catch {
+      onToast("Could not copy to the clipboard.", "error");
+    }
+  };
   const actionsEnabled = isDataActionEnabled(project);
+  const environments = Array.isArray(state.environments) ? state.environments : [];
+  // The connection facts exist only while the database runs.
+  const envStatus = String(
+    (environments.find((item) => projectKey(item) === project) as { status?: string } | undefined)
+      ?.status ?? "",
+  );
 
   const trackOp = useCallback(
     (opId: string, kind: TransferKind, label: string, detail: string) => {
@@ -268,6 +292,12 @@ export function DataTab({ bridge, onStatus, onToast, registerApi }: Props) {
         message: `${label} started...`,
       });
       onStatus(`${label} started...`);
+      trackedOp.current = id;
+      const early = heldEvents.current.get(id);
+      if (early) {
+        heldEvents.current.delete(id);
+        handlers.current[early.name]?.(early.data);
+      }
     },
     [onStatus],
   );
@@ -278,6 +308,9 @@ export function DataTab({ bridge, onStatus, onToast, registerApi }: Props) {
   const refuseIfBusy = useCallback(
     (action: string): boolean => {
       if (!isStartBlocked(transfer)) {
+        // Op ids repeat across runs: nothing held may reach the next one.
+        heldEvents.current.clear();
+        trackedOp.current = "";
         return false;
       }
       const message = `Cannot start ${action}: ${describeRunningOp(transfer)}`;
@@ -331,10 +364,21 @@ export function DataTab({ bridge, onStatus, onToast, registerApi }: Props) {
   // before React has mounted at all.
   useEffect(() => {
     void refresh();
-  }, [refresh]);
+  }, [refresh, envStatus]);
 
   useEffect(() => {
     if (!hasEventRuntime()) return undefined;
+    const onTerminal = (name: string, handle: (data: unknown) => void) => {
+      handlers.current[name] = handle;
+      return onEvent(name, (data: unknown) => {
+        const id = String(asRecord(data).opId ?? "");
+        if (id === trackedOp.current) {
+          handle(data);
+        } else {
+          heldEvents.current.set(id, { name, data });
+        }
+      });
+    };
     const offs = [
       onEvent("db:progress", (data: unknown) => {
         const payload = asRecord(data);
@@ -364,7 +408,7 @@ export function DataTab({ bridge, onStatus, onToast, registerApi }: Props) {
           };
         });
       }),
-      onEvent("db:completed", (data: unknown) => {
+      onTerminal("db:completed", (data: unknown) => {
         const payload = asRecord(data);
         setTransfer((prev) => {
           if (!prev) {
@@ -389,7 +433,7 @@ export function DataTab({ bridge, onStatus, onToast, registerApi }: Props) {
           return prev;
         });
       }),
-      onEvent("db:failed", (data: unknown) => {
+      onTerminal("db:failed", (data: unknown) => {
         const payload = asRecord(data);
         setTransfer((prev) => {
           if (!prev) {
@@ -412,7 +456,7 @@ export function DataTab({ bridge, onStatus, onToast, registerApi }: Props) {
           return prev;
         });
       }),
-      onEvent("snapshot:completed", (data: unknown) => {
+      onTerminal("snapshot:completed", (data: unknown) => {
         const payload = asRecord(data);
         setTransfer((prev) => {
           if (!prev) {
@@ -434,7 +478,7 @@ export function DataTab({ bridge, onStatus, onToast, registerApi }: Props) {
           return prev;
         });
       }),
-      onEvent("snapshot:failed", (data: unknown) => {
+      onTerminal("snapshot:failed", (data: unknown) => {
         const payload = asRecord(data);
         setTransfer((prev) => {
           if (!prev) {
@@ -849,7 +893,11 @@ export function DataTab({ bridge, onStatus, onToast, registerApi }: Props) {
         <h4 className="text-xs font-bold uppercase tracking-wide text-slate-500 dark:text-slate-400 mb-3">
           Connection
         </h4>
-        {info ? (
+        {info && !info.running ? (
+          <p className="text-xs text-slate-500 dark:text-slate-400">
+            Start the environment to see its connection
+          </p>
+        ) : info ? (
           <dl className="grid grid-cols-2 md:grid-cols-4 gap-3 text-xs">
             <div>
               <dt className="text-text-tertiary">Engine</dt>
@@ -972,12 +1020,47 @@ export function DataTab({ bridge, onStatus, onToast, registerApi }: Props) {
           </div>
         )}
         {queryOutput !== "" && (
-          <pre
-            data-testid="db-query-output"
-            className="m-0 rounded-md bg-slate-900 text-slate-300 p-3 font-mono text-xs whitespace-pre-wrap max-h-64 overflow-y-auto"
-          >
-            {queryOutput}
-          </pre>
+          <>
+            <button
+              type="button"
+              data-testid="db-query-copy"
+              className="self-end h-7 px-3 rounded-md text-xs font-semibold border border-border-primary hover:bg-slate-100 dark:hover:bg-surface-secondary transition-all"
+              onClick={() => void copyOutput()}
+            >
+              Copy
+            </button>
+            <div
+              data-testid="db-query-output"
+              className="rounded-md bg-slate-900 text-slate-300 p-3 font-mono text-xs max-h-64 overflow-auto"
+            >
+              {queryTable ? (
+                <table className="border-collapse text-left">
+                  <thead>
+                    <tr>
+                      {queryTable[0].map((cell, column) => (
+                        <th key={column} className="border border-slate-700 px-2 py-1 font-bold">
+                          {cell}
+                        </th>
+                      ))}
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {queryTable.slice(1).map((row, index) => (
+                      <tr key={index}>
+                        {row.map((cell, column) => (
+                          <td key={column} className="border border-slate-700 px-2 py-1 align-top">
+                            <div className="w-max max-w-md whitespace-pre-wrap break-all">{cell}</div>
+                          </td>
+                        ))}
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              ) : (
+                <pre className="m-0 whitespace-pre-wrap">{queryOutput}</pre>
+              )}
+            </div>
+          </>
         )}
       </section>
 

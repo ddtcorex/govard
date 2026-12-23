@@ -112,6 +112,17 @@ test("a finished run never flips back to running", () => {
   assert.equal(next.outcome, "success");
 });
 
+test("a cancelled run is not reported as failed", () => {
+  const run = { opId: "tool:/a", gen: 2, finished: false, outcome: "" };
+  const next = applyToolTerminalEvent(run, {
+    opId: "tool:/a",
+    gen: 2,
+    event: TOOL_FAILED_EVENT,
+    outcome: "cancelled",
+  });
+  assert.equal(next.outcome, "cancelled");
+});
+
 test("terminal event for another op is ignored", () => {  const run = { opId: "tool:/a", gen: 2, finished: false, outcome: "" };
   const next = applyToolTerminalEvent(run, {
     opId: "tool:/b",

@@ -9,15 +9,6 @@ import (
 
 // LogService methods
 
-func (s *LogService) GetLogs(project string, lines int) (res string, err error) {
-	defer RecoverPanic(&err, "GetLogs")
-	output, err := getLogs(project, lines)
-	if err != nil {
-		return "", err
-	}
-	return output, nil
-}
-
 func (s *LogService) GetLogsForService(project string, service string, lines int) (res string, err error) {
 	defer RecoverPanic(&err, "GetLogsForService")
 	output, err := getLogsForService(project, service, lines)

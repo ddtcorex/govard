@@ -77,10 +77,12 @@ export function currentToolGeneration(history, opId) {
 
 /**
  * @param {string} event
- * @returns {string} "success" for tool:completed, "failed" otherwise.
+ * @param {unknown} [outcome] the payload's outcome; only "cancelled" matters
+ * @returns {string} "success" for tool:completed, else "cancelled" or "failed".
  */
-export function toolTerminalOutcome(event) {
-  return event === TOOL_COMPLETED_EVENT ? "success" : "failed";
+export function toolTerminalOutcome(event, outcome) {
+  if (event === TOOL_COMPLETED_EVENT) return "success";
+  return outcome === "cancelled" ? "cancelled" : "failed";
 }
 
 /**
@@ -92,7 +94,7 @@ export function toolTerminalOutcome(event) {
  * before it frees the op lock, so no older terminal can arrive after a
  * fresh start.
  * @param {{ opId: string, gen: number, finished: boolean, outcome: string }} run
- * @param {{ opId?: unknown, gen?: unknown, event?: unknown }} payload
+ * @param {{ opId?: unknown, gen?: unknown, event?: unknown, outcome?: unknown }} payload
  */
 export function applyToolTerminalEvent(run, payload) {
   if (run.finished) {
@@ -109,7 +111,7 @@ export function applyToolTerminalEvent(run, payload) {
     ...run,
     gen: run.gen === 0 && Number.isFinite(gen) ? gen : run.gen,
     finished: true,
-    outcome: toolTerminalOutcome(String(payload?.event ?? "")),
+    outcome: toolTerminalOutcome(String(payload?.event ?? ""), payload?.outcome),
   };
 }
 

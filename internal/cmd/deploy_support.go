@@ -255,18 +255,13 @@ func deployHostFor(ctx context.Context, config engine.Config, remote string, opt
 	if err != nil {
 		return deploy.Host{}, err
 	}
-	if strings.TrimSpace(host.DeployPath) != "" {
-		return host, nil
-	}
-
-	discovered, err := deploy.DiscoverDeployPath(ctx, host)
+	host, discovered, err := deploy.HostWithDeployPath(ctx, host)
 	if err != nil {
 		return deploy.Host{}, &cli.ConfigError{Err: fmt.Errorf("remote %q: %w", remote, err)}
 	}
-	host.DeployPath = discovered
-	if out != nil {
+	if discovered && out != nil {
 		fmt.Fprintf(out, "using the deploy layout already on %s: %s (set remotes.%s.deploy.deploy_path to make it explicit)\n",
-			remote, discovered, remote)
+			remote, host.DeployPath, remote)
 	}
 	return host, nil
 }

@@ -362,6 +362,9 @@ func TestToolRunCancelKillsProcessAndFreesLock(t *testing.T) {
 	if !strings.Contains(strings.ToLower(result.Message), "cancel") {
 		t.Errorf("tool:failed message %q does not report cancellation", result.Message)
 	}
+	if result.Outcome != desktop.ToolHistoryOutcomeCancelled {
+		t.Errorf("tool:failed outcome = %q, want %q", result.Outcome, desktop.ToolHistoryOutcomeCancelled)
+	}
 
 	if _, _, _, cancelled := fake.snapshot(); !cancelled {
 		t.Error("cancelled run did not observe context done; the process was not killed")

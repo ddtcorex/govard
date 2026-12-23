@@ -49,7 +49,15 @@ type DBInfo struct {
 	User        string `json:"user"`
 	HasPassword bool   `json:"hasPassword"`
 	DisplayURL  string `json:"displayUrl"`
+	// Running is false when the database container is not up; only Project and
+	// Engine are set then.
+	Running bool `json:"running"`
 }
+
+// dbContainerRunningKey carries the container state beside its env lines.
+const dbContainerRunningKey = "GOVARD_CONTAINER_RUNNING"
+
+const dbNotRunningMessage = "start the environment to see its connection"
 
 // DBQueryResult is one executed ad-hoc query: the classified first keyword,
 // whether it ran under the read-only gate, and the sanitized output.
@@ -85,6 +93,7 @@ type dbConnection struct {
 	host      string
 	port      string
 	database  string
+	running   bool
 }
 
 // Seams below keep discovery and execution hermetic in tests; ResetStateForTest
@@ -98,7 +107,8 @@ var runDBQueryForDesktop = defaultRunDBQueryForDesktop
 
 func defaultInspectDBContainerEnvForDesktop(container string) (string, error) {
 	out, err := exec.Command(
-		"docker", "inspect", "-f", "{{range .Config.Env}}{{println .}}{{end}}", container,
+		"docker", "inspect", "-f",
+		"{{range .Config.Env}}{{println .}}{{end}}"+dbContainerRunningKey+"={{.State.Running}}", container,
 	).Output()
 	if err != nil {
 		return "", err
@@ -137,6 +147,13 @@ func defaultRunDBQueryForDesktop(ctx context.Context, target dbConnection, sql s
 	}
 	defer cleanup()
 	out, err := exec.CommandContext(ctx, "docker", args...).CombinedOutput()
+	if message := strings.TrimSpace(string(out)); err != nil && message != "" {
+		// MariaDB repeats the statement before the error line.
+		if at := strings.Index(message, "\nERROR "); at >= 0 {
+			message = message[at+1:]
+		}
+		return "", fmt.Errorf("%w: %s", err, sanitizeUIText(message, 500))
+	}
 	return string(out), err
 }
 
@@ -183,6 +200,12 @@ func discoverDBConnection(project string) (dbConnection, error) {
 	info, err := loadProjectInfo(normalizedProject)
 	if err != nil {
 		info = &projectInfo{name: normalizedProject}
+		// With no containers the engine still comes from the project's config.
+		if root, _, rootErr := resolveProjectRootForRemotes(normalizedProject); rootErr == nil {
+			if fromPath, pathErr := loadProjectInfoFromPath(root); pathErr == nil {
+				info.config, info.configLoaded = fromPath.config, true
+			}
+		}
 	}
 
 	containerProjectName := strings.TrimSpace(info.name)
@@ -195,13 +218,17 @@ func discoverDBConnection(project string) (dbConnection, error) {
 	pass := conventions.DefaultMagentoDBPass
 	db := conventions.DefaultMagentoDBName
 
+	running := false
 	if envOut, err := inspectDBContainerEnvForDesktop(containerName); err == nil {
+		running = true
 		for _, line := range strings.Split(envOut, "\n") {
 			parts := strings.SplitN(strings.TrimSpace(line), "=", 2)
 			if len(parts) != 2 {
 				continue
 			}
 			switch parts[0] {
+			case dbContainerRunningKey:
+				running = parts[1] != "false"
 			case conventions.EnvMySQLUser, conventions.EnvPostgresUser:
 				if parts[1] != "" {
 					user = parts[1]
@@ -255,6 +282,7 @@ func discoverDBConnection(project string) (dbConnection, error) {
 		host:      host,
 		port:      port,
 		database:  db,
+		running:   running,
 	}, nil
 }
 
@@ -267,7 +295,11 @@ func (s *DBService) GetDBInfo(project string) (res DBInfo, err error) {
 	if err != nil {
 		return DBInfo{}, err
 	}
+	if !conn.running {
+		return DBInfo{Project: sanitizeUIText(conn.project, 0), Engine: sanitizeUIText(conn.scheme, 0)}, nil
+	}
 	return DBInfo{
+		Running:     true,
 		Project:     sanitizeUIText(conn.project, 0),
 		Engine:      sanitizeUIText(conn.scheme, 0),
 		Host:        sanitizeUIText(conn.host, 0),

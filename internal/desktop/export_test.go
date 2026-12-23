@@ -921,7 +921,7 @@ func SanitizeUITextForTest(s string, max int) string {
 // ScanLogPipeForTest runs scanLogPipe to completion against r.
 func ScanLogPipeForTest(p Platform, r io.Reader, event string) {
 	done := make(chan struct{}, 1)
-	scanLogPipe(context.Background(), p, r, event, done)
+	scanLogPipe(context.Background(), p, r, event, "", done)
 	<-done
 }
 
@@ -1947,4 +1947,21 @@ func SyncOpArgsForTest(remote, preset string, options map[string]bool) []string 
 
 func ParseSyncOpArgsForTest(args []string) (string, string, map[string]bool, error) {
 	return parseSyncOpArgs(args)
+}
+
+// StreamProjectLogsForTest streams the logs of a project with these services
+// and returns the emitted log lines once every stream has ended.
+func StreamProjectLogsForTest(p Platform, name string, services []string, service string) {
+	info := &projectInfo{name: name, services: map[string]bool{}}
+	for _, item := range services {
+		info.services[item] = true
+	}
+	logs := NewLogService()
+	logs.platform = p
+	logs.streamProjectLogs(context.Background(), info, service)
+}
+
+// DefaultRunDBQueryForTest runs one query through the real docker call.
+func DefaultRunDBQueryForTest(sql string) (string, error) {
+	return defaultRunDBQueryForDesktop(context.Background(), dbConnection{container: "sample-db-1", scheme: "mysql", user: "app", database: "app"}, sql)
 }

@@ -34,7 +34,7 @@ govard desktop --background # Khởi động ẩn, tái sử dụng instance khi
 | **Bảng điều khiển môi trường** | Start/stop/open/delete — bao gồm việc phát hiện các dự án Docker mồ côi |
 | **Workspace dự án** | Danh sách các môi trường, các thao tác nhanh, quy trình onboard |
 | **Thao tác nhanh** | PHPMyAdmin, bật/tắt Xdebug, kiểm tra sức khỏe, Mailpit, DB client |
-| **Tab Remotes** | Quy trình thêm/kiểm tra/mở/lập kế hoạch đồng bộ cho môi trường remote |
+| **Tab Remotes** | Quy trình kiểm tra/mở/lập kế hoạch đồng bộ cho môi trường remote; thêm remote bằng `govard remote add` |
 | **Tab Deploy** | Trạng thái/releases/plan/check chỉ đọc, kèm rollback và sandbox rehearse có cổng preview |
 | **Tab Data** | Thông tin DB đã che, query có kiểm soát, dump/import, snapshot (xem bên dưới) |
 | **Giám sát tài nguyên** | CPU, RAM, mạng, cảnh báo OOM |
@@ -213,6 +213,11 @@ kiểm tra gắn với dự án đọc file của đúng dự án đó, và báo
 chối kèm hướng dẫn chọn dự án, thay vì audit nhầm thư mục làm việc hiện tại.
 Khi chưa chọn dự án, lượt chạy ở mức máy (thư mục làm việc) thuộc scope rỗng.
 
+Cả hai panel đều ghi project đang thao tác, hoặc báo chưa chọn project nào. Audit bị vô hiệu, kèm lý
+do, với framework không được hỗ trợ. Kiểm tra đã đạt thì không có nút Fix. Ở tab Logs, bật Live sẽ
+xóa các dòng đã tải, vì luồng gửi lại 100 dòng cuối, và "Live Stream" chỉ hiện khi Live đang bật.
+Khi chọn tất cả service, Live theo dõi mọi service.
+
 ### Nút sửa của Doctor có ý nghĩa gì
 
 Mỗi mục kiểm tra của doctor thuộc một trong ba loại. `Fix` sửa ngay trong một
@@ -334,6 +339,16 @@ với trần 15 phút; các lệnh xóa cache nhanh giữ trần mặc định 2
 báo rõ thời lượng, và entry history ghi lần chạy là failed (timeout) hoặc
 cancelled (hủy).
 
+Lượt chạy bị hủy hiện "[CANCELLED] Tool run cancelled", không tính là lỗi. Lượt chạy kết thúc
+trước khi lệnh khởi động trả về vẫn được báo kết quả.
+
+Thao tác được liệt kê theo tên, kèm project và giờ địa phương; id nằm trong tooltip. Ghi chú phát
+hành hiển thị tiêu đề, danh sách, chữ đậm và liên kết. Onboarding từ Git chỉ hỏi xóa thư mục khi thư
+mục có file. Profile sandbox là lựa chọn basic, php (mặc định) hoặc full, và mỗi tùy chọn gỡ bỏ đều
+ghi rõ sẽ xóa gì.
+
+Menu của project bật hoặc tắt Xdebug khi project đang chạy; thao tác này tạo lại container PHP.
+
 ### Đảm bảo không shell
 
 Bảng chỉ gửi ID preset kèm map tham số. Argv thực thi do backend sở hữu: ID
@@ -389,6 +404,10 @@ bảng thông tin kết nối đã che, query tự do có kiểm soát, dump/imp
 tiến trình streaming, và liệt kê/tạo/export snapshot cùng khôi phục qua
 cổng preview.
 
+Thông tin kết nối chỉ có khi container database đang chạy. Nếu không, tab hiện
+"Start the environment to see its connection" và Open DB từ chối, yêu cầu khởi động môi trường. Open folder và
+Open IDE hoạt động trên project đã dừng.
+
 ### Query chỉ đọc theo mặc định, ghi phải opt-in rõ ràng
 
 `DBService.RunDBQuery(project, sql, allowWrite, confirmToken)` phân loại
@@ -411,6 +430,9 @@ checkbox ghi mở hộp thoại xác nhận, hộp thoại lấy token rồi tr�
 `confirm-write:<tên-project-viết-thường>` và do phía Go sở hữu; island
 chỉ mang token đi. Token chống bấm nhầm, không chống phá hoại có chủ ý:
 bản thân desktop đã giữ credentials.
+
+Kết quả phân tách bằng tab có dòng tiêu đề được hiện thành bảng cuộn ngang; còn lại giữ nguyên dạng
+văn bản. Copy lấy nguyên văn bản gốc. Bản xem trước khôi phục chỉ nêu những gì sẽ bị thay thế.
 
 ### Khôi phục chỉ qua preview cộng xác nhận, không có đường tắt
 
@@ -611,6 +633,9 @@ luôn hiển thị ghi chú mỗi khi check báo probe đã chạy, để check 
 bị trình bày như thuần quan sát. Việc tải dữ liệu bị chặn sau picker remote:
 khi chưa chọn remote, không lệnh gọi nào rời khỏi panel.
 
+Remote không có `deploy_path` được đọc từ layout đã có trên target, giống CLI. Khi không tìm thấy,
+trạng thái hiện "deploy path not configured".
+
 ### M2: thao tác có cổng bảo vệ
 
 | Thao tác trong panel | Lệnh CLI tương đương |
@@ -657,6 +682,8 @@ Các cài đặt cấu hình ưu tiên được lưu trữ tại file:
 ```
 ~/.govard/desktop-preferences.json
 ```
+
+`GOVARD_HOME_DIR` chuyển file này cùng phần còn lại của thư mục Govard.
 
 Các cấu hình ưu tiên hiện được ghi nhớ:
 - Theme giao diện (light/dark)

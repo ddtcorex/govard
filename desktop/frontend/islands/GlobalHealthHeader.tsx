@@ -10,6 +10,7 @@ import {
 import {
   deriveAuditBanner,
   deriveDoctorBanner,
+  auditUnsupportedReason,
   selectAuditEntry,
   selectDoctorEntry,
 } from "../modules/health.js";
@@ -338,6 +339,7 @@ export function GlobalHealthHeader({ onBulkAction, health }: Props) {
               <button
                 type="button"
                 data-testid="audit-banner-run"
+                disabled={auditUnsupportedReason(state) !== ""}
                 onClick={() => health.onRunAudit()}
                 className="shrink-0 px-2.5 py-1 rounded-lg text-[10px] font-bold border border-current opacity-80 hover:opacity-100 transition-all"
               >

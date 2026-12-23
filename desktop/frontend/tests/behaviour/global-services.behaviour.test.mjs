@@ -498,3 +498,31 @@ test("the log pane keeps loading until its latest request settles", async (t) =>
     { timeoutMs: 5000 },
   );
 });
+
+test("doctor and audit say which project they act on", async (t) => {
+  const session = await withPreview(t);
+  if (!session) return;
+
+  await loadGlobalServices(session);
+  const scope = (panel) => text(session, `[data-testid='${panel}-scope']`);
+  const AUDIT = `document.querySelector("[data-testid='run-audit']")`;
+  const show = async (environments) => {
+    await session.evaluate(`window.__govardPreview.reset()`);
+    await session.evaluate(`window.__govardPreview.installFixtures("global-services")`);
+    await session.evaluate(`window.__govardPreview.appendFixtures([{ service: "EnvironmentService", method: "GetDashboard", args: [], result: ${JSON.stringify({ environments })} }])`);
+    await session.evaluate(`document.getElementById("refresh").click()`);
+  };
+
+  await show([]);
+  await session.waitFor(`document.querySelector("[data-testid='audit-scope']")?.textContent`, "No project selected", { timeoutMs: 5000 });
+  assert.equal(await scope("doctor"), "No project selected");
+
+  await show([{ project: "shop", name: "shop", framework: "Laravel", auditSupported: false, services: [], status: "stopped" }]);
+  await session.waitFor(`document.querySelector('[data-env="shop"]') !== null`, true, { timeoutMs: 5000 });
+  await session.evaluate(`document.querySelector('[data-env="shop"]').click()`);
+  await session.evaluate(`document.querySelector('[data-action="switch-tab"][data-tab="global-services"]')?.click()`);
+  await session.waitFor(`document.querySelector("[data-testid='audit-scope']")?.textContent`, "Project: shop", { timeoutMs: 5000 });
+  assert.equal(await scope("doctor"), "Project: shop");
+  assert.equal(await session.evaluate(`${AUDIT}.disabled`), true);
+  assert.match(await scope("audit-unsupported"), /Laravel/);
+});

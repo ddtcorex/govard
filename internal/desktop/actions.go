@@ -1,6 +1,7 @@
 package desktop
 
 import (
+	"errors"
 	"fmt"
 	"net"
 	neturl "net/url"
@@ -47,6 +48,9 @@ func openDBClient(p Platform, project string) (string, error) {
 	conn, err := discoverDBConnection(project)
 	if err != nil {
 		return "", err
+	}
+	if !conn.running {
+		return "", errors.New(dbNotRunningMessage)
 	}
 
 	if preferPMA {
@@ -248,13 +252,9 @@ func chooseReachableContainerHost(candidates []string, port string) string {
 }
 
 func openFolder(project string) (string, error) {
-	info, err := loadProjectInfo(project)
+	dir, err := projectDirectory(project)
 	if err != nil {
 		return "", err
-	}
-	dir := info.workingDir
-	if dir == "" {
-		return "", fmt.Errorf("project directory not found")
 	}
 
 	var cmd *exec.Cmd
@@ -273,13 +273,9 @@ func openFolder(project string) (string, error) {
 }
 
 func openIDE(project string) (string, error) {
-	info, err := loadProjectInfo(project)
+	dir, err := projectDirectory(project)
 	if err != nil {
 		return "", err
-	}
-	dir := info.workingDir
-	if dir == "" {
-		return "", fmt.Errorf("project directory not found")
 	}
 
 	settings, _ := getSettingsInternal()
@@ -295,6 +291,19 @@ func openIDE(project string) (string, error) {
 		return "", fmt.Errorf("failed to launch IDE (%s): %w", editor, err)
 	}
 	return fmt.Sprintf("Opening %s in %s", filepath.Base(dir), editor), nil
+}
+
+// projectDirectory is the project's folder, known without any container.
+func projectDirectory(project string) (string, error) {
+	dir, _, err := resolveProjectRootForRemotes(project)
+	if err != nil {
+		return "", err
+	}
+	// An orphaned compose project resolves to its bare name.
+	if info, err := os.Stat(dir); err != nil || !info.IsDir() || !filepath.IsAbs(dir) {
+		return "", fmt.Errorf("project directory not found")
+	}
+	return dir, nil
 }
 
 func toggleXdebug(project string) (string, error) {
@@ -389,19 +398,6 @@ func resolveProxyDomain() string {
 		return target
 	}
 	return target + ".test"
-}
-
-func openDocs(p Platform, docPath string) error {
-	root, err := FindRepoRoot()
-	if err != nil {
-		return err
-	}
-	fullPath := filepath.Join(root, docPath)
-	_, err = os.Stat(fullPath)
-	if err != nil {
-		return err
-	}
-	return openURLWithPreferences(p, "file://"+fullPath)
 }
 
 // Log helpers moved to stream.go

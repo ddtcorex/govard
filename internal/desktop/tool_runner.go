@@ -357,6 +357,7 @@ func watchToolRun(ctx context.Context, p Platform, opID string, gen uint64, root
 			Preset:  presetID,
 			Message: sanitizeUIText(message, toolResultMessageMax),
 			Gen:     gen,
+			Outcome: outcome,
 		})
 		return
 	}
@@ -367,6 +368,7 @@ func watchToolRun(ctx context.Context, p Platform, opID string, gen uint64, root
 		Preset:  presetID,
 		Message: "Tool run completed",
 		Gen:     gen,
+		Outcome: ToolHistoryOutcomeSuccess,
 	})
 }
 

@@ -179,3 +179,20 @@ test("changing the remote clears the previous remote's load error", async (t) =>
     "the error belongs to the remote that was left",
   );
 });
+
+test("the sandbox profile is a choice and the delete options say what they delete", async (t) => {
+  const session = await withPreview(t);
+  if (!session) return;
+
+  await openDeploy(session);
+  await session.waitFor(`document.querySelector('[data-testid="sandbox-profile"]') !== null`, true, { timeoutMs: 10000 });
+  assert.equal(
+    await session.evaluate(
+      `JSON.stringify([...document.querySelector('[data-testid="sandbox-profile"]').options].map((o) => o.textContent))`,
+    ),
+    JSON.stringify(["basic", "php (default)", "full"]),
+  );
+  const tab = `document.getElementById("tab-deploy").textContent`;
+  assert.equal(await session.evaluate(`${tab}.includes("Purge deletes the sandbox images")`), true);
+  assert.equal(await session.evaluate(`${tab}.includes("Sandbox database volume deletes the database")`), true);
+});

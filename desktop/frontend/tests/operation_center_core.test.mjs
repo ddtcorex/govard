@@ -58,6 +58,15 @@ test("normalizeHistoryList keeps terminal records with status and message", () =
   assert.equal(records[1].status, "completed");
 });
 
+test("normalizeHistoryList reads the backend's snake case times", () => {
+  const { records } = normalizeHistoryList([
+    { id: "a", started_at: "2026-01-01T00:00:00Z", ended_at: "2026-01-01T00:01:00Z", duration_ms: 60000 },
+  ]);
+  assert.equal(records[0].startedAt, "2026-01-01T00:00:00Z");
+  assert.equal(records[0].endedAt, "2026-01-01T00:01:00Z");
+  assert.equal(records[0].durationMs, 60000);
+});
+
 // Only the backend knows whether a failed run has a replay path, so Retry
 // follows its flag and a bare failed status is not enough.
 test("isRetryable follows the backend flag, in either casing", () => {

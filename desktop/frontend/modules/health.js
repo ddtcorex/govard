@@ -49,6 +49,7 @@ const pick = (obj, lower, upper, fallback = "") => {
  * @param {any} check
  */
 export function doctorFixControl(check = {}) {
+  if (pick(check, "status", "Status") === "pass") return { kind: "none", label: "" };
   switch (String(pick(check, "fixKind", "FixKind", "none"))) {
     case "safe":
       return { kind: "fix", label: "Fix" };
@@ -806,4 +807,15 @@ export function createHealthController({ bridge, getState, setState, onStatus, o
     selectHealthProject,
     pendingPreview,
   };
+}
+
+/**
+ * Why Audit cannot run for the selected project, or "" when it can.
+ * @param {any} state
+ * @returns {string}
+ */
+export function auditUnsupportedReason(state) {
+  const env = (state?.environments || []).find((item) => item.project === state?.selectedProject);
+  if (env?.auditSupported !== false) return "";
+  return `Audit is not available for ${sanitizeUIText(env.framework, HEALTH_TITLE_MAX) || "this"} projects.`;
 }

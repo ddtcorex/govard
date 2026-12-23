@@ -73,7 +73,8 @@
       "database": "sample_db",
       "user": "sample",
       "hasPassword": true,
-      "displayUrl": "mysql://sample:***@127.0.0.1:3306/sample_db"
+      "displayUrl": "mysql://sample:***@127.0.0.1:3306/sample_db",
+      "running": true
     }
   },
   {

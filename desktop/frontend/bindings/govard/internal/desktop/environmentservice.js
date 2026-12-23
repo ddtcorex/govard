@@ -33,14 +33,6 @@ export function GetDashboard() {
 }
 
 /**
- * @param {string} project
- * @returns {$CancellablePromise<string>}
- */
-export function GetEnvironmentURL(project) {
-    return $Call.ByID(2531940939, project);
-}
-
-/**
  * ListFrameworks returns every framework registered in internal/frameworks,
  * for the onboarding UI's framework picker. This keeps the frontend's
  * dropdown, alias resolution, and display-name formatting in sync with the
@@ -51,14 +43,6 @@ export function ListFrameworks() {
     return $Call.ByID(2571085722).then(/** @type {($result: any) => any} */(($result) => {
         return $$createType2($result);
     }));
-}
-
-/**
- * @param {string} path
- * @returns {$CancellablePromise<string>}
- */
-export function OpenDocs(path) {
-    return $Call.ByID(3666528904, path);
 }
 
 /**
@@ -78,14 +62,6 @@ export function OpenEnvironment(project) {
  */
 export function PullEnvironment(project) {
     return $Call.ByID(410454013, project);
-}
-
-/**
- * @param {string} action
- * @returns {$CancellablePromise<string>}
- */
-export function QuickAction(action) {
-    return $Call.ByID(273718460, action);
 }
 
 /**

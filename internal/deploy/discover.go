@@ -55,6 +55,20 @@ func discoverDeployPath(ctx context.Context, host Host, candidates []string) (st
 	}
 }
 
+// HostWithDeployPath returns host with a deploy path, reading the layout the
+// target already has when none is configured. discovered reports that it did.
+func HostWithDeployPath(ctx context.Context, host Host) (_ Host, discovered bool, err error) {
+	if strings.TrimSpace(host.DeployPath) != "" {
+		return host, false, nil
+	}
+	path, err := DiscoverDeployPath(ctx, host)
+	if err != nil {
+		return Host{}, false, err
+	}
+	host.DeployPath = path
+	return host, true, nil
+}
+
 // layoutProbe is the shell test for "this directory is a deploy root".
 func layoutProbe(candidate string) string {
 	markers := []string{"releases", "shared", ".dep"}

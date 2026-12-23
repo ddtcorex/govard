@@ -54,13 +54,7 @@ func bindingFileName(service string) string {
 // every binding is reachable. Each entry here is a deliberate exception with a
 // reason, so adding a Go method that nobody wires up fails instead of sitting
 // in the bound surface unnoticed.
-var unreachableBindingReasons = map[string]string{
-	"EnvironmentService.GetEnvironmentURL": "called by OpenEnvironment in Go; the frontend gets the URL through that route",
-	"EnvironmentService.OpenDocs":          "no caller yet; a docs action is not in the UI",
-	"EnvironmentService.QuickAction":       "superseded by QuickActionForProject",
-	"LogService.GetLogs":                   "superseded by GetLogsForService",
-	"LogService.StartLogStream":            "superseded by StartLogStreamForService",
-}
+var unreachableBindingReasons = map[string]string{}
 
 var bindingIndexImport = regexp.MustCompile(`import \* as (\w+) from "\./(\w+)\.js";`)
 var bindingExport = regexp.MustCompile(`export function (\w+)\(`)

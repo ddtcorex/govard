@@ -38,7 +38,7 @@ test("an operation that starts appears without leaving the tab", async (t) => {
   );
   await session.evaluate(`window.__govardPreview.pushEvent("operations:changed", { running: 1 })`);
 
-  await session.waitFor(textContains("sync:sample-project:1"), true);
+  await session.waitFor(`document.querySelector('${ROOT} [title="sync:sample-project:1"]') !== null`, true);
 });
 
 test("a failed operation without a replay path has no Retry button", async (t) => {
@@ -51,10 +51,29 @@ test("a failed operation without a replay path has no Retry button", async (t) =
     ]),
   ]);
   await session.evaluate(`window.__govardPreview.pushEvent("operations:changed", { running: 0 })`);
-  await session.waitFor(textContains("tool:no-replay"), true);
+  await session.waitFor(`document.querySelector('${ROOT} [title="tool:no-replay"]') !== null`, true);
 
   const labels = await session.evaluate(
     `[...document.querySelectorAll("${ROOT} [data-testid='operation-retry']")].map((b) => b.getAttribute("aria-label"))`,
   );
   assert.deepEqual(labels, ["Retry sync:replayable"]);
+});
+
+test("an operation reads by name and project, with the id in the tooltip", async (t) => {
+  const session = await withPreview(t);
+  if (!session) return;
+  const startedAt = "2026-10-15T08:30:00Z";
+  await openOperations(session, [
+    fixture("ListHistory", [
+      { id: "db-dump:shop:1", project: "shop", kind: "db-dump", status: "succeeded", started_at: startedAt },
+    ]),
+  ]);
+  await session.waitFor(textContains("Dump database"), true, { timeoutMs: 5000 });
+  const when = await session.evaluate(`new Date("${startedAt}").toLocaleString()`);
+  assert.equal(await session.evaluate(textContains(`shop · ${when}`)), true);
+  assert.equal(await session.evaluate(textContains("db-dump:shop:1")), false);
+  assert.equal(
+    await session.evaluate(`document.querySelector('${ROOT} [title="db-dump:shop:1"]') !== null`),
+    true,
+  );
 });

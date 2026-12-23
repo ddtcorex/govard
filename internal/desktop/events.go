@@ -42,6 +42,9 @@ type ToolResultPayload struct {
 	Preset  string `json:"preset"`
 	Message string `json:"message"`
 	Gen     uint64 `json:"gen"`
+	// Outcome is one of the ToolHistoryOutcome values: a cancel arrives on
+	// tool:failed and must not read as a failure.
+	Outcome string `json:"outcome"`
 }
 
 // ToolOutputPayload tags one streamed tool:output batch with its op so the

@@ -993,14 +993,18 @@ function ProjectDeployPanel({ bridge, onStatus, onToast, registerApi }: Props) {
                 >
                   Profile
                 </label>
-                <input
+                <select
                   id="sandboxProfile"
                   data-testid="sandbox-profile"
-                  className="bg-surface-secondary text-xs text-text-primary dark:text-white px-3 py-2 rounded-md border border-border-primary focus:border-primary/50 focus:outline-hidden"
-                  placeholder="default profile"
+                  className="bg-surface-secondary text-xs text-text-primary dark:text-white pl-3 pr-8 py-2 rounded-md border border-border-primary focus:border-primary/50 focus:outline-hidden"
                   value={sandboxProfile}
                   onChange={(event) => setSandboxProfile(event.target.value)}
-                />
+                >
+                  <option value="basic">basic</option>
+                  {/* Empty keeps an existing sandbox as it is. */}
+                  <option value="">php (default)</option>
+                  <option value="full">full</option>
+                </select>
                 <label
                   htmlFor="sandboxRecreate"
                   className="flex items-center gap-2 text-xs"
@@ -1135,6 +1139,12 @@ function ProjectDeployPanel({ bridge, onStatus, onToast, registerApi }: Props) {
                   Preview removal
                 </button>
               </div>
+              <p className="text-xs text-slate-500">
+                Purge deletes the sandbox images, SSH key, code mirror and database volume.
+              </p>
+              <p className="text-xs text-slate-500">
+                Sandbox database volume deletes the database kept from earlier rehearsals.
+              </p>
               {sandboxDownPreview ? (
                 <div
                   className="rounded-lg border border-border-primary p-3 text-xs space-y-1"

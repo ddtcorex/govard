@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from "react";
+import { ReleaseNotes } from "./ReleaseNotes";
 
 type Snapshot = {
   visible: boolean;
@@ -76,9 +77,9 @@ export function UpdatePrompt({ model }: Props) {
           </p>
           <div
             id="updatePromptChangelog"
-            className={`${hasChangelog ? "" : "hidden "}text-[13px] leading-relaxed text-slate-600 dark:text-slate-400 max-h-[320px] overflow-y-auto font-sans whitespace-pre-wrap select-text custom-scrollbar pr-3`}
+            className={`${hasChangelog ? "" : "hidden "}text-[13px] leading-relaxed text-slate-600 dark:text-slate-400 max-h-[320px] overflow-y-auto font-sans select-text custom-scrollbar pr-3`}
           >
-            {snapshot.changelog}
+            <ReleaseNotes source={snapshot.changelog} />
           </div>
           <div className="pt-4 border-t border-slate-200 dark:border-white/5 text-[12px] font-mono text-slate-500 dark:text-slate-400 flex items-center justify-between">
             <div className="flex items-center gap-2">

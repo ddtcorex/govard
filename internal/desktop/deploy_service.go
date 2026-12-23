@@ -307,6 +307,20 @@ func awaitDeployErr(ctx context.Context, remote, operation string, call func() e
 	return err
 }
 
+// discoverDeployHost fills in a deploy path the remote does not configure,
+// the way the CLI does, inside ctx's ceiling.
+func discoverDeployHost(ctx context.Context, remote, operation string, host deploy.Host) (deploy.Host, error) {
+	found, err := awaitDeployCall(ctx, remote, operation, func() (deploy.Host, error) {
+		withPath, _, err := deploy.HostWithDeployPath(ctx, host)
+		return withPath, err
+	})
+	// A probe cut off by the ceiling reads as "no layout", so ctx decides first.
+	if errors.Is(ctx.Err(), context.DeadlineExceeded) {
+		return deploy.Host{}, newDeployRemoteError(remote, operation, fmt.Errorf("timed out: %w", ctx.Err()))
+	}
+	return found, err
+}
+
 // probeObservingRunner delegates to an engine Runner and records whether the
 // atomic-rename probe executed, identified by its probe-file marker. It lets
 // DeployCheck report an observed ProbePerformed instead of inferring it from
@@ -496,6 +510,17 @@ func (s *DeployService) DeployStatus(project string, remote string) (res DeployS
 	defer cancel()
 	// The seam takes the context but a hung transport may ignore it, so the
 	// await enforces the ceiling even then; the row still reports the outage.
+	host, err = discoverDeployHost(ctx, name, "deploy status", host)
+	if errors.Is(err, deploy.ErrDeployPathMissing) {
+		return DeployStatusResult{
+			Remote: sanitizeUIText(name, deployNameMax),
+			Status: "deploy path not configured",
+			Error:  sanitizeUIText(err.Error(), deployGeneralMax),
+		}, nil
+	}
+	if err != nil {
+		return DeployStatusResult{}, wrapDeployError(name, "deploy status", err)
+	}
 	liveFn := deployLiveReleaseForDesktop
 	live, err := awaitDeployCall(ctx, name, "deploy status", func() (*deploy.Release, error) {
 		return liveFn(ctx, host)
@@ -1642,6 +1667,13 @@ func (s *DeployService) ListReleases(project string, remote string) (res []Deplo
 	}
 	ctx, cancel := context.WithTimeout(s.lifecycleContext(), deployReadTimeout)
 	defer cancel()
+	host, err = discoverDeployHost(ctx, name, "deploy releases", host)
+	if errors.Is(err, deploy.ErrDeployPathMissing) {
+		return []DeployReleaseEntry{}, nil
+	}
+	if err != nil {
+		return nil, wrapDeployError(name, "deploy releases", err)
+	}
 	listFn := deployListReleasesForDesktop
 	entries, err := awaitDeployCall(ctx, name, "deploy releases", func() ([]deploy.ReleaseEntry, error) {
 		return listFn(ctx, host)

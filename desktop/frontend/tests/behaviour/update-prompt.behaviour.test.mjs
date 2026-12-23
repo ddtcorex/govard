@@ -44,7 +44,11 @@ test("update prompt shows the fixture, hides behind settings and stays dismissed
   );
   assert.equal(
     await session.evaluate(`document.getElementById("updatePromptChangelog").textContent`),
-    "- Faster project switching in the sidebar.",
+    "Faster project switching in the sidebar.",
+  );
+  assert.equal(
+    await session.evaluate(`document.querySelectorAll("#updatePromptChangelog li").length`),
+    1,
   );
   assert.equal(
     await session.evaluate(`document.getElementById("updatePromptChangelog").classList.contains("hidden")`),

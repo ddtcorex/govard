@@ -291,3 +291,8 @@ test("unscoped legacy progress still applies to the current scope", () => {
   controller.handleAuditProgress({ opId: "audit:7", phase: "running" });
   assert.equal(selectAuditEntry(store.state).opId, "audit:7");
 });
+
+test("a passing check offers no fix", () => {
+  assert.equal(doctorFixControl({ status: "pass", fixKind: "safe" }).kind, "none");
+  assert.equal(doctorFixControl({ status: "pass", fixKind: "risky" }).kind, "none");
+});

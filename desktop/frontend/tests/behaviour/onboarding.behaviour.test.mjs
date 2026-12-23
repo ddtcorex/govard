@@ -232,3 +232,47 @@ test("the bootstrap prompt's options toggle, and the choice travels with the syn
 
   assert.deepEqual(session.consoleErrors, []);
 });
+
+test("the wipe confirmation shows only for a folder with files", async (t) => {
+  const session = await withPreview(t);
+  if (!session) return;
+
+  const shown = `!document.getElementById("gitConfirmContainer").classList.contains("hidden")`;
+  const open = async (empty) => {
+    await openWizard(session);
+    await session.evaluate(`window.__govardPreview.appendFixtures([
+      { service: "OnboardingService", method: "IsFolderEmpty", args: ["/tmp/sample-project"], result: ${empty} },
+    ])`);
+    await session.evaluate(`document.querySelector("[data-testid='browse-project']").click()`);
+    await session.waitFor(`document.getElementById("projectPath").value`, "/tmp/sample-project");
+    await session.evaluate(`document.getElementById("onboardFromGit").click()`);
+    await session.waitFor(`document.getElementById("gitCloneFields").offsetParent !== null`, true);
+  };
+
+  await open(true);
+  await session.waitFor(shown, false, { timeoutMs: 5000 });
+  await open(false);
+  await session.waitFor(shown, true, { timeoutMs: 5000 });
+});
+
+test("a double click on Initialize with a clone starts one onboarding", async (t) => {
+  const session = await withPreview(t);
+  if (!session) return;
+
+  await openWizard(session);
+  await session.evaluate(`window.__govardPreview.appendFixtures([
+    { service: "OnboardingService", method: "IsFolderEmpty", args: ["/tmp/sample-project"], result: true, delayMs: 400 },
+  ])`);
+  await session.evaluate(`document.querySelector("[data-testid='browse-project']").click()`);
+  await session.waitFor(`document.getElementById("projectPath").value`, "/tmp/sample-project");
+  await session.evaluate(`document.getElementById("onboardFromGit").click()`);
+  await typeInto(session, "#gitUrl", "git@github.com:org/repo.git");
+  const submit = `document.querySelector("[data-testid='add-project']")`;
+  await session.waitFor(`${submit}.disabled`, false, { timeoutMs: 5000 });
+  await session.evaluate(`(${submit}.click(), ${submit}.click())`);
+  await new Promise((resolve) => setTimeout(resolve, 1500));
+  assert.equal(
+    await session.evaluate(`window.__govardPreview.getCalls().filter((c) => c.method === "OnboardProject").length`),
+    1,
+  );
+});

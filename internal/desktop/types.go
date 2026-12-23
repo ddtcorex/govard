@@ -69,6 +69,8 @@ type Environment struct {
 	ExtraDomains   []string          `json:"extraDomains,omitempty"`
 	Name           string            `json:"name"`
 	Framework      string            `json:"framework"`
+	AuditSupported bool              `json:"auditSupported"`
+	Xdebug         bool              `json:"xdebug"`
 	Technologies   []string          `json:"technologies"`
 	PHP            string            `json:"php"`
 	Database       string            `json:"database"`

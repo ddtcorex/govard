@@ -223,3 +223,28 @@ test("a slow log response for a deselected service is ignored", async (t) => {
 
   assert.deepEqual(session.consoleErrors, []);
 });
+
+const PILL = `[...document.querySelectorAll("#logsIsland span")].some((s) => s.textContent.trim() === "Live Stream")`;
+
+test("starting Live drops the loaded lines and only then says so", async (t) => {
+  const session = await withPreview(t);
+  if (!session) return;
+
+  await openLogsWithFixture(session, "logs");
+  await session.waitFor(`document.getElementById("logOutput").textContent.includes("fixture line one")`, true);
+  assert.equal(await session.evaluate(PILL), false);
+
+  await session.evaluate(`document.querySelector('[data-testid="toggle-live"]').click()`);
+  await session.waitFor(PILL, true, { timeoutMs: 5000 });
+  await session.evaluate(`window.__govardPreview.pushEvent("logs:line", "fixture line one")`);
+  await session.waitFor(
+    `document.getElementById("logOutput").textContent.split("fixture line one").length - 1`,
+    1,
+    { timeoutMs: 5000 },
+  );
+  await quiet(session, 300);
+  assert.equal(
+    await session.evaluate(`document.getElementById("logOutput").textContent.includes("fixture line two")`),
+    false,
+  );
+});

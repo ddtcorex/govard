@@ -10,27 +10,11 @@ import (
 	"os/exec"
 	"sort"
 	"strings"
+	"sync"
 	"time"
 )
 
 // Internal log streaming logic
-
-func (s *LogService) StartLogStream(project string) (res string, err error) {
-	defer RecoverPanic(&err, "StartLogStream")
-	s.streamMu.Lock()
-	defer s.streamMu.Unlock()
-
-	if s.streamCancel != nil {
-		s.streamCancel()
-		s.streamCancel = nil
-	}
-
-	streamCtx, cancel := context.WithCancel(s.lifecycleContext())
-	s.streamCancel = cancel
-
-	go s.streamLogs(streamCtx, project, "")
-	return "Live logs started", nil
-}
 
 func (s *LogService) StartLogStreamForService(project string, service string) (res string, err error) {
 	defer RecoverPanic(&err, "StartLogStreamForService")
@@ -127,7 +111,26 @@ func (s *LogService) streamLogs(ctx context.Context, project string, service str
 		return
 	}
 
-	containerName := resolveLogContainer(info, service)
+	s.streamProjectLogs(ctx, info, service)
+}
+
+// streamProjectLogs returns once every requested service's stream has ended.
+func (s *LogService) streamProjectLogs(ctx context.Context, info *projectInfo, service string) {
+	targets := resolveRequestedLogTargets(service, discoveredLogTargets(info))
+	var streams sync.WaitGroup
+	for _, target := range targets {
+		prefix := ""
+		if len(targets) > 1 {
+			prefix = target
+		}
+		streams.Go(func() { s.streamContainerLogs(ctx, resolveLogContainer(info, target), prefix) })
+	}
+	streams.Wait()
+}
+
+// streamContainerLogs follows one container. A non-empty prefix names the
+// service on each line, as the loaded logs do.
+func (s *LogService) streamContainerLogs(ctx context.Context, containerName string, prefix string) {
 	cmd := exec.CommandContext(ctx, "docker", "logs", "--tail", "100", "-f", containerName)
 	stdout, err := cmd.StdoutPipe()
 	if err != nil {
@@ -148,13 +151,19 @@ func (s *LogService) streamLogs(ctx context.Context, project string, service str
 	s.platform.Emit(EventLogsStatus, fmt.Sprintf("Streaming logs from %s", containerName))
 
 	done := make(chan struct{}, 2)
-	go scanLogPipe(s.lifecycleContext(), s.platform, stdout, EventLogsLine, done)
-	go scanLogPipe(s.lifecycleContext(), s.platform, stderr, EventLogsLine, done)
+	go scanLogPipe(s.lifecycleContext(), s.platform, stdout, EventLogsLine, prefix, done)
+	go scanLogPipe(s.lifecycleContext(), s.platform, stderr, EventLogsLine, prefix, done)
 
 	select {
 	case <-ctx.Done():
 		reapLogStreamProcess(cmd, done)
 	case <-done:
+		// The other pipe may still hold lines; Wait reaps the ended process.
+		select {
+		case <-ctx.Done():
+		case <-done:
+		}
+		_ = cmd.Wait()
 	}
 }
 
@@ -181,8 +190,8 @@ func (s *LogService) streamGlobalServiceLogs(ctx context.Context, spec globalSer
 	)
 
 	done := make(chan struct{}, 2)
-	go scanLogPipe(s.lifecycleContext(), s.platform, stdout, EventGlobalLogsLine, done)
-	go scanLogPipe(s.lifecycleContext(), s.platform, stderr, EventGlobalLogsLine, done)
+	go scanLogPipe(s.lifecycleContext(), s.platform, stdout, EventGlobalLogsLine, "", done)
+	go scanLogPipe(s.lifecycleContext(), s.platform, stderr, EventGlobalLogsLine, "", done)
 
 	select {
 	case <-ctx.Done():
@@ -194,7 +203,7 @@ func (s *LogService) streamGlobalServiceLogs(ctx context.Context, spec globalSer
 // scanLogPipe streams one pipe into the UI. The context is not read here: it
 // is kept so every pipe started by a service carries the same cancellation
 // parent as the exec.CommandContext that produced it. Emission goes through p.
-func scanLogPipe(ctx context.Context, p Platform, pipe interface{}, event string, done chan<- struct{}) {
+func scanLogPipe(ctx context.Context, p Platform, pipe interface{}, event string, prefix string, done chan<- struct{}) {
 	reader, ok := pipe.(interface {
 		Read(p []byte) (n int, err error)
 	})
@@ -205,7 +214,11 @@ func scanLogPipe(ctx context.Context, p Platform, pipe interface{}, event string
 	}
 
 	streamSanitizedBatches(p, reader, func(batch []string) {
-		p.Emit(event, strings.Join(batch, "\n"))
+		text := strings.Join(batch, "\n")
+		if prefix != "" {
+			text = prefixServiceLogLines(prefix, text)
+		}
+		p.Emit(event, text)
 	})
 	done <- struct{}{}
 }
@@ -349,16 +362,6 @@ func resolveLogContainer(info *projectInfo, service string) string {
 		return info.name + "-" + picked + conventions.ReplicaSuffix
 	}
 	return info.name
-}
-
-func getLogs(project string, lines int) (string, error) {
-	info, err := loadProjectInfo(project)
-	if err != nil {
-		return "", err
-	}
-	containerName := resolveLogContainer(info, "")
-	output, err := exec.Command("docker", "logs", "--tail", fmt.Sprintf("%d", lines), containerName).CombinedOutput()
-	return string(output), err
 }
 
 func getLogsForService(project string, service string, lines int) (string, error) {

@@ -157,11 +157,12 @@ const DB_INFO_FIELDS = [
   "user",
   "hasPassword",
   "displayUrl",
+  "running",
 ];
 
 /**
  * @param {unknown} info
- * @returns {{ project: string, engine: string, host: string, port: string, database: string, user: string, hasPassword: boolean, displayUrl: string }}
+ * @returns {{ project: string, engine: string, host: string, port: string, database: string, user: string, hasPassword: boolean, displayUrl: string, running: boolean }}
  */
 export function pickDisplayDBInfo(info) {
   const src =
@@ -172,7 +173,9 @@ export function pickDisplayDBInfo(info) {
   const out = {};
   for (const key of DB_INFO_FIELDS) {
     out[key] =
-      key === "hasPassword" ? Boolean(src[key]) : String(src[key] ?? "");
+      key === "hasPassword" || key === "running"
+        ? Boolean(src[key])
+        : String(src[key] ?? "");
   }
   return /** @type {any} */ (out);
 }
@@ -300,4 +303,17 @@ export function applyTransferTerminalEvent(run, payload) {
     finished: true,
     outcome: transferTerminalOutcome(String(payload?.event ?? "")),
   };
+}
+
+/**
+ * Splits the client's tab-separated query output into a header and rows.
+ * @param {unknown} output
+ * @returns {string[][] | null} null when the text is not a table
+ */
+export function parseQueryTable(output) {
+  const lines = String(output ?? "").replace(/\n$/, "").split("\n");
+  if (lines.length < 2) return null;
+  const rows = lines.map((line) => line.split("\t"));
+  const columns = rows[0].length;
+  return columns > 1 && rows.every((row) => row.length === columns) ? rows : null;
 }

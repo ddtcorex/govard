@@ -998,3 +998,28 @@ func TestSnapshotService_ContentionRestorePreservesTTL(t *testing.T) {
 		t.Fatalf("engine restores = %d, want 0", got)
 	}
 }
+
+func TestSnapshotService_RestoreSummaryNamesOnlyWhatIsReplaced(t *testing.T) {
+	prepareSnapshotServiceTest(t)
+	stubSnapshotContext(t)
+	stubSnapshotList(t, sampleSnapshotMetas())
+	svc := desktop.NewSnapshotServiceWithPlatform(&desktop.FakePlatform{})
+
+	cases := []struct {
+		dbOnly, mediaOnly bool
+		want              string
+	}{
+		{want: " will replace the local database and media."},
+		{dbOnly: true, want: " will replace the local database. Media stays untouched."},
+		{mediaOnly: true, want: " will replace the local media. The database stays untouched."},
+	}
+	for _, tc := range cases {
+		preview, err := svc.PreviewSnapshotRestore("sample-project", "nightly", tc.dbOnly, tc.mediaOnly)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if !strings.HasSuffix(preview.Summary, tc.want) {
+			t.Errorf("summary = %q, want it to end %q", preview.Summary, tc.want)
+		}
+	}
+}

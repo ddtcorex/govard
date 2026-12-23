@@ -27,10 +27,6 @@ export const ID_MAP = {
     "service": "DeployService",
     "method": "SandboxDown"
   },
-  "273718460": {
-    "service": "EnvironmentService",
-    "method": "QuickAction"
-  },
   "346261521": {
     "service": "SystemService",
     "method": "GetVersion"
@@ -46,10 +42,6 @@ export const ID_MAP = {
   "429136164": {
     "service": "DeployService",
     "method": "PreviewSandboxDown"
-  },
-  "436647391": {
-    "service": "LogService",
-    "method": "GetLogs"
   },
   "466494344": {
     "service": "EnvironmentService",
@@ -239,9 +231,9 @@ export const ID_MAP = {
     "service": "GlobalServiceService",
     "method": "OpenGlobalService"
   },
-  "2531940939": {
-    "service": "EnvironmentService",
-    "method": "GetEnvironmentURL"
+  "2450442814": {
+    "service": "OnboardingService",
+    "method": "IsFolderEmpty"
   },
   "2539934021": {
     "service": "LogService",
@@ -363,10 +355,6 @@ export const ID_MAP = {
     "service": "OperationService",
     "method": "CancelOp"
   },
-  "3666528904": {
-    "service": "EnvironmentService",
-    "method": "OpenDocs"
-  },
   "3743652420": {
     "service": "EnvironmentService",
     "method": "StopEnvironment"
@@ -410,10 +398,6 @@ export const ID_MAP = {
   "4117557808": {
     "service": "GlobalServiceService",
     "method": "RestartGlobalServices"
-  },
-  "4126401894": {
-    "service": "LogService",
-    "method": "StartLogStream"
   },
   "4143521014": {
     "service": "GlobalServiceService",

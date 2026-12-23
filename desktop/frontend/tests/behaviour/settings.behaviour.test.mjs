@@ -307,3 +307,17 @@ test("the drawer's update controls call the backend once and keep the hidden-cla
 
   assert.deepEqual(session.consoleErrors, []);
 });
+
+test("update notes in settings are formatted", async (t) => {
+  const session = await withPreview(t);
+  if (!session) return;
+
+  await openDrawer(session);
+  await session.evaluate(`window.__govardPreview.installFixtures("update-prompt")`);
+  await session.evaluate(`document.querySelector('[data-testid="check-updates"]').click()`);
+  await session.waitFor(
+    `[...document.querySelectorAll("#settingsUpdateChangelog li")].map((li) => li.textContent).join("|")`,
+    "Faster project switching in the sidebar.",
+    { timeoutMs: 5000 },
+  );
+});
