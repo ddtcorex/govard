@@ -443,10 +443,24 @@ func updateCaddyConfig(container string, mutate func(map[string]interface{}) boo
 	return fmt.Errorf("caddy config changed concurrently on all %d attempts", caddyUpdateAttempts)
 }
 
+// caddyStopped reports a proxy that is absent or stopped. The retries in
+// runCaddyExec are for one that is still starting, and made every teardown wait
+// them out when there was no proxy at all. Any other answer is not "stopped".
+var caddyStopped = func(container string) bool {
+	output, err := exec.Command("docker", "inspect", "-f", "{{.State.Running}} {{.State.Restarting}}", container).CombinedOutput()
+	if err != nil {
+		return strings.Contains(strings.ToLower(string(output)), "no such")
+	}
+	return strings.TrimSpace(string(output)) == "false false"
+}
+
 // updateCaddyConfigIfAvailable is updateCaddyConfig for the unregister paths: a
 // proxy that cannot be read has no route to remove, and a teardown must not
 // fail because of it.
 func updateCaddyConfigIfAvailable(container string, mutate func(map[string]interface{}) bool) error {
+	if caddyStopped(container) {
+		return nil
+	}
 	err := updateCaddyConfig(container, mutate)
 	if errors.Is(err, errCaddyConfigUnavailable) {
 		return nil

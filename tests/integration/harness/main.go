@@ -64,6 +64,11 @@ func Main(m *testing.M, opts Options) {
 		panic(err)
 	}
 
+	packageBinaryDir, err = os.MkdirTemp("", "govard-integration-bin-*")
+	if err != nil {
+		panic(err)
+	}
+
 	var preExisting map[string]bool
 	if opts.Sandbox {
 		// What already existed on this machine, so the cleanup removes the artifacts
@@ -86,6 +91,7 @@ func Main(m *testing.M, opts Options) {
 	}
 
 	_ = os.RemoveAll(tempGovardHome)
+	_ = os.RemoveAll(packageBinaryDir)
 	if hadGovardHome {
 		_ = os.Setenv("GOVARD_HOME_DIR", originalGovardHome)
 	} else {
@@ -108,12 +114,9 @@ func Main(m *testing.M, opts Options) {
 func warmSandboxImages() {
 	projectRoot := projectRoot()
 
-	binary := filepath.Join(projectRoot, "bin", "govard-test")
-	buildGovardBinaryOnce.Do(func() {
-		buildGovardBinaryErr = buildTestBinary(projectRoot, binary)
-	})
-	if buildGovardBinaryErr != nil {
-		fmt.Fprintf(os.Stderr, "sandbox warm-up skipped: %v\n", buildGovardBinaryErr)
+	binary, err := testBinary(projectRoot)
+	if err != nil {
+		fmt.Fprintf(os.Stderr, "sandbox warm-up skipped: %v\n", err)
 		return
 	}
 

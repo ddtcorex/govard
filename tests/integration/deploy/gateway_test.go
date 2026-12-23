@@ -20,6 +20,7 @@ import (
 // and the pty/exec/sftp detection in gw-router.sh all work together, not
 // just that each shell script parses.
 func TestGatewayEndToEnd(t *testing.T) {
+	t.Parallel()
 	sshKeygen, err := exec.LookPath("ssh-keygen")
 	if err != nil {
 		t.Skip("ssh-keygen is not installed")

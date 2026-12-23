@@ -140,13 +140,15 @@ bench-report: ## Rewrite the docs benchmark table from JSON results (OUT=/tmp/go
 	@go run ./scripts/bench/report render $(or $(OUT),/tmp/govard-bench) docs/workflows/benchmark.md
 	@go run ./scripts/bench/report render $(or $(OUT),/tmp/govard-bench) docs/vi/workflows/benchmark.md
 
+# The packages run side by side: they mostly wait, and only deploy uses the
+# sandbox. They share one binary, so none builds over a file another one reads.
 test-integration: build-test-binary build-test-budget
 	@echo "Running integration tests (time-budgeted)..."
-	$(TEST_BUDGET_BINARY) -suite integration -stale -- go test -p 1 -tags integration ./tests/integration/... -json -timeout 30m
+	GOVARD_TEST_BINARY=$(CURDIR)/$(TEST_BINARY) $(TEST_BUDGET_BINARY) -suite integration -stale -- go test -p 4 -tags integration ./tests/integration/... -json -timeout 30m
 
 test-integration-ci: build-test-binary build-test-budget
 	@echo "Running integration tests (CI mode, time-budgeted)..."
-	$(TEST_BUDGET_BINARY) -suite integration -stale -- go test -p 1 -tags integration ./tests/integration/... -json -timeout 30m -parallel 4
+	GOVARD_TEST_BINARY=$(CURDIR)/$(TEST_BINARY) $(TEST_BUDGET_BINARY) -suite integration -stale -- go test -p 4 -tags integration ./tests/integration/... -json -timeout 30m -parallel 4
 
 core-contract: ## Build to a temporary path and run the Docker-free contract in a container
 	@echo "Running the Docker-free core contract..."

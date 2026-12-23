@@ -47,6 +47,7 @@ func TestStopCommandRunsHooksWithShims(t *testing.T) {
 }
 
 func TestUpQuickstartWithShims(t *testing.T) {
+	t.Parallel()
 	harness.SkipIfNoDocker(t)
 
 	env := harness.NewTestEnvironment(t)
