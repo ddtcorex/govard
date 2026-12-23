@@ -129,9 +129,9 @@ type SandboxRequest struct {
 	// Reseed refreshes the database and the files from the origin even when the
 	// sandbox already holds them. Without it a populated database volume is kept.
 	Reseed bool
-	// Volumes makes `down` delete the derived data volumes as well as the
-	// container. Without it `down` stops and removes the container and keeps
-	// every volume, so a rehearsal can resume tomorrow.
+	// Volumes makes `down` delete the sandbox's own database volume as well as
+	// the container. Without it `down` stops and removes the container and keeps
+	// the volume, so a rehearsal can resume tomorrow.
 	Volumes bool
 	// SeedOrigin names the origin project the snapshot is taken from and
 	// recorded under. Empty means "no derivation claimed".
@@ -1074,12 +1074,11 @@ func SandboxDown(ctx context.Context, runtime SandboxRuntime, request SandboxReq
 			}
 		}
 	}
-	// Volumes are data, not runtime: plain `down` keeps them so a rehearsal
-	// resumes tomorrow. Only an explicit --volumes deletes the derived
-	// project's named volumes (matched by compose project label, so no caller
-	// has to know their names).
-	if request.Volumes && project != "" {
-		if err := runtime.RemoveVolumesByLabel(ctx, "com.docker.compose.project", project); err != nil {
+	// The database volume is data, not runtime: plain `down` keeps it so a
+	// rehearsal resumes tomorrow. Only the sandbox's own label is selected: the
+	// compose project label belongs to the local environment's volumes.
+	if (request.Volumes || request.Purge) && project != "" {
+		if err := runtime.RemoveVolumesByLabel(ctx, SandboxDBVolumeLabel, SandboxContainerName(project, request.ProjectRoot)); err != nil {
 			return nil, err
 		}
 	}
@@ -1089,12 +1088,6 @@ func SandboxDown(ctx context.Context, runtime SandboxRuntime, request SandboxReq
 
 	if !request.Purge {
 		return state, nil
-	}
-	// The database volume is data, not runtime: only --purge discards it.
-	if project != "" {
-		if err := runtime.RemoveVolumesByLabel(ctx, SandboxDBVolumeLabel, SandboxContainerName(project, request.ProjectRoot)); err != nil {
-			return nil, err
-		}
 	}
 	if state.Image != "" {
 		_ = runtime.RemoveImage(ctx, state.Image)

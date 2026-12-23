@@ -94,7 +94,7 @@ func init() {
 	sandboxResetCmd.Flags().String("layout", "", "Seed a target the other deploy tool owns (deployer; any other value is ignored)")
 
 	sandboxDownCmd.Flags().Bool("purge", false, "Also remove the image, the key and the mirror")
-	sandboxDownCmd.Flags().Bool("volumes", false, "Also delete the derived data volumes (plain down keeps them so a rehearsal resumes)")
+	sandboxDownCmd.Flags().Bool("volumes", false, "Also delete the sandbox database volume (plain down keeps it so a rehearsal resumes)")
 
 	sandboxCmd.AddCommand(sandboxUpCmd)
 	sandboxCmd.AddCommand(sandboxStatusCmd)

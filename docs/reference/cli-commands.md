@@ -1099,8 +1099,8 @@ carries is rehearsed against the right interpreter instead of failing mid-instal
 `--docroot` shapes the target so the publish strategy resolves the way you want to
 exercise it: `absent` or `symlink` (the default) selects the atomic swap, `real`
 selects in-place publishing. `down` removes the container — the implicit
-`sandbox` remote exists only while it does — keeping every data volume so a
-rehearsal resumes (`--volumes` deletes the derived volumes too);
+`sandbox` remote exists only while it does — keeping the sandbox database volume
+so a rehearsal resumes (`--volumes` deletes it too, never the local environment's);
 `--purge` also removes the image, the key and the mirror. `reset` wipes the
 target's deploy directories, and `--layout=deployer` seeds a target that looks
 like one the other deploy tool owns.

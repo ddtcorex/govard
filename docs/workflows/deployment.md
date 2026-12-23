@@ -1396,8 +1396,8 @@ application currently being served. `reset` shapes unconditionally: wiping the
 deploy directories and laying them out again is what it is for. `down` stops and
 removes the container — the implicit `sandbox` remote exists only while it
 does, so there is nothing left to clean out of any configuration file — and
-keeps every data volume so a rehearsal resumes tomorrow; `down --volumes`
-deletes the derived volumes too. `--purge` also removes the images of every
+keeps the sandbox database volume so a rehearsal resumes tomorrow; `down
+--volumes` deletes that volume too, never the local environment's. `--purge` also removes the images of every
 profile built for the project, the key and the mirror. The state directory
 `.govard/sandbox/` ignores itself (it holds a `.gitignore` of `*`), so
 `git add -A` never stages the private key.

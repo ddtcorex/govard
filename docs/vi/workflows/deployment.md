@@ -1368,8 +1368,8 @@ vì `up` còn là cách khởi động lại sandbox đang dừng và cách refr
 deploy revision kế tiếp, và cả hai đều không được phép làm mất ứng dụng đang phục
 vụ. `reset` thì luôn định hình: xoá thư mục deploy rồi dựng lại là việc của nó.
 `down` dừng và xoá container — remote `sandbox` ẩn chỉ tồn tại khi container còn
-đó, nên không còn gì phải dọn trong file cấu hình — nhưng giữ mọi data volume để
-mai diễn tập tiếp; `down --volumes` xoá luôn data. `--purge` xoá thêm image, khoá và
+đó, nên không còn gì phải dọn trong file cấu hình — nhưng giữ database volume của sandbox để
+mai diễn tập tiếp; `down --volumes` xoá luôn volume đó, không bao giờ xoá volume của môi trường local. `--purge` xoá thêm image, khoá và
 mirror.
 
 Sandbox là một dự án phái sinh, không phải container generic: `up` render đúng

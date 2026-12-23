@@ -1072,9 +1072,9 @@ Profile: `basic` (sshd, rsync, git), `php` (thêm php-cli, composer, node) và
 `full` (thêm database và cache), mặc định `php`. `--docroot` định hình target để
 chiến lược publish resolve đúng thứ bạn muốn kiểm chứng: `absent` hoặc `symlink`
 (mặc định) chọn cú swap nguyên tử, `real` chọn in-place. `down` xoá container —
-remote `sandbox` ẩn chỉ tồn tại khi container còn đó — nhưng giữ mọi data volume
+remote `sandbox` ẩn chỉ tồn tại khi container còn đó — nhưng giữ database volume của sandbox
 để mai diễn tập tiếp (`--volumes`
-xoá luôn data); `--purge` xoá thêm image, khoá và mirror. `reset` xoá các thư mục deploy
+xoá luôn volume đó, không bao giờ xoá volume của môi trường local); `--purge` xoá thêm image, khoá và mirror. `reset` xoá các thư mục deploy
 trên target, và `--layout=deployer` seed một target trông như của công cụ deploy kia.
 
 Profile `php` và `full` còn ship một web tier — nginx phục vụ served path cộng
