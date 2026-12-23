@@ -297,6 +297,13 @@ log). Dropdown Recent runs nạp lại preset cùng tham số của một lần 
 (các giá trị đã scrub hiển thị `***` sẽ không được nạp lại). Khi chưa chọn
 project, bảng hiển thị `Select a project to run tools.` và không cho chạy.
 
+Tool chạy đúng nơi `govard tool` chạy, không bao giờ chạy trên máy host: lệnh
+PHP, Composer và lệnh của framework chạy trong container ứng dụng của project,
+còn npm chạy trong một container Node dùng một lần đúng phiên bản
+`stack.node_version` (hoặc trong container ứng dụng nếu là framework Node).
+Lệnh nào dùng container ứng dụng thì môi trường phải đang chạy. Nút hủy dừng cả
+tiến trình bên trong container.
+
 Giao diện nằm trong React island `desktop/frontend/islands/ToolPalette.tsx`
 với các helper thuần trong `desktop/frontend/modules/tool-palette.js`. Nó gọi
 Go chỉ qua `services/bridge.js`:

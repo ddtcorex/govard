@@ -8,6 +8,7 @@ import (
 	"path/filepath"
 
 	"github.com/spf13/cobra"
+	"govard/internal/engine"
 	"govard/internal/runtime"
 )
 
@@ -84,7 +85,7 @@ func initVSCodeCommands() {
 				}
 
 				config := loadConfig()
-				target := resolveToolExecution(config, vc.Binary, "")
+				target := engine.ResolveToolTarget(config, "")
 				runErr := RunInContainerAt(target.ContainerName, target.User, target.Workdir, vc.Binary, append(vc.PrependArgs, args...), false)
 				if runErr == nil {
 					return nil

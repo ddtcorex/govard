@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"os"
 	"os/exec"
 	"path/filepath"
 	"regexp"
@@ -12,6 +13,8 @@ import (
 	"sync"
 	"time"
 
+	"govard/internal/conventions"
+	"govard/internal/deploy"
 	"govard/internal/engine"
 	"govard/internal/frameworks"
 )
@@ -152,15 +155,57 @@ func ListToolPresets(project string) ([]ToolPreset, error) {
 	return ListToolPresetsForFramework(strings.ToLower(strings.TrimSpace(cfg.Framework))), nil
 }
 
-// defaultStartToolProcess spawns argv[0] with argv[1:] directly via
-// exec.CommandContext: no shell, no sh -c, no string joining, ever. The run
-// context comes from the op registry, so CancelToolRun kills the process.
+// defaultStartToolProcess runs the tool where `govard tool` runs it: the
+// project's application container, or a one-shot Node container for package
+// tooling that image does not have. Stopping a docker client leaves the work
+// running in the container, so each path also stops the work itself.
 var defaultStartToolProcess = func(ctx context.Context, dir string, argv []string) (io.Reader, io.Reader, func() error, error) {
 	if len(argv) == 0 {
 		return nil, nil, nil, fmt.Errorf("tool argv is empty")
 	}
-	cmd := exec.CommandContext(ctx, argv[0], argv[1:]...)
-	cmd.Dir = filepath.Clean(dir)
+	root := filepath.Clean(dir)
+	config, _, err := engine.LoadConfigFromDirWithProfile(root, true, engine.ResolveEffectiveProfile(root, ""))
+	if err != nil {
+		return nil, nil, nil, fmt.Errorf("load project config: %w", err)
+	}
+	if engine.RunsInNodeContainer(config, argv[0]) {
+		return startNodeTool(ctx, config, root, argv)
+	}
+
+	target := engine.ResolveToolTarget(config, "")
+	state, err := exec.CommandContext(ctx, "docker", "inspect", "-f", "{{.State.Running}}", target.ContainerName).Output()
+	if err != nil || strings.TrimSpace(string(state)) != "true" {
+		return nil, nil, nil, fmt.Errorf("container %s is not running: start the environment, then run the tool again", target.ContainerName)
+	}
+	runner := deploy.ContainerRunner{Container: target.ContainerName, User: target.User, ContainerRoot: target.Workdir}
+	words := make([]string, len(argv))
+	for i, word := range argv {
+		words[i] = conventions.ShellQuote(word)
+	}
+
+	output, writer := io.Pipe()
+	done := make(chan error, 1)
+	go func() {
+		_, err := runner.Run(ctx, strings.Join(words, " "), deploy.RunOptions{Out: writer})
+		_ = writer.Close()
+		// The output is already on screen, so only the exit status is reported.
+		var failed *deploy.CommandError
+		if errors.As(err, &failed) && failed.Err != nil {
+			err = failed.Err
+		}
+		done <- err
+	}()
+	wait := func() error {
+		_ = output.Close()
+		return <-done
+	}
+	return output, strings.NewReader(""), wait, nil
+}
+
+func startNodeTool(ctx context.Context, config engine.Config, root string, argv []string) (io.Reader, io.Reader, func() error, error) {
+	name := fmt.Sprintf("govard-tool-%d-%d", os.Getpid(), time.Now().UnixNano())
+	args := append([]string{"run", "--rm", "--name", name}, engine.NodeToolRunArgs(config, root, argv[0], argv[1:])...)
+	cmd := exec.CommandContext(ctx, "docker", args...)
 	stdout, err := cmd.StdoutPipe()
 	if err != nil {
 		return nil, nil, nil, fmt.Errorf("pipe tool stdout: %w", err)
@@ -172,12 +217,23 @@ var defaultStartToolProcess = func(ctx context.Context, dir string, argv []strin
 	if err := cmd.Start(); err != nil {
 		return nil, nil, nil, fmt.Errorf("start tool command: %w", err)
 	}
-	return stdout, stderr, cmd.Wait, nil
+	wait := func() error {
+		err := cmd.Wait()
+		if ctx.Err() != nil {
+			removeCtx, cancel := context.WithTimeout(context.Background(), nodeToolRemoveTimeout)
+			defer cancel()
+			_ = exec.CommandContext(removeCtx, "docker", "rm", "-f", name).Run()
+		}
+		return err
+	}
+	return stdout, stderr, wait, nil
 }
+
+const nodeToolRemoveTimeout = 20 * time.Second
 
 // startToolProcess spawns the validated tool argv and returns its pipes plus
 // a wait func. It is a var so tests can serve canned output without spawning
-// real project binaries; the default above runs shell-free exec.
+// real project binaries.
 var startToolProcess = defaultStartToolProcess
 
 // toolResultMessageMax caps completion/failure payloads: they render in
@@ -407,8 +463,8 @@ func toolRunTimeout(presetID string) time.Duration {
 
 // buildToolArgv renders validated args onto the preset's exec-ready Argv in
 // ArgSpec order. Flag args become --name (set) or are omitted (false/0);
-// other args append positionally. It never joins, quotes, or shells: the
-// result goes straight to exec.Command.
+// other args append positionally. It never joins or quotes: the process
+// start quotes each word for the container's shell.
 func buildToolArgv(preset ToolPreset, args map[string]string) []string {
 	argv := make([]string, 0, len(preset.Argv)+len(args))
 	argv = append(argv, preset.Argv...)

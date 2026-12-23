@@ -718,8 +718,8 @@ func ResolvePositionalPathArgForTest(pathFlagChanged bool, currentPath string, a
 	return candidate
 }
 
-func ResolveToolExecutionForTest(config engine.Config, binary string) (string, string, string) {
-	target := resolveToolExecution(config, binary, "")
+func ResolveToolExecutionForTest(config engine.Config, _ string) (string, string, string) {
+	target := engine.ResolveToolTarget(config, "")
 	return target.ContainerName, target.Workdir, target.User
 }
 
