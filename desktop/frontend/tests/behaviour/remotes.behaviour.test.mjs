@@ -766,7 +766,7 @@ async function openRemotesWithRunningSync(session) {
   await session.evaluate(`window.__beforeReload = true`);
   await session.navigate(await session.evaluate(`location.href`));
   await session.waitFor(
-    `!window.__beforeReload && document.getElementById("status")?.textContent === "Status: Ready"`,
+    `!window.__beforeReload && window.__govardPreviewBooted === true`,
     true,
     { timeoutMs: 10000 },
   );

@@ -1310,6 +1310,12 @@ const bootstrap = async () => {
   }
 };
 
+let markBootSettled;
+/** Resolves once every boot load has settled, whether it succeeded or not. */
+export const bootSettled = new Promise((resolve) => {
+  markBootSettled = resolve;
+});
+
 const initApp = () => {
   console.log("==> App Initializing! <==");
   try {
@@ -1317,13 +1323,13 @@ const initApp = () => {
     bindRuntimeListeners();
     bindDynamicControlListeners();
     switchTab("dashboard");
-    switchSidebarMode(getState().sidebarMode, {
+    const sidebar = switchSidebarMode(getState().sidebarMode, {
       silent: true,
       skipLogs: true,
     }).catch((err) => {
       console.error("Failed to initialize sidebar mode:", err);
     });
-    bootstrap();
+    void Promise.all([sidebar, bootstrap()]).then(markBootSettled);
   } catch (err) {
     console.error("Error in app initialization:", err);
   }

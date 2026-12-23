@@ -30,6 +30,34 @@ function assertWebSocketAvailable() {
   }
 }
 
+/** @type {Set<import("node:child_process").ChildProcess>} */
+const liveChromes = new Set();
+const killGroup = (proc) => {
+  try {
+    process.kill(-proc.pid, "SIGKILL");
+  } catch {
+    // Already gone.
+  }
+};
+// Chrome runs in its own process group, so an interrupted run has to end it.
+process.once("exit", () => liveChromes.forEach(killGroup));
+for (const signal of ["SIGINT", "SIGTERM"]) {
+  process.once(signal, () => process.exit(1));
+}
+
+/**
+ * Kills Chrome with its child processes: a surviving child would write into the
+ * profile directory while it is being removed.
+ * @param {import("node:child_process").ChildProcess} proc
+ */
+export async function killChrome(proc) {
+  const running = proc.exitCode === null && proc.signalCode === null;
+  const exited = new Promise((resolve) => proc.once("exit", resolve));
+  killGroup(proc);
+  if (running) await exited;
+  liveChromes.delete(proc);
+}
+
 /**
  * @param {{chromeBin: string, port: number, userDataDir: string}} opts
  */
@@ -47,7 +75,9 @@ export function launchChrome({ chromeBin, port, userDataDir }) {
     "--disable-background-timer-throttling",
     "--disable-renderer-backgrounding",
     "--disable-backgrounding-occluded-windows",
-  ]);
+    // Chrome is killed, so what it writes to its temp directory has to go with the profile.
+  ], { detached: true, env: { ...process.env, TMPDIR: userDataDir } });
+  liveChromes.add(proc);
   // Keep Chrome's last output so a start failure names its cause.
   let output = "";
   const keep = (chunk) => {

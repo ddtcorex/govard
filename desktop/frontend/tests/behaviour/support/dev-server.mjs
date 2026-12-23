@@ -42,9 +42,12 @@ export async function startVite({ cwd }) {
   proc.stdout?.on("data", keep);
   proc.stderr?.on("data", keep);
   const baseUrl = `http://127.0.0.1:${port}`;
-  const deadline = Date.now() + 15000;
+  const exited = new Promise((resolve) => proc.once("exit", resolve));
+  const running = () => proc.exitCode === null && proc.signalCode === null;
+  // Same bound as the Chrome start: a loaded host can hold a start for over 15 s.
+  const deadline = Date.now() + 30000;
   let up = false;
-  while (Date.now() < deadline) {
+  while (running() && Date.now() < deadline) {
     try {
       const res = await fetch(`${baseUrl}/preview.html`);
       if (res.ok) {
@@ -57,13 +60,19 @@ export async function startVite({ cwd }) {
     await new Promise((r) => setTimeout(r, 200));
   }
   if (!up) {
+    const why = running() ? "within 30s" : `and exited with ${proc.signalCode ?? proc.exitCode}`;
     proc.kill();
-    throw new Error(`vite did not serve ${baseUrl}/preview.html within 15s; vite output:\n${output}`);
+    throw new Error(`vite did not serve ${baseUrl}/preview.html ${why}; vite output:\n${output}`);
   }
   return {
     baseUrl,
+    // Waits for the exit: vite refuses to start while another dev server of this
+    // project is still running.
     async stop() {
-      proc.kill();
+      if (running()) {
+        proc.kill();
+        await exited;
+      }
     },
   };
 }
