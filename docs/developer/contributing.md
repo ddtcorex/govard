@@ -21,7 +21,7 @@ This guide covers the expected workflow for contributors working on Govard.
 | Node.js | `26+` | `node --version` |
 | pnpm | `12.x` | `pnpm --version` (desktop only) |
 | Docker Engine + Compose | latest | `docker --version` |
-| Wails | `v3.1.0`, a Go module: `go tool wails3 version` (desktop only) |
+| Wails | `v3.2.0`, a Go module: `go tool wails3 version` (desktop only) |
 | golangci-lint | `v2.15+` | `golangci-lint --version` |
 
 ```bash

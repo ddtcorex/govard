@@ -21,7 +21,7 @@ Tài liệu này hướng dẫn quy trình đóng góp mã nguồn cho dự án 
 | Node.js | `26+` | `node --version` |
 | pnpm | `12.x` | `pnpm --version` (chỉ cho desktop) |
 | Docker Engine + Compose | Mới nhất | `docker --version` |
-| Wails | `v3.1.0`, là Go module: `go tool wails3 version` (chỉ cho desktop) |
+| Wails | `v3.2.0`, là Go module: `go tool wails3 version` (chỉ cho desktop) |
 | golangci-lint | `v2.15+` | `golangci-lint --version` |
 
 ```bash
