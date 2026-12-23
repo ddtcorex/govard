@@ -487,6 +487,9 @@ govard snapshot pull before-upgrade -e staging
 govard snapshot push fallback-state -e prod
 ```
 
+Snapshot đã tải về hoặc đẩy lên khôi phục được cả database lẫn media ở phía bên kia. Việc truyền là
+sao y snapshot, nên snapshot trùng tên ở nơi nhận sẽ bị thay thế hoàn toàn.
+
 ---
 
 ## Quy trình làm việc Database Remote

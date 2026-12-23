@@ -1,7 +1,9 @@
 package engine
 
 import (
+	"archive/tar"
 	"compress/gzip"
+	"errors"
 	"fmt"
 	"govard/internal/conventions"
 	"govard/internal/gitguard"
@@ -228,10 +230,110 @@ func RestoreSnapshot(projectRoot string, config Config, name string, dbOnly bool
 			if err := copyDir(mediaSnapshot, targetMedia); err != nil {
 				return fmt.Errorf("restore media from snapshot %s: %w", name, err)
 			}
+		} else if archive := filepath.Join(snapshotDir, "media.tar.gz"); regularFile(archive) {
+			targetMedia, err := snapshotMediaTarget(projectRoot, config, snapshotDir)
+			if err != nil {
+				return fmt.Errorf("restore media from snapshot %s: %w", name, err)
+			}
+			if err := replaceWithArchive(archive, targetMedia); err != nil {
+				return fmt.Errorf("restore media from snapshot %s: %w", name, err)
+			}
 		}
 	}
 
 	return nil
+}
+
+func regularFile(path string) bool {
+	info, err := os.Stat(path)
+	return err == nil && info.Mode().IsRegular()
+}
+
+// replaceWithArchive replaces target with the content of a media archive a
+// remote made. The archive is unpacked beside target first, so one that cannot
+// be read leaves the current media in place.
+func replaceWithArchive(archive, target string) error {
+	if err := os.MkdirAll(filepath.Dir(target), conventions.DefaultDirPerm); err != nil {
+		return err
+	}
+	staging, err := os.MkdirTemp(filepath.Dir(target), ".govard-restore-*")
+	if err != nil {
+		return err
+	}
+	defer os.RemoveAll(staging)
+	if err := os.Chmod(staging, conventions.DefaultDirPerm); err != nil {
+		return err
+	}
+	if err := extractMediaArchive(archive, staging); err != nil {
+		return fmt.Errorf("unpack %s: %w", archive, err)
+	}
+	if err := os.RemoveAll(target); err != nil {
+		return fmt.Errorf("remove existing media directory %s: %w", target, err)
+	}
+	return os.Rename(staging, target)
+}
+
+// extractMediaArchive unpacks through os.Root: the archive comes from another
+// machine, and no entry may land outside dir.
+func extractMediaArchive(archive, dir string) error {
+	file, err := os.Open(archive)
+	if err != nil {
+		return err
+	}
+	defer file.Close()
+	gz, err := gzip.NewReader(file)
+	if err != nil {
+		return err
+	}
+	defer func() { _ = gz.Close() }()
+	root, err := os.OpenRoot(dir)
+	if err != nil {
+		return err
+	}
+	defer func() { _ = root.Close() }()
+
+	reader := tar.NewReader(gz)
+	for {
+		header, err := reader.Next()
+		if errors.Is(err, io.EOF) {
+			return nil
+		}
+		if err != nil {
+			return err
+		}
+		name := filepath.Clean(filepath.FromSlash(header.Name))
+		if name == "." {
+			continue
+		}
+		if err := root.MkdirAll(filepath.Dir(name), conventions.DefaultDirPerm); err != nil {
+			return err
+		}
+		switch header.Typeflag {
+		case tar.TypeDir:
+			err = root.MkdirAll(name, conventions.DefaultDirPerm)
+		case tar.TypeSymlink:
+			err = root.Symlink(header.Linkname, name)
+		case tar.TypeLink:
+			err = root.Link(filepath.Clean(filepath.FromSlash(header.Linkname)), name)
+		case tar.TypeReg:
+			err = writeArchiveFile(root, name, header.FileInfo().Mode().Perm(), reader)
+		}
+		if err != nil {
+			return err
+		}
+	}
+}
+
+func writeArchiveFile(root *os.Root, name string, mode os.FileMode, content io.Reader) error {
+	out, err := root.OpenFile(name, os.O_CREATE|os.O_WRONLY|os.O_TRUNC, mode)
+	if err != nil {
+		return err
+	}
+	if _, err := io.Copy(out, content); err != nil {
+		_ = out.Close()
+		return err
+	}
+	return out.Close()
 }
 
 // snapshotMediaTarget is the directory the snapshot's media came from. The
