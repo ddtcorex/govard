@@ -1293,3 +1293,8 @@ func WriteOperationEventForTest(
 ) error {
 	return writeOperationEvent(operation, status, config, source, destination, message, category, duration)
 }
+
+// LocalAdminDBQueryArgsForTest exposes the local admin settings query argv.
+func LocalAdminDBQueryArgsForTest(container, user, database, query string, withPassword bool) []string {
+	return localAdminDBQueryArgs(container, user, database, query, withPassword)
+}

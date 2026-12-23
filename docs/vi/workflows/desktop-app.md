@@ -458,6 +458,8 @@ giờ tới UI, và người dùng nhận một sự kiện kết thúc `db:fail
   nhận diện (`mysqldump`/`MariaDB` hoặc PostgreSQL, gzip được xử lý
   trong suốt), và engine phải khớp database của project. File bị từ chối
   không bao giờ mở writer tới database.
+- Tab Data chỉ gọi `ImportDB` sau bước xác nhận tại chỗ nêu rõ file, database
+  và project; đổi sang project khác sẽ huỷ yêu cầu đang chờ.
 - `ExportSnapshot` từ chối đích là thư mục hoặc có thư mục cha không tồn
   tại. Xác nhận ghi đè file đã có là việc của UI: các hộp thoại lưu trả
   về `{ path, exists }` để island hỏi trước khi gọi dump hay export.

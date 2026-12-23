@@ -78,6 +78,12 @@ type OverwritePanel = {
   snapshotName: string;
 };
 
+type ImportConfirm = {
+  project: string;
+  database: string;
+  srcPath: string;
+};
+
 type WriteConfirm = {
   sql: string;
   token: string;
@@ -207,7 +213,7 @@ const modeBadgeLabel = (mode: "read" | "write" | "empty"): string =>
  * The island sends ids and dialog-picked paths only: the project id, the
  * snapshot id, op ids, explicit booleans, the user's own query text, and
  * file paths that came back from the native pick dialogs. Destructive steps
- * (write query, dump/export overwrite, snapshot restore) each pass an
+ * (write query, import, dump/export overwrite, snapshot restore) each pass an
  * inline confirm first; the restore confirm stays disabled until the
  * backend preview renders. One transfer runs at a time: while it is active
  * every start button stays disabled behind a notice naming the running op,
@@ -230,6 +236,15 @@ export function DataTab({ bridge, onStatus, onToast, registerApi }: Props) {
   const [transfer, setTransfer] = useState<TransferState | null>(null);
   const [restore, setRestore] = useState<RestorePanel | null>(null);
   const [overwrite, setOverwrite] = useState<OverwritePanel | null>(null);
+  const [pendingImport, setPendingImport] = useState<ImportConfirm | null>(null);
+
+  // A confirm belongs to the project it was asked about.
+  useEffect(() => {
+    setWriteConfirm(null);
+    setRestore(null);
+    setOverwrite(null);
+    setPendingImport(null);
+  }, [project]);
 
   /** Bumped by every load: only the newest request may write the pane. */
   const loadRequest = useRef(0);
@@ -541,6 +556,10 @@ export function DataTab({ bridge, onStatus, onToast, registerApi }: Props) {
         onStatus("Dump destination picker cancelled.");
         return;
       }
+      // The selection may have moved while the dialog was open.
+      if (currentProject() !== name) {
+        return;
+      }
       if (pick.exists) {
         setOverwrite({ kind: "dump", destPath: pick.path, snapshotName: "" });
         return;
@@ -568,14 +587,34 @@ export function DataTab({ bridge, onStatus, onToast, registerApi }: Props) {
         onStatus("Import source picker cancelled.");
         return;
       }
-      const opId = await bridge.importDB(name, src);
-      trackOp(opId, "import", "Import", src);
+      // The selection may have moved while the dialog was open.
+      if (currentProject() !== name) {
+        return;
+      }
+      const database = info?.project === name ? info.database : "";
+      setPendingImport({ project: name, database, srcPath: src });
     } catch (err) {
       const message = `Import failed to start: ${err}`;
       onStatus(message);
       onToast(message, "error");
     }
-  }, [bridge, onStatus, onToast, refuseIfBusy, trackOp]);
+  }, [bridge, info, onStatus, onToast, refuseIfBusy]);
+
+  const confirmImport = useCallback(async () => {
+    if (!pendingImport || refuseIfBusy("import")) {
+      return;
+    }
+    const { project: target, srcPath } = pendingImport;
+    setPendingImport(null);
+    try {
+      const opId = await bridge.importDB(target, srcPath);
+      trackOp(opId, "import", "Import", srcPath);
+    } catch (err) {
+      const message = `Import failed to start: ${err}`;
+      onStatus(message);
+      onToast(message, "error");
+    }
+  }, [bridge, onStatus, onToast, pendingImport, refuseIfBusy, trackOp]);
 
   const cancelTransfer = useCallback(async () => {
     if (!transfer || transfer.finished) {
@@ -719,6 +758,10 @@ export function DataTab({ bridge, onStatus, onToast, registerApi }: Props) {
         );
         if (!pick) {
           onStatus("Export destination picker cancelled.");
+          return;
+        }
+        // The selection may have moved while the dialog was open.
+        if (currentProject() !== name) {
           return;
         }
         if (pick.exists) {
@@ -987,6 +1030,41 @@ export function DataTab({ bridge, onStatus, onToast, registerApi }: Props) {
                 onClick={() => void confirmOverwrite()}
               >
                 Overwrite
+              </button>
+            </div>
+          </div>
+        )}
+        {pendingImport?.project === project && (
+          <div
+            data-testid="import-confirm-panel"
+            className="rounded-lg border border-amber-500/40 bg-amber-500/5 p-3 flex flex-col gap-2"
+          >
+            <p className="text-xs text-slate-700 dark:text-slate-200">
+              Import{" "}
+              <span className="font-mono break-all">{pendingImport.srcPath}</span>{" "}
+              into{" "}
+              {pendingImport.database
+                ? `database ${pendingImport.database}`
+                : "the database"}{" "}
+              of {pendingImport.project}? Tables in the dump replace the ones in
+              this database. This cannot be undone; create a snapshot first if
+              you may need the current data.
+            </p>
+            <div className="flex gap-2 justify-end">
+              <button
+                type="button"
+                className="px-3 py-1.5 rounded-md text-xs text-text-secondary dark:text-slate-300 hover:bg-primary/10 transition-colors"
+                onClick={() => setPendingImport(null)}
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                data-testid="confirm-import"
+                className="px-4 py-1.5 rounded-md text-xs font-bold bg-red-600 text-white hover:bg-red-500 transition-all"
+                onClick={() => void confirmImport()}
+              >
+                Import and replace
               </button>
             </div>
           </div>

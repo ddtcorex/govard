@@ -262,7 +262,7 @@ func TestSandboxUpDeclaresThePHPItShipped(t *testing.T) {
 	// describing the container `up` created.
 	restoreCapabilities := runtime.StubSatisfiedCapabilitiesForTest(runtime.CapDocker)
 	defer restoreCapabilities()
-	restoreRemote := deploy.StubResolveSyntheticSandboxRemoteForTest(func(ctx context.Context, projectName string) (engine.RemoteConfig, deploy.SandboxLiveness, error) {
+	restoreRemote := deploy.StubResolveSyntheticSandboxRemoteForTest(func(ctx context.Context, projectRoot, projectName string) (engine.RemoteConfig, deploy.SandboxLiveness, error) {
 		return deploy.ResolveSyntheticSandboxRemoteForTest(ctx, deploy.NewDockerCLIForTest(fake.Run), deploy.LocalRunner{}, root, projectName)
 	})
 	defer restoreRemote()
@@ -367,7 +367,7 @@ func TestSandboxUpKeepsTheSeriesAReusedContainerShips(t *testing.T) {
 	defer restoreCapabilities()
 	// A reusing `up` reads the series back through the same synthetic
 	// resolution, so the stub describes the container the first `up` created.
-	restoreRemote := deploy.StubResolveSyntheticSandboxRemoteForTest(func(ctx context.Context, projectName string) (engine.RemoteConfig, deploy.SandboxLiveness, error) {
+	restoreRemote := deploy.StubResolveSyntheticSandboxRemoteForTest(func(ctx context.Context, projectRoot, projectName string) (engine.RemoteConfig, deploy.SandboxLiveness, error) {
 		return deploy.ResolveSyntheticSandboxRemoteForTest(ctx, deploy.NewDockerCLIForTest(fake.Run), deploy.LocalRunner{}, root, projectName)
 	})
 	defer restoreRemote()
@@ -435,7 +435,7 @@ func TestSandboxUpKeepsTheSeriesOfADormantContainer(t *testing.T) {
 
 	restoreCapabilities := runtime.StubSatisfiedCapabilitiesForTest(runtime.CapDocker)
 	defer restoreCapabilities()
-	restoreRemote := deploy.StubResolveSyntheticSandboxRemoteForTest(func(ctx context.Context, projectName string) (engine.RemoteConfig, deploy.SandboxLiveness, error) {
+	restoreRemote := deploy.StubResolveSyntheticSandboxRemoteForTest(func(ctx context.Context, projectRoot, projectName string) (engine.RemoteConfig, deploy.SandboxLiveness, error) {
 		return deploy.ResolveSyntheticSandboxRemoteForTest(ctx, deploy.NewDockerCLIForTest(fake.Run), deploy.LocalRunner{}, root, projectName)
 	})
 	defer restoreRemote()
@@ -516,7 +516,7 @@ func TestSandboxUpKeepsAReusedContainerAgainstTheDefaultSeries(t *testing.T) {
 			fake.Answers["image inspect"] = "sha256:abc\n"
 			restoreCapabilities := runtime.StubSatisfiedCapabilitiesForTest(runtime.CapDocker)
 			defer restoreCapabilities()
-			restoreRemote := deploy.StubResolveSyntheticSandboxRemoteForTest(func(ctx context.Context, projectName string) (engine.RemoteConfig, deploy.SandboxLiveness, error) {
+			restoreRemote := deploy.StubResolveSyntheticSandboxRemoteForTest(func(ctx context.Context, projectRoot, projectName string) (engine.RemoteConfig, deploy.SandboxLiveness, error) {
 				return deploy.ResolveSyntheticSandboxRemoteForTest(ctx, deploy.NewDockerCLIForTest(fake.Run), deploy.LocalRunner{}, root, projectName)
 			})
 			defer restoreRemote()

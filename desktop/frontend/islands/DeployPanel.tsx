@@ -135,10 +135,16 @@ const yesNo = (value: boolean | null): string => {
  * renders as cancelled with the backend's cleanup notes, never as a
  * failure.
  */
-export function DeployPanel({ bridge, onStatus, onToast, registerApi }: Props) {
-  // The selection lives in the store so main.js refresh calls land on the
-  // current project even when they run before React re-renders with it.
-  useStore();
+export function DeployPanel(props: Props) {
+  // Keyed by project: a switch drops every pane, preview and token, and a late
+  // reply for the previous project lands nowhere.
+  const project = String(useStore().selectedProject || "").trim();
+  return <ProjectDeployPanel key={project} {...props} />;
+}
+
+function ProjectDeployPanel({ bridge, onStatus, onToast, registerApi }: Props) {
+  // Callbacks read the selection from the store, so main.js refresh calls land
+  // on the current project even before React re-renders with it.
   const [remoteNames, setRemoteNames] = useState<string[]>([]);
   const [remote, setRemote] = useState("");
   const [releases, setReleases] = useState<ReleaseRow[]>([]);

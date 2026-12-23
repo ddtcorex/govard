@@ -337,7 +337,7 @@ func (s *DeployService) DeployPlan(project string, remote string) (res DeployPla
 	defer RecoverPanic(&err, "DeployPlan")
 	ctx, cancel := context.WithTimeout(s.lifecycleContext(), deployPlanTimeout)
 	defer cancel()
-	_, cfg, name, err := resolveDeployContext(project, remote)
+	root, cfg, name, err := resolveDeployContext(project, remote)
 	if err != nil {
 		return DeployPlanResult{}, err
 	}
@@ -347,7 +347,7 @@ func (s *DeployService) DeployPlan(project string, remote string) (res DeployPla
 	// closure must not read shared state that a late start could race.
 	recipeFn := deployRecipeForDesktop
 	result, err := awaitDeployCall(ctx, name, "deploy plan", func() (DeployPlanResult, error) {
-		opts, err := deploy.ResolveOptions(cfg, name, deploy.Overrides{})
+		opts, err := deploy.ResolveOptions(cfg, name, deploy.Overrides{ProjectRoot: root})
 		if err != nil {
 			return DeployPlanResult{}, err
 		}
@@ -420,7 +420,7 @@ func (s *DeployService) DeployCheck(project string, remote string) (res DeployCh
 	if err != nil {
 		return DeployCheckResult{}, err
 	}
-	opts, err := deploy.ResolveReadOptions(cfg, name, deploy.Overrides{})
+	opts, err := deploy.ResolveReadOptions(cfg, name, deploy.Overrides{ProjectRoot: root})
 	if err != nil {
 		return DeployCheckResult{}, err
 	}
@@ -473,13 +473,14 @@ func (s *DeployService) DeployCheck(project string, remote string) (res DeployCh
 // yields a typed error carrying a retry hint.
 func (s *DeployService) DeployStatus(project string, remote string) (res DeployStatusResult, err error) {
 	defer RecoverPanic(&err, "DeployStatus")
-	_, cfg, name, err := resolveDeployContext(project, remote)
+	root, cfg, name, err := resolveDeployContext(project, remote)
 	if err != nil {
 		return DeployStatusResult{}, err
 	}
 	opts, err := deploy.ResolveReadOptions(cfg, name, deploy.Overrides{
-		Verify: engine.BoolPtr(false),
-		Lock:   engine.BoolPtr(false),
+		ProjectRoot: root,
+		Verify:      engine.BoolPtr(false),
+		Lock:        engine.BoolPtr(false),
 	})
 	if err != nil {
 		return DeployStatusResult{}, err
@@ -803,7 +804,7 @@ func (s *DeployService) PreviewRollback(project string, remote string, to string
 	if err != nil {
 		return RollbackPreview{}, err
 	}
-	opts, err := deploy.ResolveOptions(cfg, name, deploy.Overrides{})
+	opts, err := deploy.ResolveOptions(cfg, name, deploy.Overrides{ProjectRoot: root})
 	if err != nil {
 		return RollbackPreview{}, err
 	}
@@ -951,7 +952,7 @@ func (s *DeployService) ApplyRollback(project string, token string, confirm bool
 	if name == "" {
 		return RollbackResult{}, fmt.Errorf("the preview token names no remote: request a fresh preview before applying")
 	}
-	opts, err := deploy.ResolveOptions(cfg, name, deploy.Overrides{})
+	opts, err := deploy.ResolveOptions(cfg, name, deploy.Overrides{ProjectRoot: root})
 	if err != nil {
 		return RollbackResult{}, err
 	}
@@ -1603,11 +1604,11 @@ func (s *DeployService) OpenSandboxSSHInTerminal(project string) (res string, er
 // typed error carrying a retry hint.
 func (s *DeployService) ListReleases(project string, remote string) (res []DeployReleaseEntry, err error) {
 	defer RecoverPanic(&err, "ListReleases")
-	_, cfg, name, err := resolveDeployContext(project, remote)
+	root, cfg, name, err := resolveDeployContext(project, remote)
 	if err != nil {
 		return nil, err
 	}
-	opts, err := deploy.ResolveReadOptions(cfg, name, deploy.Overrides{})
+	opts, err := deploy.ResolveReadOptions(cfg, name, deploy.Overrides{ProjectRoot: root})
 	if err != nil {
 		return nil, err
 	}

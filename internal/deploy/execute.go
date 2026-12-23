@@ -199,9 +199,10 @@ func NewExecutor(host Host, opts Options, out io.Writer) *Executor {
 	if out == nil {
 		out = io.Discard
 	}
-	workDir, err := os.Getwd()
-	if err != nil {
-		workDir = ""
+	workDir := opts.ProjectRoot
+	if workDir == "" {
+		// An unreadable working directory leaves it empty, which skips the probe.
+		workDir, _ = os.Getwd()
 	}
 	return &Executor{
 		host:    host,

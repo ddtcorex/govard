@@ -915,3 +915,19 @@ func TestAVerifyFailureKeepsTheDroppedConnectionSentinel(t *testing.T) {
 		t.Fatalf("a dropped connection during verification must keep the sentinel, or the hint cannot name it: %v", err)
 	}
 }
+
+func TestNewExecutorUsesTheOptionsProjectRoot(t *testing.T) {
+	t.Parallel()
+	root := t.TempDir()
+	if err := os.WriteFile(filepath.Join(root, ".gitmodules"), []byte("[submodule \"x\"]\n"), 0o644); err != nil {
+		t.Fatalf("seed .gitmodules: %v", err)
+	}
+	host, plan := executorForTest(t, []deploy.Task{
+		{ID: deploy.TaskCheck, Stage: deploy.StagePrepare, Core: deploy.CoreCheck},
+	})
+	executor := deploy.NewExecutor(host, deploy.Options{ProjectRoot: root, CommandTimeout: time.Minute}, io.Discard)
+	_, err := executor.Run(context.Background(), plan, deploy.NewVars(), deploy.NewReleaseForTest("1", "abc", "local"))
+	if !errors.Is(err, deploy.ErrSubmodulesUnsupported) {
+		t.Fatalf("err = %v, want ErrSubmodulesUnsupported", err)
+	}
+}

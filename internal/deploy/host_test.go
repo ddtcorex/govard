@@ -3,6 +3,8 @@ package deploy_test
 import (
 	"context"
 	"fmt"
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 
@@ -13,7 +15,7 @@ import (
 
 // serial: uses deploy.StubResolveSyntheticSandboxRemoteForTest
 func TestHostForConfigResolvesSandbox(t *testing.T) {
-	restore := deploy.StubResolveSyntheticSandboxRemoteForTest(func(ctx context.Context, projectName string) (engine.RemoteConfig, deploy.SandboxLiveness, error) {
+	restore := deploy.StubResolveSyntheticSandboxRemoteForTest(func(ctx context.Context, projectRoot, projectName string) (engine.RemoteConfig, deploy.SandboxLiveness, error) {
 		return engine.RemoteConfig{
 			Host: "127.0.0.1", User: deploy.SandboxUser, Path: "/home/deployer/public_html", Sandbox: true,
 			Deploy: &engine.DeployConfig{DeployPath: "/home/deployer/.deployer"},
@@ -32,7 +34,7 @@ func TestHostForConfigResolvesSandbox(t *testing.T) {
 
 // serial: uses deploy.StubResolveSyntheticSandboxRemoteForTest
 func TestHostForConfigSurfacesTheAbsentError(t *testing.T) {
-	restore := deploy.StubResolveSyntheticSandboxRemoteForTest(func(ctx context.Context, projectName string) (engine.RemoteConfig, deploy.SandboxLiveness, error) {
+	restore := deploy.StubResolveSyntheticSandboxRemoteForTest(func(ctx context.Context, projectRoot, projectName string) (engine.RemoteConfig, deploy.SandboxLiveness, error) {
 		return engine.RemoteConfig{}, deploy.SandboxLivenessAbsent, fmt.Errorf(
 			"unknown remote: sandbox — no sandbox exists for this project; run 'govard sandbox up' to create it")
 	})
@@ -50,7 +52,7 @@ func TestHostForConfigSurfacesTheAbsentError(t *testing.T) {
 // synthetic remote could never honour it.
 // serial: uses deploy.StubResolveSyntheticSandboxRemoteForTest
 func TestHostForConfigLayersConfiguredSandboxProtection(t *testing.T) {
-	restore := deploy.StubResolveSyntheticSandboxRemoteForTest(func(ctx context.Context, projectName string) (engine.RemoteConfig, deploy.SandboxLiveness, error) {
+	restore := deploy.StubResolveSyntheticSandboxRemoteForTest(func(ctx context.Context, projectRoot, projectName string) (engine.RemoteConfig, deploy.SandboxLiveness, error) {
 		base := testutil.OverlayBase()
 		return base, deploy.SandboxLivenessRunning, nil
 	})
@@ -86,4 +88,43 @@ func protectedFlag(v *bool) string {
 		return "nil"
 	}
 	return fmt.Sprintf("%t", *v)
+}
+
+// serial: uses deploy.StubResolveSyntheticSandboxRemoteForTest
+func TestHostForConfigResolvesTheSandboxOfTheGivenProjectRoot(t *testing.T) {
+	root := t.TempDir()
+	var got string
+	restore := deploy.StubResolveSyntheticSandboxRemoteForTest(func(ctx context.Context, projectRoot, projectName string) (engine.RemoteConfig, deploy.SandboxLiveness, error) {
+		got = projectRoot
+		return engine.RemoteConfig{Host: "127.0.0.1", Sandbox: true}, deploy.SandboxLivenessRunning, nil
+	})
+	defer restore()
+
+	if _, err := deploy.HostForConfigForTest(engine.Config{ProjectName: "sample-project"}, "sandbox", deploy.Options{ProjectRoot: root}); err != nil {
+		t.Fatalf("host for config: %v", err)
+	}
+	if got != root {
+		t.Errorf("resolved from %q, want %q", got, root)
+	}
+}
+
+// serial: uses deploy.StubResolveSyntheticSandboxRemoteForTest
+func TestLoadSandboxRemotePassesItsProjectRoot(t *testing.T) {
+	root := t.TempDir()
+	if err := os.WriteFile(filepath.Join(root, ".govard.yml"), []byte("project_name: sample-project\n"), 0o644); err != nil {
+		t.Fatalf("seed config: %v", err)
+	}
+	var got string
+	restore := deploy.StubResolveSyntheticSandboxRemoteForTest(func(ctx context.Context, projectRoot, projectName string) (engine.RemoteConfig, deploy.SandboxLiveness, error) {
+		got = projectRoot
+		return engine.RemoteConfig{}, deploy.SandboxLivenessAbsent, nil
+	})
+	defer restore()
+
+	if _, err := deploy.LoadSandboxRemote(root, "sandbox"); err != nil {
+		t.Fatalf("load sandbox remote: %v", err)
+	}
+	if got != root {
+		t.Errorf("resolved from %q, want %q", got, root)
+	}
 }

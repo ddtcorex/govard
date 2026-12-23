@@ -195,7 +195,7 @@ domain: sample.test
 `)
 	// The checkout needs a committed file for the build to archive; .govard.yml
 	// is gitignored in real projects, so it stays untracked here too.
-	restore := deploy.StubResolveSyntheticSandboxRemoteForTest(func(ctx context.Context, projectName string) (engine.RemoteConfig, deploy.SandboxLiveness, error) {
+	restore := deploy.StubResolveSyntheticSandboxRemoteForTest(func(ctx context.Context, projectRoot, projectName string) (engine.RemoteConfig, deploy.SandboxLiveness, error) {
 		return engine.RemoteConfig{
 			Host: "127.0.0.1", User: deploy.SandboxUser, Sandbox: true,
 			Deploy: &engine.DeployConfig{Branch: "main", Repository: deploy.SandboxRepoPath,
