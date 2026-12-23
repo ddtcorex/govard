@@ -113,7 +113,7 @@ func deployBuildRunner(ctx context.Context, config engine.Config, name, workDir,
 	case "", "host":
 		return deploy.LocalRunner{}, nil
 	case "container":
-		target := resolveToolExecution(config, "php", "")
+		target := engine.ResolveToolTarget(config, "")
 		runner := deploy.ContainerRunner{
 			Container:     target.ContainerName,
 			User:          target.User,

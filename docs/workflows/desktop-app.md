@@ -298,6 +298,12 @@ The Recent runs dropdown re-applies a past preset plus its arguments
 (scrubbed values shown as `***` are not re-applied). With no project selected
 the palette shows `Select a project to run tools.` and stays disabled.
 
+Tools run where `govard tool` runs them, never on the host: PHP, Composer and
+framework commands in the project's application container, npm in a one-shot
+Node container matching `stack.node_version` (or in the application container
+of a Node framework). Anything that uses the application container needs the
+environment to be running. Cancel also stops the work inside the container.
+
 The UI lives in the React island `desktop/frontend/islands/ToolPalette.tsx`
 with pure helpers in `desktop/frontend/modules/tool-palette.js`. It talks to
 Go only through `services/bridge.js`:

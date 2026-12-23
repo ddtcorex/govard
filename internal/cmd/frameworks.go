@@ -25,12 +25,6 @@ type FrameworkCommand struct {
 	DefaultUser string
 }
 
-type commandExecutionTarget struct {
-	ContainerName string
-	Workdir       string
-	User          string
-}
-
 var toolCmd = &cobra.Command{
 	Annotations: map[string]string{
 		runtime.AnnotationRequires: string(runtime.CapDocker),
@@ -193,11 +187,11 @@ func initFrameworkCommands() {
 				}
 
 				commandArgs := append(target.PrependArgs, args...)
-				if isNodeTool(target.Binary) && !engine.FrameworkUsesNodeRuntime(config.Framework) {
+				if engine.RunsInNodeContainer(config, target.Binary) {
 					return RunNodeTool(config, target.Binary, commandArgs)
 				}
 
-				targetExec := resolveToolExecution(config, target.Binary, target.DefaultUser)
+				targetExec := engine.ResolveToolTarget(config, target.DefaultUser)
 				return RunInContainerAt(targetExec.ContainerName, targetExec.User, targetExec.Workdir, target.Binary, commandArgs, false)
 			},
 		}
@@ -239,7 +233,7 @@ func RunInContainerAt(containerName string, user string, workdir string, binary 
 // Node (PHP, Python) — those images may bundle a different Node major, so
 // tooling must not inherit their runtime by accident. Node-runtime
 // frameworks (Next.js, Emdash) instead exec into their own running
-// container via resolveToolExecution, matching that container's exact
+// container via engine.ResolveToolTarget, matching that container's exact
 // Node build (libc, native modules, network, environment).
 func RunNodeTool(config engine.Config, binary string, args []string) error {
 	projectRoot, err := os.Getwd()
@@ -247,25 +241,7 @@ func RunNodeTool(config engine.Config, binary string, args []string) error {
 		return fmt.Errorf("resolve project directory: %w", err)
 	}
 
-	dockerArgs := []string{"run", "--rm"}
-	dockerArgs = append(dockerArgs,
-		"--user", fmt.Sprintf("%d:%d", config.Stack.UserID, config.Stack.GroupID),
-		"-e", "HOME=/tmp",
-		"-e", "NPM_CONFIG_CACHE=/tmp/.npm",
-		"-v", projectRoot+":"+conventions.DefaultWorkDir,
-		"-w", conventions.DefaultWorkDir,
-		"node:"+config.Stack.NodeVersion+"-alpine",
-	)
-
-	switch binary {
-	case "pnpm":
-		dockerArgs = append(dockerArgs, "corepack", "pnpm")
-	case "grunt":
-		dockerArgs = append(dockerArgs, "npx", "grunt")
-	default:
-		dockerArgs = append(dockerArgs, binary)
-	}
-	dockerArgs = append(dockerArgs, args...)
+	dockerArgs := append([]string{"run", "--rm"}, engine.NodeToolRunArgs(config, projectRoot, binary, args)...)
 
 	// One-shot standalone run: detached stdin (same pipe-safety rule as
 	// dockerExecArgs) so a `govard tool npm ...` inside a `while read` loop
@@ -275,39 +251,6 @@ func RunNodeTool(config engine.Config, binary string, args []string) error {
 	return c.Run()
 }
 
-func isNodeTool(binary string) bool {
-	switch binary {
-	case "npm", "npx", "yarn", "pnpm", "grunt":
-		return true
-	default:
-		return false
-	}
-}
-
 func ResolveProjectExecUser(config engine.Config, fallback string) string {
 	return config.ResolveProjectExecUser(fallback)
-}
-
-func resolveToolExecution(config engine.Config, binary string, defaultUser string) commandExecutionTarget {
-	serviceName := engine.ResolveFrameworkAppService(config.Framework)
-	workdir := engine.ResolveFrameworkAppWorkdir(config.Framework)
-	user := defaultUser
-
-	if engine.FrameworkUsesNodeRuntime(config.Framework) || engine.FrameworkUsesPythonRuntime(config.Framework) {
-		return commandExecutionTarget{
-			ContainerName: fmt.Sprintf("%s-%s%s", config.ProjectName, serviceName, conventions.ReplicaSuffix),
-			Workdir:       workdir,
-			User:          user,
-		}
-	}
-
-	if user == "" {
-		user = config.ResolveProjectExecUser(conventions.UserWWWData)
-	}
-
-	return commandExecutionTarget{
-		ContainerName: fmt.Sprintf("%s-%s%s", config.ProjectName, serviceName, conventions.ReplicaSuffix),
-		Workdir:       workdir,
-		User:          user,
-	}
 }
