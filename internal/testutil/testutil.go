@@ -28,6 +28,8 @@ func Main(m *testing.M) {
 	pterm.DisableColor()
 	disableGitHousekeeping()
 	disableHostDNS()
+	// A developer's own setting must not decide whether the hook tests pass.
+	_ = os.Unsetenv("GOVARD_SKIP_HOOKS")
 	originalPath := os.Getenv("PATH")
 	phpDir := installPHPStandIn()
 	originalGovardHome, hadGovardHome := os.LookupEnv("GOVARD_HOME_DIR")

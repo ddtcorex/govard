@@ -92,7 +92,7 @@ Case Studies:
 			proxyArgs := []string{}
 			for i, arg := range os.Args {
 				if (arg == "env" || arg == "project") && i+1 < len(os.Args) {
-					proxyArgs = os.Args[i+1:]
+					proxyArgs = withoutSkipHooks(os.Args[i+1:])
 					break
 				}
 			}

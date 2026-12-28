@@ -56,6 +56,8 @@ govard capabilities --json   # machine-readable (schema_version 1)
 | `govard gateway allow-key` | `none` |
 | `govard gateway revoke-key` | `none` |
 | `govard help` | `none` |
+| `govard hooks` | `none` |
+| `govard hooks list` | `none` |
 | `govard init` | `none` |
 | `govard project list` | `none` |
 | `govard project open` | `none` |
@@ -112,7 +114,8 @@ the `vscode <tool>` wrappers, `deploy`, `bootstrap`, `debug`, launching
   `govard config auto` (it configures the framework inside the container), and
   every `govard lock` command are container work: the lock file records the
   resolved docker/compose versions and service image digests.
-- **Project scaffolding.** `govard init` and `govard custom list`.
+- **Project scaffolding.** `govard init`, `govard custom list` and
+  `govard hooks list`.
 - **Registry and domains.** `project list` and `project open` read the registry (`project list` shows `unknown` statuses without Docker);
   `domain list` prints the project's domains; `vscode setup` derives the editor
   settings from the project's own files. `project orphans` inspects Docker

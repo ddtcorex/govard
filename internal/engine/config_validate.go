@@ -33,6 +33,24 @@ var (
 	}
 )
 
+func validateHooks(hooks map[string][]HookStep) error {
+	for event, steps := range hooks {
+		if _, ok := allowedHookEvents[event]; !ok {
+			return fmt.Errorf("unsupported hook event: %s (valid: %s)", event, strings.Join(HookEventNames(), ", "))
+		}
+		for idx, step := range steps {
+			if strings.TrimSpace(step.Run) == "" && !step.Disabled {
+				return fmt.Errorf("hook %s has empty run command at index %d", event, idx)
+			}
+			if strings.TrimSpace(step.Service) != "" && slices.Contains(hookEventsWithoutContainers, event) {
+				return fmt.Errorf("hook %s cannot use service: no container exists at that point (index %d)", event, idx)
+			}
+		}
+	}
+
+	return nil
+}
+
 func ValidateConfig(cfg Config) error {
 	if strings.TrimSpace(cfg.ProjectName) == "" {
 		return fmt.Errorf("project_name is required")
@@ -156,18 +174,8 @@ func ValidateConfig(cfg Config) error {
 		}
 	}
 
-	for event, steps := range cfg.Hooks {
-		if _, ok := allowedHookEvents[event]; !ok {
-			return fmt.Errorf("unsupported hook event: %s (valid: %s)", event, strings.Join(HookEventNames(), ", "))
-		}
-		for idx, step := range steps {
-			if strings.TrimSpace(step.Run) == "" && !step.Disabled {
-				return fmt.Errorf("hook %s has empty run command at index %d", event, idx)
-			}
-			if strings.TrimSpace(step.Service) != "" && slices.Contains(hookEventsWithoutContainers, event) {
-				return fmt.Errorf("hook %s cannot use service: no container exists at that point (index %d)", event, idx)
-			}
-		}
+	if err := validateHooks(cfg.Hooks); err != nil {
+		return err
 	}
 
 	return nil

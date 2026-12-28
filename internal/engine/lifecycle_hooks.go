@@ -84,7 +84,13 @@ type HookRun struct {
 
 func RunHooks(config Config, run HookRun) error {
 	event, stdout, stderr := run.Event, run.Stdout, run.Stderr
-	steps := config.Hooks[event]
+	if HooksSkipped() {
+		return nil
+	}
+	steps, err := EffectiveHooks(config, event)
+	if err != nil {
+		return err
+	}
 	if len(steps) == 0 {
 		return nil
 	}
@@ -94,9 +100,14 @@ func RunHooks(config Config, run HookRun) error {
 	if root == "" {
 		root = wd
 	}
-	for idx, step := range steps {
+	number := 0
+	for _, step := range steps {
+		if step.State == HookStateReplaced {
+			continue
+		}
+		number++
 		command := strings.TrimSpace(step.Run)
-		if command == "" || step.Disabled {
+		if command == "" || step.State != HookStateActive {
 			continue
 		}
 
@@ -108,7 +119,7 @@ func RunHooks(config Config, run HookRun) error {
 		var err error
 		service := strings.TrimSpace(step.Service)
 		if service != "" {
-			err = runContainerHook(config, step, service, command, root, vars, run)
+			err = runContainerHook(config, step.HookStep, service, command, root, vars, run)
 		} else {
 			cmd := exec.Command("bash", "-lc", command)
 			cmd.Dir = wd
@@ -127,7 +138,7 @@ func RunHooks(config Config, run HookRun) error {
 
 		label := step.Name
 		if strings.TrimSpace(label) == "" {
-			label = fmt.Sprintf("step #%d", idx+1)
+			label = fmt.Sprintf("step #%d", number)
 		}
 		where := ""
 		if service != "" {
