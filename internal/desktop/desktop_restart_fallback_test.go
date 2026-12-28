@@ -40,3 +40,24 @@ func TestDesktopPkgRestartFallbackKeepsOriginalError(t *testing.T) {
 		t.Fatalf("fallback message lost the original failure: %q", message)
 	}
 }
+
+// A hook that fails a restart must not be worked around: recreating would do
+// what pre_restart refused, or run every hook a second time after post_restart.
+func TestDesktopRestartDoesNotFallBackWhenAHookFails(t *testing.T) {
+	root := t.TempDir()
+	if err := os.WriteFile(filepath.Join(root, ".govard.yml"), []byte("project_name: fb\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	for _, failure := range []string{"pre_restart hooks failed: hook pre_restart", "post_restart hooks failed: hook post_restart", "post-up hooks failed: hook post_up"} {
+		var calls []string
+		restore := desktop.SetRunGovardCommandForDesktopForTest(func(dir string, args []string) (string, error) {
+			calls = append(calls, strings.Join(args, " "))
+			return "", fmt.Errorf("exit status 1:  ERROR  %s", failure)
+		})
+		_, err := desktop.NewApp().Environment.RestartEnvironment(root)
+		restore()
+		if err == nil || !strings.Contains(err.Error(), failure) || len(calls) != 1 {
+			t.Errorf("%s: err %v, ran %q", failure, err, calls)
+		}
+	}
+}
