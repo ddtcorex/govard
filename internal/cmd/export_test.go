@@ -1367,7 +1367,7 @@ func HasNoHookEventsForTest(name string, command *cobra.Command, rest []string) 
 		return true
 	case command.Annotations[annotationHelpOnly] != "" || !command.Runnable():
 		return true
-	case dispatchGroups[command.Name()] != nil || slices.Contains(serviceCommands, command.Name()):
+	case dispatchCases(command) != nil || slices.Contains(serviceCommands, command.Name()):
 		return len(rest) == 0
 	}
 	return false

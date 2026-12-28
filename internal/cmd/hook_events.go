@@ -70,7 +70,7 @@ func hookEventsFor(cmd *cobra.Command, args []string) []string {
 	if slices.Contains(serviceCommands, leaf) && len(args) == 0 {
 		return nil
 	}
-	if cases, dispatches := dispatchGroups[leaf]; dispatches {
+	if cases := dispatchCases(cmd); cases != nil {
 		sub := dispatchArgument(leaf, args)
 		idx := slices.IndexFunc(cases, func(aliases []string) bool { return slices.Contains(aliases, sub) })
 		switch {
@@ -90,6 +90,15 @@ func hookEventsFor(cmd *cobra.Command, args []string) []string {
 		}
 	}
 	return events
+}
+
+// dispatchCases is the subcommands cmd reads from its arguments, nil when it
+// reads none. The groups sit at the root or under env; `remote test` is not one.
+func dispatchCases(cmd *cobra.Command) [][]string {
+	if parent := cmd.Parent(); parent != cmd.Root() && parent.Name() != "env" {
+		return nil
+	}
+	return dispatchGroups[cmd.Name()]
 }
 
 func joinNames(prefixes, names []string) []string {
@@ -152,8 +161,8 @@ func commandEvents(root *cobra.Command) map[string]string {
 		if !command.Runnable() {
 			return
 		}
-		cases, dispatches := dispatchGroups[command.Name()]
-		if !dispatches {
+		cases := dispatchCases(command)
+		if cases == nil {
 			// Service commands fire only with arguments.
 			add(command, []string{"x"})
 			return

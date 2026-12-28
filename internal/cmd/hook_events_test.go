@@ -125,7 +125,7 @@ func TestExcludedCommandsHaveNoEvents(t *testing.T) {
 	for line, want := range map[string]string{
 		"custom list": "custom_list", "env ps": "ps", "ps": "ps", "debug": "debug", "env down": "down",
 		"env redis cli": "redis_cli", "redis PING": "redis", "test unit": "test_phpunit", "db info": "db_info",
-		"svc sleep": "svc_sleep", "svc up": "svc_up", "db clone-volume x": "db_clone_volume",
+		"remote test staging": "remote_test", "svc sleep": "svc_sleep", "svc up": "svc_up", "db clone-volume x": "db_clone_volume",
 	} {
 		command, rest, err := root.Find(strings.Fields(line))
 		if err != nil {
