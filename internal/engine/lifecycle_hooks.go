@@ -88,8 +88,7 @@ type HookRun struct {
 
 func RunHooks(config Config, run HookRun) error {
 	event, stderr := run.Event, run.Stderr
-	active := ActiveHookEvents()
-	if HooksSkipped() || slices.Contains(active, event) {
+	if HooksSkipped() || HookCommandActive(event) {
 		return nil
 	}
 	wd, _ := os.Getwd()
@@ -104,7 +103,7 @@ func RunHooks(config Config, run HookRun) error {
 	if len(steps) == 0 {
 		return nil
 	}
-	active = append(active, event)
+	active := append(activeHookEvents(), event)
 
 	number := 0
 	for _, step := range steps {

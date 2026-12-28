@@ -210,9 +210,7 @@ func runDeploy(cmd *cobra.Command, args []string) error {
 	if runErr != nil {
 		status = "failure"
 	}
-	if hookErr := engine.RunHooks(config, engine.HookRun{Event: engine.HookPostDeploy, Status: status, Stdout: timeline, Stderr: cmd.ErrOrStderr()}); hookErr != nil && runErr == nil {
-		return fmt.Errorf("post-deploy hooks failed: %w", hookErr)
-	}
+	hookErr := engine.RunHooks(config, engine.HookRun{Event: engine.HookPostDeploy, Status: status, Stdout: timeline, Stderr: cmd.ErrOrStderr()})
 	if runErr != nil {
 		// A failure is reported in the same document shape as a success: CI
 		// reads one contract, and the human explanation goes to stderr with the
@@ -223,7 +221,15 @@ func runDeploy(cmd *cobra.Command, args []string) error {
 		return fmt.Errorf("%w\n%s", runErr, deploy.RecoveryHint(remote, outcome))
 	}
 
+	// The release is live whatever the hook did, so it is reported either way.
 	printDeploySummary(cmd, remote, host, options, release, outcome)
+	if hookErr != nil {
+		hookErr = fmt.Errorf("post-deploy hooks failed: %w", hookErr)
+		if options.JSON {
+			return reportAfterDocument(cmd, hookErr)
+		}
+		return hookErr
+	}
 	return nil
 }
 

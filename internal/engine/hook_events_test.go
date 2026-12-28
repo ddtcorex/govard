@@ -42,10 +42,11 @@ func TestActiveHookEventsAreNotFiredAgain(t *testing.T) {
 	t.Chdir(t.TempDir())
 	t.Setenv("GOVARD_ACTIVE_HOOKS", "post_up")
 	cfg := engine.Config{Hooks: map[string][]engine.HookStep{
+		"pre_up":         {{Run: "echo pre up >> log"}},
 		"post_up":        {{Run: "echo up >> log"}},
 		"post_db_import": {{Run: `echo "import $GOVARD_ACTIVE_HOOKS" >> log`}},
 	}}
-	for _, event := range []string{"post_up", "post_db_import"} {
+	for _, event := range []string{"pre_up", "post_up", "post_db_import"} {
 		if err := engine.RunHooks(cfg, engine.HookRun{Event: event, Stdout: io.Discard, Stderr: io.Discard}); err != nil {
 			t.Fatal(err)
 		}

@@ -15,6 +15,7 @@ import (
 	"govard/internal/cli"
 	"govard/internal/cmd"
 	"govard/internal/engine"
+	"govard/internal/testutil"
 
 	"github.com/spf13/cobra"
 )
@@ -112,7 +113,7 @@ func TestExcludedCommandsHaveNoEvents(t *testing.T) {
 	root := cmd.RootCommandForTest()
 	for _, line := range []string{
 		"version", "hooks", "hooks list", "custom", "config", "blueprint", "blueprint cache", "lock", "gateway", "tunnel", "domain",
-		"env", "env exec php ls", "db", "svc", "svc ps", "test", "varnish", "rabbitmq", "rabbitmq ps", "redis", "valkey",
+		"env", "env exec php ls", "db", "svc", "svc ps", "varnish", "rabbitmq", "rabbitmq ps", "redis",
 	} {
 		command, rest, err := root.Find(strings.Fields(line))
 		if err != nil {
@@ -126,6 +127,7 @@ func TestExcludedCommandsHaveNoEvents(t *testing.T) {
 		"custom list": "custom_list", "env ps": "ps", "ps": "ps", "debug": "debug", "env down": "down",
 		"env redis cli": "redis_cli", "redis PING": "redis", "test unit": "test_phpunit", "db info": "db_info",
 		"remote test staging": "remote_test", "svc sleep": "svc_sleep", "svc up": "svc_up", "db clone-volume x": "db_clone_volume",
+		"test": "test", "elasticsearch": "elasticsearch", "opensearch": "opensearch", "valkey": "valkey",
 	} {
 		command, rest, err := root.Find(strings.Fields(line))
 		if err != nil {
@@ -229,14 +231,43 @@ func TestPostHookRunsAfterInterrupt(t *testing.T) {
 	}
 }
 
-func TestHookDoesNotRetriggerItsEvent(t *testing.T) {
-	hookProject(t, "hooks:\n"+logStep("pre_doctor")+logStep("post_doctor"))
-	t.Setenv("GOVARD_ACTIVE_HOOKS", "pre_doctor")
-	if _, _, err := runTree(commandTree(succeed, "doctor"), nil, "doctor"); err != nil {
+func TestHookDoesNotRetriggerItsCommand(t *testing.T) {
+	for _, active := range []string{"pre_doctor", "post_doctor"} {
+		hookProject(t, "hooks:\n"+logStep("pre_doctor")+logStep("post_doctor"))
+		t.Setenv("GOVARD_ACTIVE_HOOKS", active)
+		if _, _, err := runTree(commandTree(succeed, "doctor"), nil, "doctor"); err != nil {
+			t.Fatal(err)
+		}
+		if got := hookLog(t); got != "" {
+			t.Errorf("inside %s: log = %q", active, got)
+		}
+	}
+}
+
+func TestBareTestCanBeHookedByName(t *testing.T) {
+	hookProject(t, "")
+	if _, err := runGovard(t, "hooks", "add", "pre_test"); err != nil {
 		t.Fatal(err)
 	}
-	if got := hookLog(t); got != "post_doctor success\n" {
-		t.Errorf("log = %q", got)
+}
+
+func TestVSCodeFromSubdirectoryRunsProjectHooks(t *testing.T) {
+	root := hookProject(t, "hooks:\n  pre_vscode_php:\n    - run: pwd -P > log; exit 1\n")
+	unsetSkipHooks(t)
+	sub := filepath.Join(root, "app", "code")
+	if err := os.MkdirAll(sub, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	testutil.Chdir(t, sub)
+	t.Cleanup(cmd.WrapRootForTest())
+	_, err := runGovard(t, "vscode", "php", "-v")
+	if err == nil || !strings.Contains(err.Error(), "pre_vscode_php hooks failed") {
+		t.Fatalf("err = %v, want the hook to stop the command", err)
+	}
+	want, _ := filepath.EvalSymlinks(root)
+	got, _ := os.ReadFile(filepath.Join(root, "log"))
+	if strings.TrimSpace(string(got)) != want {
+		t.Errorf("hook ran in %q, want %q", got, want)
 	}
 }
 
