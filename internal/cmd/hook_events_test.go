@@ -331,3 +331,21 @@ func TestVSCodeToolExitKeepsCodeAndPrintsNothing(t *testing.T) {
 		t.Fatal("other errors must pass through")
 	}
 }
+
+func TestFailingPostHookAddsNoSecondDocument(t *testing.T) {
+	hookProject(t, "hooks:\n  post_doctor:\n    - run: false\n")
+	root := commandTree(func(c *cobra.Command, _ []string) error {
+		_, err := c.OutOrStdout().Write([]byte("{}\n"))
+		return err
+	}, "doctor")
+	doctor, _, _ := root.Find([]string{"doctor"})
+	doctor.Flags().Bool("json", false, "")
+	stdout, stderr, err := runTree(root, nil, "doctor", "--json")
+	var reported interface{ AlreadyReported() bool }
+	if !errors.As(err, &reported) || !reported.AlreadyReported() || cli.Code(err) != cli.CodeError {
+		t.Fatalf("err %v: the error envelope would follow the document", err)
+	}
+	if stdout != "{}\n" || !strings.Contains(stderr, "post_doctor") {
+		t.Errorf("stdout %q, stderr %q", stdout, stderr)
+	}
+}

@@ -8,6 +8,7 @@ import (
 	"slices"
 	"strings"
 
+	"govard/internal/cli"
 	"govard/internal/engine"
 
 	"github.com/pterm/pterm"
@@ -226,6 +227,12 @@ func runWithHooks(cmd *cobra.Command, args []string, run func(*cobra.Command, []
 	}
 	hookErr := runCommandHooks(cmd.ErrOrStderr(), root, profile, "post_", events, status)
 	if runErr == nil {
+		// The document is already on stdout; an error envelope after it would
+		// make two.
+		if asJSON, _ := cmd.Flags().GetBool("json"); asJSON && hookErr != nil {
+			pterm.Error.WithWriter(cmd.ErrOrStderr()).Println(hookErr)
+			return &reportedExitError{error: hookErr, code: cli.Code(hookErr)}
+		}
 		return hookErr
 	}
 	if hookErr != nil {
