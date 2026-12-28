@@ -554,7 +554,8 @@ name. Order for one event: the global file, the YAML steps, the project file.
   line names bash, else to `sh -c`. Nothing has to be mounted. It must use LF line
   endings.
 - A file that a YAML step calls, in any layer, does not run by itself, even when
-  that step is replaced or disabled.
+  that step is replaced or disabled. The step must name the file with its
+  directory, as in `bash .govard/hooks/post_up.sh`; after a `cd` it runs twice.
 - A step named after the file turns it off, the project and the global one:
 
 ```yaml

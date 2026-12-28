@@ -551,7 +551,8 @@ cho một sự kiện: file toàn cục, các bước YAML, file của dự án.
   trong container đó: nội dung được đưa vào `bash -c` khi dòng đầu nêu bash,
   ngược lại vào `sh -c`. Không cần mount gì. File phải dùng xuống dòng kiểu LF.
 - File được một bước YAML ở bất kỳ lớp nào gọi tới sẽ không tự chạy, kể cả khi
-  bước đó đã bị thay thế hoặc tắt.
+  bước đó đã bị thay thế hoặc tắt. Bước đó phải ghi file kèm thư mục, như
+  `bash .govard/hooks/post_up.sh`; nếu `cd` vào trước thì file chạy hai lần.
 - Một bước đặt tên theo tên file sẽ tắt file đó, cả file của dự án lẫn file toàn
   cục:
 
