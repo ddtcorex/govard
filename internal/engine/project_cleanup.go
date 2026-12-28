@@ -43,7 +43,7 @@ func DeleteProject(ctx context.Context, projectPath string, stdout, stderr io.Wr
 
 	// 2. Pre-delete hooks (only if config exists)
 	if loadErr == nil {
-		if err := RunHooks(config, HookPreDelete, stdout, stderr); err != nil {
+		if err := RunHooks(config, HookRun{Event: HookPreDelete, Root: projectPath, Stdout: stdout, Stderr: stderr}); err != nil {
 			fmt.Fprintf(stderr, "Warning: pre-delete hooks failed: %v\n", err)
 		}
 	}
@@ -92,7 +92,7 @@ func DeleteProject(ctx context.Context, projectPath string, stdout, stderr io.Wr
 
 	// 5. Post-delete hooks (only if config exists)
 	if loadErr == nil {
-		if err := RunHooks(config, HookPostDelete, stdout, stderr); err != nil {
+		if err := RunHooks(config, HookRun{Event: HookPostDelete, Root: projectPath, Stdout: stdout, Stderr: stderr}); err != nil {
 			fmt.Fprintf(stderr, "Warning: post-delete hooks failed: %v\n", err)
 		}
 	}

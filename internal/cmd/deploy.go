@@ -150,12 +150,6 @@ func runDeploy(cmd *cobra.Command, args []string) error {
 		return &cli.UsageError{Err: err}
 	}
 
-	// The local lifecycle hooks keep working: pre_deploy wraps the pipeline,
-	// post_deploy follows it, exactly as before this command did anything real.
-	if err := engine.RunHooks(config, engine.HookPreDeploy, cmd.OutOrStdout(), cmd.ErrOrStderr()); err != nil {
-		return fmt.Errorf("pre-deploy hooks failed: %w", err)
-	}
-
 	// `--json` reserves stdout for one JSON document, so everything a human
 	// would read goes to stderr instead: the stage timeline, the discovery note
 	// and the preflight warnings (for example a verify URL that does not answer
@@ -164,6 +158,12 @@ func runDeploy(cmd *cobra.Command, args []string) error {
 	timeline := cmd.OutOrStdout()
 	if options.JSON {
 		timeline = cmd.ErrOrStderr()
+	}
+
+	// The local lifecycle hooks keep working: pre_deploy wraps the pipeline,
+	// post_deploy follows it, exactly as before this command did anything real.
+	if err := engine.RunHooks(config, engine.HookRun{Event: engine.HookPreDeploy, Stdout: timeline, Stderr: cmd.ErrOrStderr()}); err != nil {
+		return fmt.Errorf("pre-deploy hooks failed: %w", err)
 	}
 
 	release := deploy.NewRelease("", options.Revision, options.Branch)
@@ -206,7 +206,11 @@ func runDeploy(cmd *cobra.Command, args []string) error {
 		outcome, runErr = deploy.NewExecutor(host, options, timeline).Run(cmd.Context(), plan, deployVars(host, options), release)
 	})
 
-	if hookErr := engine.RunHooks(config, engine.HookPostDeploy, cmd.OutOrStdout(), cmd.ErrOrStderr()); hookErr != nil && runErr == nil {
+	status := "success"
+	if runErr != nil {
+		status = "failure"
+	}
+	if hookErr := engine.RunHooks(config, engine.HookRun{Event: engine.HookPostDeploy, Status: status, Stdout: timeline, Stderr: cmd.ErrOrStderr()}); hookErr != nil && runErr == nil {
 		return fmt.Errorf("post-deploy hooks failed: %w", hookErr)
 	}
 	if runErr != nil {

@@ -5,6 +5,7 @@ import (
 	"io"
 	"os"
 	"os/exec"
+	"slices"
 	"strings"
 )
 
@@ -46,6 +47,14 @@ var allowedHookEvents = map[string]struct{}{
 	HookPostDelete:    {},
 }
 
+// environWithout is the process environment minus one variable, so that a
+// govard started by a hook does not pass the outer run's value on.
+func environWithout(name string) []string {
+	return slices.DeleteFunc(os.Environ(), func(entry string) bool {
+		return strings.HasPrefix(entry, name+"=")
+	})
+}
+
 // ProjectScriptEnv is the project description that hooks and custom commands
 // receive.
 func ProjectScriptEnv(config Config, root string) []string {
@@ -58,13 +67,28 @@ func ProjectScriptEnv(config Config, root string) []string {
 	}
 }
 
-func RunHooks(config Config, event string, stdout, stderr io.Writer) error {
+// HookRun is one firing of a lifecycle event.
+type HookRun struct {
+	Event  string
+	Status string
+	// Root is the project the hooks describe; empty means the working directory.
+	Root   string
+	Stdout io.Writer
+	Stderr io.Writer
+}
+
+func RunHooks(config Config, run HookRun) error {
+	event, stdout, stderr := run.Event, run.Stdout, run.Stderr
 	steps := config.Hooks[event]
 	if len(steps) == 0 {
 		return nil
 	}
 
 	wd, _ := os.Getwd()
+	root := run.Root
+	if root == "" {
+		root = wd
+	}
 	for idx, step := range steps {
 		command := strings.TrimSpace(step.Run)
 		if command == "" {
@@ -73,7 +97,10 @@ func RunHooks(config Config, event string, stdout, stderr io.Writer) error {
 
 		cmd := exec.Command("bash", "-lc", command)
 		cmd.Dir = wd
-		cmd.Env = append(append(os.Environ(), ProjectScriptEnv(config, wd)...), "GOVARD_HOOK_EVENT="+event)
+		cmd.Env = append(append(environWithout("GOVARD_HOOK_STATUS"), ProjectScriptEnv(config, root)...), "GOVARD_HOOK_EVENT="+event)
+		if run.Status != "" {
+			cmd.Env = append(cmd.Env, "GOVARD_HOOK_STATUS="+run.Status)
+		}
 		if stdout != nil {
 			cmd.Stdout = stdout
 		}

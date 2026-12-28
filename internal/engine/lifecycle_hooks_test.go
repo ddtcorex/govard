@@ -31,7 +31,7 @@ func TestRunHooksExecutesCommands(t *testing.T) {
 	}
 	engine.NormalizeConfig(&cfg, "")
 
-	if err := engine.RunHooks(cfg, engine.HookPreUp, nil, nil); err != nil {
+	if err := engine.RunHooks(cfg, engine.HookRun{Event: engine.HookPreUp, Stdout: nil, Stderr: nil}); err != nil {
 		t.Fatalf("run hooks: %v", err)
 	}
 
@@ -88,10 +88,40 @@ func TestHookReceivesProjectRootAndProfile(t *testing.T) {
 		},
 	}
 	out := &bytes.Buffer{}
-	if err := engine.RunHooks(cfg, engine.HookPreUp, out, io.Discard); err != nil {
+	if err := engine.RunHooks(cfg, engine.HookRun{Event: engine.HookPreUp, Stdout: out, Stderr: io.Discard}); err != nil {
 		t.Fatal(err)
 	}
 	if !strings.HasSuffix(out.String(), root+" upgrade") {
 		t.Fatalf("hook saw %q, want %q", out.String(), root+" upgrade")
+	}
+}
+
+func TestHookStatusIsUnsetUnlessTheRunHasOne(t *testing.T) {
+	t.Setenv("GOVARD_HOOK_STATUS", "inherited")
+	cfg := engine.Config{Hooks: map[string][]engine.HookStep{
+		engine.HookPreUp: {{Run: `printf '%s' "${GOVARD_HOOK_STATUS-unset}"`}},
+	}}
+	for status, want := range map[string]string{"": "unset", "failure": "failure"} {
+		out := &bytes.Buffer{}
+		if err := engine.RunHooks(cfg, engine.HookRun{Event: engine.HookPreUp, Status: status, Stdout: out, Stderr: io.Discard}); err != nil {
+			t.Fatal(err)
+		}
+		if !strings.HasSuffix(out.String(), want) {
+			t.Errorf("status %q: hook saw %q, want %q", status, out.String(), want)
+		}
+	}
+}
+
+// `project delete` can name a project other than the working directory.
+func TestHookRootNamesTheProjectNotTheWorkingDirectory(t *testing.T) {
+	cfg := engine.Config{Hooks: map[string][]engine.HookStep{
+		engine.HookPreDelete: {{Run: `printf '%s' "$GOVARD_PROJECT_ROOT"`}},
+	}}
+	out := &bytes.Buffer{}
+	if err := engine.RunHooks(cfg, engine.HookRun{Event: engine.HookPreDelete, Root: "/srv/other-project", Stdout: out, Stderr: io.Discard}); err != nil {
+		t.Fatal(err)
+	}
+	if !strings.HasSuffix(out.String(), "/srv/other-project") {
+		t.Fatalf("hook saw root %q", out.String())
 	}
 }

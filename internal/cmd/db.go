@@ -395,13 +395,13 @@ func validateDBCommandOptions(subcommand string, options dbCommandOptions) error
 }
 
 func runDBHooks(config engine.Config, pre string, post string, cmd *cobra.Command, action func() error) error {
-	if err := engine.RunHooks(config, pre, cmd.OutOrStdout(), cmd.ErrOrStderr()); err != nil {
+	if err := engine.RunHooks(config, engine.HookRun{Event: pre, Stdout: cmd.OutOrStdout(), Stderr: cmd.ErrOrStderr()}); err != nil {
 		return fmt.Errorf("%s hooks failed: %w", pre, err)
 	}
 	if err := action(); err != nil {
 		return err
 	}
-	if err := engine.RunHooks(config, post, cmd.OutOrStdout(), cmd.ErrOrStderr()); err != nil {
+	if err := engine.RunHooks(config, engine.HookRun{Event: post, Stdout: cmd.OutOrStdout(), Stderr: cmd.ErrOrStderr()}); err != nil {
 		return fmt.Errorf("%s hooks failed: %w", post, err)
 	}
 	return nil

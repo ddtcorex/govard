@@ -84,7 +84,7 @@ framework: magento2
 		AddHostsEntry:             func(string) error { return nil },
 		RemoveHostsEntry:          func(string) error { return nil },
 		IsDomainResolvableLocally: func(string) bool { return true },
-		RunHooks:                  func(engine.Config, string, io.Writer, io.Writer) error { return nil },
+		RunHooks:                  func(engine.Config, engine.HookRun) error { return nil },
 		RefreshPMAActiveProjects:  func() error { return nil },
 	})
 	defer restore()
