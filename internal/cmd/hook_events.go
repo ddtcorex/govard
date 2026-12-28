@@ -57,8 +57,7 @@ func hookEventsFor(cmd *cobra.Command, args []string) []string {
 	if slices.Contains([]string{"completion", "help", "hooks", "version", "__complete", "__completeNoDesc"}, top) {
 		return nil
 	}
-	// The other children of custom are the user's own scripts.
-	if top == "custom" && (len(path) < 2 || path[1].Name() != "list") {
+	if cmd.Annotations[annotationCustomCommand] != "" {
 		return nil
 	}
 

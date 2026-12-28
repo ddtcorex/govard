@@ -41,6 +41,14 @@ func TestExtensionsAndCustomCommandsLifecycle(t *testing.T) {
 	harness.AssertContains(t, helloResult.Stdout, "Hello from .govard/commands/hello")
 	harness.AssertContains(t, helloResult.Stdout, "Args: one two")
 
+	subdirectory := filepath.Join(projectDir, "app")
+	if err := os.MkdirAll(subdirectory, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	rootLevel := env.RunGovard(t, subdirectory, "hello", "three")
+	rootLevel.AssertSuccess(t)
+	harness.AssertContains(t, rootLevel.Stdout, "Args: three")
+
 	fallbackPath := filepath.Join(projectDir, ".govard", "commands", "fallback")
 	fallbackScript := "#!/usr/bin/env bash\nset -euo pipefail\necho \"fallback:$*\"\n"
 	if err := os.WriteFile(fallbackPath, []byte(fallbackScript), 0o644); err != nil {
