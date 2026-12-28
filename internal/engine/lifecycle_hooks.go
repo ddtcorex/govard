@@ -48,6 +48,9 @@ var allowedHookEvents = map[string]struct{}{
 	HookPostDelete:    {},
 }
 
+// hookEventsWithoutContainers fire when the project has no containers.
+var hookEventsWithoutContainers = []string{HookPreUp, HookPostStop, HookPostDelete}
+
 // environWithout is the process environment minus one variable, so that a
 // govard started by a hook does not pass the outer run's value on.
 func environWithout(name string) []string {
@@ -92,7 +95,7 @@ func RunHooks(config Config, run HookRun) error {
 	}
 	for idx, step := range steps {
 		command := strings.TrimSpace(step.Run)
-		if command == "" {
+		if command == "" || step.Disabled {
 			continue
 		}
 

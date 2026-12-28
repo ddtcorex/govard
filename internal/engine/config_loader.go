@@ -82,7 +82,7 @@ func LoadConfigFromDirWithProfile(root string, requireBase bool, profile string)
 			layer = map[string]interface{}{}
 		}
 
-		MergeMap(merged, layer)
+		mergeConfigLayer(merged, layer)
 		loaded = append(loaded, path)
 	}
 
@@ -175,7 +175,7 @@ func LoadRawConfigFromDirWithProfile(root string, requireBase bool, profile stri
 			layer = map[string]interface{}{}
 		}
 
-		MergeMap(merged, layer)
+		mergeConfigLayer(merged, layer)
 		loaded = append(loaded, path)
 	}
 

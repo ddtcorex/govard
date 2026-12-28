@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"path/filepath"
 	"regexp"
+	"slices"
 	"strings"
 
 	"govard/internal/conventions"
@@ -160,8 +161,11 @@ func ValidateConfig(cfg Config) error {
 			return fmt.Errorf("unsupported hook event: %s (valid: %s)", event, strings.Join(HookEventNames(), ", "))
 		}
 		for idx, step := range steps {
-			if strings.TrimSpace(step.Run) == "" {
+			if strings.TrimSpace(step.Run) == "" && !step.Disabled {
 				return fmt.Errorf("hook %s has empty run command at index %d", event, idx)
+			}
+			if strings.TrimSpace(step.Service) != "" && slices.Contains(hookEventsWithoutContainers, event) {
+				return fmt.Errorf("hook %s cannot use service: no container exists at that point (index %d)", event, idx)
 			}
 		}
 	}
