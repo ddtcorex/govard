@@ -203,7 +203,7 @@ remotes:
 	if err != nil {
 		t.Fatalf("load config: %v", err)
 	}
-	if err := engine.RunHooks(cfg, engine.HookPreDeploy, io.Discard, io.Discard); err != nil {
+	if err := engine.RunHooks(cfg, engine.HookRun{Event: engine.HookPreDeploy, Stdout: io.Discard, Stderr: io.Discard}); err != nil {
 		t.Fatalf("run hooks: %v", err)
 	}
 	if _, err := os.Stat(marker); err != nil {

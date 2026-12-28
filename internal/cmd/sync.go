@@ -296,7 +296,7 @@ Case Studies:
 		syncMessage := fmt.Sprintf("Synchronizing %s from '%s' to '%s'...", strings.Join(syncScopes(execOpts), ", "), source, destination)
 		pterm.Info.Println(syncMessage)
 
-		if err := engine.RunHooks(config, engine.HookPreSync, cmd.OutOrStdout(), cmd.ErrOrStderr()); err != nil {
+		if err := engine.RunHooks(config, engine.HookRun{Event: engine.HookPreSync, Stdout: cmd.OutOrStdout(), Stderr: cmd.ErrOrStderr()}); err != nil {
 			return fmt.Errorf("pre-synchronization hooks failed to execute: %w", err)
 		}
 
@@ -338,7 +338,7 @@ Case Studies:
 			}
 		}
 
-		if err := engine.RunHooks(config, engine.HookPostSync, cmd.OutOrStdout(), cmd.ErrOrStderr()); err != nil {
+		if err := engine.RunHooks(config, engine.HookRun{Event: engine.HookPostSync, Stdout: cmd.OutOrStdout(), Stderr: cmd.ErrOrStderr()}); err != nil {
 			return fmt.Errorf("post-synchronization hooks failed to execute: %w", err)
 		}
 

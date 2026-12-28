@@ -410,10 +410,48 @@ settings must be quoted if they look numeric (`php_version: "8.2"`).
 
 **Lifecycle hook events:**
 
-- `pre-up` / `post-up`
-- `pre-down` / `post-down`
-- `pre-deploy` / `post-deploy`
-- `pre-delete` / `post-delete`
+| Events | Triggered by |
+| :--- | :--- |
+| `pre_up` / `post_up` | `up`, `env up` and `restart`. `env start` runs no hooks |
+| `pre_stop` / `post_stop` | `stop`, `down` and `restart` |
+| `pre_sync` / `post_sync` | `sync`, except with `--plan` |
+| `pre_deploy` / `post_deploy` | `deploy`. `post_deploy` also runs after a failed pipeline |
+| `pre_db_connect` / `post_db_connect` | `db connect`, `db query` and `db info` |
+| `pre_db_import` / `post_db_import` | `db import` |
+| `pre_db_dump` / `post_db_dump` | `db dump` |
+| `pre_delete` / `post_delete` | `project delete`. A failure only warns |
+
+A step is `name` and `run`. `run` is a shell command on the host, run through
+`bash -lc` in the directory govard runs in. Steps run in order and the first
+failure stops the command (delete excepted). Apart from `post_deploy`, a `post_`
+event runs only when the command succeeded.
+
+```yaml
+hooks:
+  post_db_import:
+    - name: notify
+      run: ./notify.sh
+```
+
+**Variables for hooks and custom commands:**
+
+| Variable | Value |
+| :--- | :--- |
+| `GOVARD_PROJECT_ROOT` | Project directory |
+| `GOVARD_PROJECT_NAME` | `project_name` |
+| `GOVARD_DOMAIN` | `domain` |
+| `GOVARD_FRAMEWORK` | `framework` |
+| `GOVARD_PROFILE` | Active profile, empty for the default |
+| `GOVARD_HOOK_EVENT` | Hooks only: the event name |
+| `GOVARD_HOOK_STATUS` | `post_deploy` only: `success` or `failure` |
+| `GOVARD_CUSTOM_COMMAND` | Custom commands only: the command name |
+
+A custom command exits with its script's own exit code. Outside a project, or
+with an invalid project config (which warns), it receives only
+`GOVARD_PROJECT_ROOT` (the current directory) and `GOVARD_CUSTOM_COMMAND`.
+
+With `deploy --json`, deploy hook output goes to stderr, so stdout stays one JSON
+document.
 
 ::: tip TIP
 Govard fingerprints `.govard/docker-compose.override.yml`, `.govard/nginx/custom/`, and `.govard/apache/custom/`. If any of them change, the next `env up` auto-re-renders the compose output.

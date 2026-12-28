@@ -410,10 +410,48 @@ phải được quote nếu trông giống số (`php_version: "8.2"`).
 
 **Các sự kiện lifecycle hook:**
 
-- `pre-up` / `post-up`
-- `pre-down` / `post-down`
-- `pre-deploy` / `post-deploy`
-- `pre-delete` / `post-delete`
+| Sự kiện | Được kích hoạt bởi |
+| :--- | :--- |
+| `pre_up` / `post_up` | `up`, `env up` và `restart`. `env start` không chạy hook |
+| `pre_stop` / `post_stop` | `stop`, `down` và `restart` |
+| `pre_sync` / `post_sync` | `sync`, trừ khi dùng `--plan` |
+| `pre_deploy` / `post_deploy` | `deploy`. `post_deploy` cũng chạy sau khi pipeline thất bại |
+| `pre_db_connect` / `post_db_connect` | `db connect`, `db query` và `db info` |
+| `pre_db_import` / `post_db_import` | `db import` |
+| `pre_db_dump` / `post_db_dump` | `db dump` |
+| `pre_delete` / `post_delete` | `project delete`. Lỗi chỉ tạo cảnh báo |
+
+Mỗi bước gồm `name` và `run`. `run` là lệnh shell trên máy host, chạy qua
+`bash -lc` trong thư mục đang chạy govard. Các bước chạy theo thứ tự và lỗi đầu
+tiên sẽ dừng lệnh (trừ khi xóa dự án). Ngoài `post_deploy`, sự kiện `post_` chỉ
+chạy khi lệnh thành công.
+
+```yaml
+hooks:
+  post_db_import:
+    - name: notify
+      run: ./notify.sh
+```
+
+**Biến môi trường cho hook và lệnh tùy chỉnh:**
+
+| Biến | Giá trị |
+| :--- | :--- |
+| `GOVARD_PROJECT_ROOT` | Thư mục dự án |
+| `GOVARD_PROJECT_NAME` | `project_name` |
+| `GOVARD_DOMAIN` | `domain` |
+| `GOVARD_FRAMEWORK` | `framework` |
+| `GOVARD_PROFILE` | Profile đang dùng, rỗng nếu là mặc định |
+| `GOVARD_HOOK_EVENT` | Chỉ cho hook: tên sự kiện |
+| `GOVARD_HOOK_STATUS` | Chỉ cho `post_deploy`: `success` hoặc `failure` |
+| `GOVARD_CUSTOM_COMMAND` | Chỉ cho lệnh tùy chỉnh: tên lệnh |
+
+Lệnh tùy chỉnh trả về đúng exit code của script. Khi chạy ngoài dự án, hoặc khi
+cấu hình dự án không hợp lệ (có cảnh báo), lệnh chỉ nhận `GOVARD_PROJECT_ROOT`
+(thư mục hiện tại) và `GOVARD_CUSTOM_COMMAND`.
+
+Với `deploy --json`, output của hook deploy được ghi ra stderr, nên stdout vẫn là
+một tài liệu JSON duy nhất.
 
 ::: tip GỢI Ý
 Govard tạo mã hash vân tay cho `.govard/docker-compose.override.yml`, `.govard/nginx/custom/`, và `.govard/apache/custom/`. Nếu bất kỳ thứ nào trong số này thay đổi, lệnh `env up` tiếp theo sẽ tự động re-render cấu trúc compose.

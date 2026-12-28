@@ -33,7 +33,7 @@ func stubEnvDependencies(t *testing.T, captured *[]string) {
 		AddHostsEntry:             func(string) error { return nil },
 		RemoveHostsEntry:          func(string) error { return nil },
 		IsDomainResolvableLocally: func(string) bool { return false },
-		RunHooks:                  func(engine.Config, string, io.Writer, io.Writer) error { return nil },
+		RunHooks:                  func(engine.Config, engine.HookRun) error { return nil },
 		RefreshPMAActiveProjects:  func() error { return nil },
 	})
 	t.Cleanup(restore)

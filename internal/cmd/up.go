@@ -305,7 +305,7 @@ func buildUpPipelineStages(cmd *cobra.Command, context *upRuntimeContext) []upPi
 			Name:         "Render",
 			OnFailureTip: "govard doctor --fix",
 			Run: func() error {
-				if err := engine.RunHooks(context.Config, engine.HookPreUp, context.Out, context.Err); err != nil {
+				if err := engine.RunHooks(context.Config, engine.HookRun{Event: engine.HookPreUp, Stdout: context.Out, Stderr: context.Err}); err != nil {
 					return fmt.Errorf("pre-up hooks failed: %w", err)
 				}
 
@@ -511,7 +511,7 @@ func buildUpPipelineStages(cmd *cobra.Command, context *upRuntimeContext) []upPi
 					pterm.Warning.Printf("%v\n", err)
 				}
 
-				if err := engine.RunHooks(context.Config, engine.HookPostUp, context.Out, context.Err); err != nil {
+				if err := engine.RunHooks(context.Config, engine.HookRun{Event: engine.HookPostUp, Stdout: context.Out, Stderr: context.Err}); err != nil {
 					return fmt.Errorf("post-up hooks failed: %w", err)
 				}
 

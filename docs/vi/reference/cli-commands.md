@@ -710,7 +710,7 @@ govard project list
 govard project list --orphans
 govard project open billing
 govard project delete demo
-govard project delete --yes demo
+govard project delete --force demo
 ```
 
 ::: warning CẢNH BÁO
@@ -718,11 +718,11 @@ Lệnh `govard project delete` mặc định sẽ xóa hoàn toàn các volume d
 :::
 
 **Quy trình xóa dự án:**
-1. Chạy các lifecycle hook `pre-delete`.
+1. Chạy các lifecycle hook `pre_delete`.
 2. Thực thi lệnh `docker compose down -v` (xóa container + volume).
 3. Hủy đăng ký các domain trên proxy.
 4. Xóa thông tin dự án khỏi registry (`projects.json`).
-5. Chạy các hook `post-delete`.
+5. Chạy các hook `post_delete`.
 
 ---
 

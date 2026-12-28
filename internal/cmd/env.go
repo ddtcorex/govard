@@ -3,7 +3,6 @@ package cmd
 import (
 	"context"
 	"fmt"
-	"io"
 	"os"
 	"os/exec"
 	"strings"
@@ -30,7 +29,7 @@ type EnvDependenciesForTest struct {
 	AddHostsEntry              func(string) error
 	RemoveHostsEntry           func(string) error
 	IsDomainResolvableLocally  func(string) bool
-	RunHooks                   func(engine.Config, string, io.Writer, io.Writer) error
+	RunHooks                   func(engine.Config, engine.HookRun) error
 	RefreshPMAActiveProjects   func() error
 }
 
@@ -138,8 +137,14 @@ func proxyEnvToCompose(cmd *cobra.Command, args []string) error {
 		if err := proxyEnvToCompose(cmd, []string{"stop"}); err != nil {
 			return err
 		}
+		if err := envDeps.RunHooks(config, engine.HookRun{Event: engine.HookPreUp, Stdout: cmd.OutOrStdout(), Stderr: cmd.ErrOrStderr()}); err != nil {
+			return fmt.Errorf("pre-up hooks failed: %w", err)
+		}
 		if err := startProjectEnvironment(cmd, config, cwd, composePath, args[1:]); err != nil {
 			return err
+		}
+		if err := envDeps.RunHooks(config, engine.HookRun{Event: engine.HookPostUp, Stdout: cmd.OutOrStdout(), Stderr: cmd.ErrOrStderr()}); err != nil {
+			return fmt.Errorf("post-up hooks failed: %w", err)
 		}
 		pterm.Success.Println("✅ Environment restarted.")
 		return nil
@@ -152,7 +157,7 @@ func proxyEnvToCompose(cmd *cobra.Command, args []string) error {
 		pterm.NewStyle(pterm.BgLightBlue, pterm.FgBlack, pterm.Bold).Printf(" %s Govard Environment \n", action)
 		fmt.Fprintln(humanStream)
 
-		if err := envDeps.RunHooks(config, engine.HookPreStop, cmd.OutOrStdout(), cmd.ErrOrStderr()); err != nil {
+		if err := envDeps.RunHooks(config, engine.HookRun{Event: engine.HookPreStop, Stdout: cmd.OutOrStdout(), Stderr: cmd.ErrOrStderr()}); err != nil {
 			return fmt.Errorf("pre-stop hooks failed: %w", err)
 		}
 
@@ -199,7 +204,7 @@ func proxyEnvToCompose(cmd *cobra.Command, args []string) error {
 			}
 		}
 
-		if err := envDeps.RunHooks(config, engine.HookPostStop, cmd.OutOrStdout(), cmd.ErrOrStderr()); err != nil {
+		if err := envDeps.RunHooks(config, engine.HookRun{Event: engine.HookPostStop, Stdout: cmd.OutOrStdout(), Stderr: cmd.ErrOrStderr()}); err != nil {
 			return fmt.Errorf("post-stop hooks failed: %w", err)
 		}
 
