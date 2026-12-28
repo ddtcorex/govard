@@ -710,7 +710,7 @@ govard project list
 govard project list --orphans
 govard project open billing
 govard project delete demo
-govard project delete --yes demo
+govard project delete --force demo
 ```
 
 ::: warning CẢNH BÁO
