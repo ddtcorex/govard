@@ -1,9 +1,11 @@
 package cmd
 
 import (
+	"errors"
 	"fmt"
 	"os"
 	"os/exec"
+	"path/filepath"
 
 	"govard/internal/engine"
 
@@ -100,12 +102,39 @@ func runProjectCustomCommand(projectCommand engine.ProjectCommand, args []string
 	command.Stdin = os.Stdin
 	command.Stdout = os.Stdout
 	command.Stderr = os.Stderr
-	command.Env = append(os.Environ(),
-		"GOVARD_PROJECT_ROOT="+wd,
-		"GOVARD_CUSTOM_COMMAND="+projectCommand.Name,
-	)
+	command.Env = append(append(os.Environ(), customCommandEnv(wd)...), "GOVARD_CUSTOM_COMMAND="+projectCommand.Name)
 	if err := command.Run(); err != nil {
-		return fmt.Errorf("custom command %s failed: %w", projectCommand.Name, err)
+		wrapped := fmt.Errorf("custom command %s failed: %w", projectCommand.Name, err)
+		var exit *exec.ExitError
+		// A script killed by a signal has no exit code of its own.
+		if errors.As(err, &exit) && exit.ExitCode() > 0 {
+			return &scriptExitError{error: wrapped, code: exit.ExitCode()}
+		}
+		return wrapped
 	}
 	return nil
+}
+
+// scriptExitError hands a custom command's own exit code to the process.
+type scriptExitError struct {
+	error
+	code int
+}
+
+func (e *scriptExitError) Unwrap() error { return e.error }
+func (e *scriptExitError) ExitCode() int { return e.code }
+
+// customCommandEnv describes the project at root. A global command also runs
+// outside a project, so without a usable config only the root is set.
+func customCommandEnv(root string) []string {
+	rootOnly := []string{"GOVARD_PROJECT_ROOT=" + root}
+	if _, err := os.Stat(filepath.Join(root, engine.BaseConfigFile)); errors.Is(err, os.ErrNotExist) {
+		return rootOnly
+	}
+	config, _, err := engine.LoadConfigFromDirWithProfile(root, true, engine.ResolveEffectiveProfile(root, ""))
+	if err != nil {
+		pterm.Warning.WithWriter(os.Stderr).Printf("Running without project values: %v\n", err)
+		return rootOnly
+	}
+	return engine.ProjectScriptEnv(config, root)
 }

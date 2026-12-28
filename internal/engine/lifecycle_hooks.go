@@ -46,6 +46,18 @@ var allowedHookEvents = map[string]struct{}{
 	HookPostDelete:    {},
 }
 
+// ProjectScriptEnv is the project description that hooks and custom commands
+// receive.
+func ProjectScriptEnv(config Config, root string) []string {
+	return []string{
+		"GOVARD_PROJECT_ROOT=" + root,
+		"GOVARD_PROJECT_NAME=" + config.ProjectName,
+		"GOVARD_DOMAIN=" + config.Domain,
+		"GOVARD_FRAMEWORK=" + config.Framework,
+		"GOVARD_PROFILE=" + config.Profile,
+	}
+}
+
 func RunHooks(config Config, event string, stdout, stderr io.Writer) error {
 	steps := config.Hooks[event]
 	if len(steps) == 0 {
@@ -61,12 +73,7 @@ func RunHooks(config Config, event string, stdout, stderr io.Writer) error {
 
 		cmd := exec.Command("bash", "-lc", command)
 		cmd.Dir = wd
-		cmd.Env = append(os.Environ(),
-			"GOVARD_HOOK_EVENT="+event,
-			"GOVARD_PROJECT_NAME="+config.ProjectName,
-			"GOVARD_DOMAIN="+config.Domain,
-			"GOVARD_FRAMEWORK="+config.Framework,
-		)
+		cmd.Env = append(append(os.Environ(), ProjectScriptEnv(config, wd)...), "GOVARD_HOOK_EVENT="+event)
 		if stdout != nil {
 			cmd.Stdout = stdout
 		}

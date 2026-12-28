@@ -1307,3 +1307,8 @@ func SetDoctorReportForTest(report engine.DoctorReport) func() {
 		doctorRunDiagnostics = previous
 	}
 }
+
+// RunProjectCustomCommandForTest runs one discovered custom command.
+func RunProjectCustomCommandForTest(command engine.ProjectCommand, args []string) error {
+	return runProjectCustomCommand(command, args)
+}
