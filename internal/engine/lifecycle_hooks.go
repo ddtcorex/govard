@@ -3,6 +3,7 @@ package engine
 import (
 	"fmt"
 	"io"
+	"maps"
 	"os"
 	"os/exec"
 	"slices"
@@ -118,4 +119,9 @@ func RunHooks(config Config, run HookRun) error {
 	}
 
 	return nil
+}
+
+// HookEventNames is every event a `hooks` key may name, sorted.
+func HookEventNames() []string {
+	return slices.Sorted(maps.Keys(allowedHookEvents))
 }

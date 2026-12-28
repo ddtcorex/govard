@@ -157,7 +157,7 @@ func ValidateConfig(cfg Config) error {
 
 	for event, steps := range cfg.Hooks {
 		if _, ok := allowedHookEvents[event]; !ok {
-			return fmt.Errorf("unsupported hook event: %s", event)
+			return fmt.Errorf("unsupported hook event: %s (valid: %s)", event, strings.Join(HookEventNames(), ", "))
 		}
 		for idx, step := range steps {
 			if strings.TrimSpace(step.Run) == "" {

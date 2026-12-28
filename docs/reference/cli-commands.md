@@ -727,11 +727,11 @@ govard project delete --yes demo
 :::
 
 **Deletion process:**
-1. Runs `pre-delete` lifecycle hooks
+1. Runs `pre_delete` lifecycle hooks
 2. Executes `docker compose down -v` (removes containers + volumes)
 3. Unregisters proxy domains
 4. Removes project from registry (`projects.json`)
-5. Runs `post-delete` hooks
+5. Runs `post_delete` hooks
 
 ---
 
