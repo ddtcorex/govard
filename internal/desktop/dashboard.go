@@ -474,6 +474,11 @@ func (s *EnvironmentService) RestartEnvironment(project string) (res string, err
 	}
 	output, err := runGovardCommandForDesktop(root, []string{"env", "restart"})
 	if err != nil {
+		// A hook refused the restart, or failed after it: recreating would do
+		// what was refused, or run every hook again.
+		if strings.Contains(err.Error(), " hooks failed") {
+			return "", fmt.Errorf("environment restart failed: %w", err)
+		}
 		restartErr := err
 		// Fallback if restart fails or is not implemented as expected
 		_, _ = runGovardCommandForDesktop(root, []string{"env", "stop"})

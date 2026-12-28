@@ -16,6 +16,7 @@ import (
 
 var configCmd = &cobra.Command{
 	Annotations: map[string]string{
+		annotationHelpOnly:         "true",
 		runtime.AnnotationRequires: string(runtime.CapNone),
 	},
 	Use:     "config",

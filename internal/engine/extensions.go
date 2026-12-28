@@ -56,10 +56,13 @@ func EnsureExtensionContract(root string, force bool) ([]string, error) {
 # stack:
 #   php_version: "8.4"
 #
+# A file named after an event, such as .govard/hooks/pre_up.sh, runs by
+# itself. YAML is only needed for more steps:
+#
 # hooks:
 #   pre_up:
 #     - name: "Project pre-up"
-#       run: "bash .govard/hooks/pre_up.sh"
+#       run: "echo starting"
 `,
 		},
 		{
@@ -80,6 +83,7 @@ func EnsureExtensionContract(root string, force bool) ([]string, error) {
 			Content: `#!/usr/bin/env bash
 set -euo pipefail
 
+# This file runs by itself before "govard up"; no YAML is needed.
 echo "[govard hook] pre_up: project-specific setup"
 `,
 		},

@@ -13,6 +13,7 @@ import (
 
 var domainCmd = &cobra.Command{
 	Annotations: map[string]string{
+		annotationHelpOnly:         "true",
 		runtime.AnnotationRequires: string(runtime.CapDocker),
 	},
 	Use:   "domain",

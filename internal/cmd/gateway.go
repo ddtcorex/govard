@@ -14,6 +14,7 @@ import (
 
 var gatewayCmd = &cobra.Command{
 	Annotations: map[string]string{
+		annotationHelpOnly:         "true",
 		runtime.AnnotationRequires: string(runtime.CapDocker),
 	},
 	Use:   "gateway",

@@ -33,10 +33,14 @@ var (
 	}
 )
 
+func unsupportedHookEvent(event string) error {
+	return fmt.Errorf("unsupported hook event: %s (valid: %s, or pre_/post_ plus a command name, for example pre_snapshot_restore)", event, strings.Join(HookEventNames(), ", "))
+}
+
 func validateHooks(hooks map[string][]HookStep) error {
 	for event, steps := range hooks {
-		if _, ok := allowedHookEvents[event]; !ok {
-			return fmt.Errorf("unsupported hook event: %s (valid: %s)", event, strings.Join(HookEventNames(), ", "))
+		if !ValidHookEvent(event) {
+			return unsupportedHookEvent(event)
 		}
 		for idx, step := range steps {
 			if strings.TrimSpace(step.Run) == "" && !step.Disabled {

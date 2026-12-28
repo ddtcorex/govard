@@ -57,6 +57,7 @@ govard capabilities --json   # machine-readable (schema_version 1)
 | `govard gateway revoke-key` | `none` |
 | `govard help` | `none` |
 | `govard hooks` | `none` |
+| `govard hooks add` | `none` |
 | `govard hooks list` | `none` |
 | `govard init` | `none` |
 | `govard project list` | `none` |
@@ -113,8 +114,8 @@ Những lệnh có yêu cầu bao gồm `docker` thì đi qua gate: vòng đời
   auto` (nó cấu hình framework bên trong container) và mọi lệnh `govard lock` là
   việc của container: lock file ghi lại version docker/compose đã phân giải và
   digest image của từng service.
-- **Khởi tạo project.** `govard init`, `govard custom list` và
-  `govard hooks list`.
+- **Khởi tạo project.** `govard init`, `govard custom list`,
+  `govard hooks list` và `govard hooks add`.
 - **Registry và domain.** `project list` và `project open` đọc registry (`project list` hiển thị trạng thái `unknown` khi không có Docker);
   `domain list` in ra domain của project; `vscode setup` suy ra cấu hình editor từ
   chính file của project. `project orphans` quét tài nguyên Docker nên vẫn cần runtime.

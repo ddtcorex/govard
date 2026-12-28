@@ -716,11 +716,17 @@ for the step keys and how layers combine.
 ```bash
 govard hooks list
 govard hooks list post_up --json
+govard hooks add pre_snapshot_restore
 ```
 
+`hooks add <event>` creates `.govard/hooks/<event>.sh`, a
+[hook file](/reference/configuration#hook-files) that runs by itself. It never
+overwrites a file, and refuses an event that no command fires.
+
 `hooks list` shows, per event, each step's name, where it runs (`host` or a
-service), its state (`active`, `replaced`, `disabled`), whether it is optional,
-and the file that declares it. It says when hooks are skipped and needs no Docker.
+service), its state (`active`, `replaced`, `disabled`, and for hook files
+`called from YAML` or `unknown`), whether it is optional, and the file that
+declares it. It says when hooks are skipped and needs no Docker.
 
 ### `govard project`
 

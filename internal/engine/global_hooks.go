@@ -26,6 +26,11 @@ type ResolvedHook struct {
 	HookStep
 	Source string
 	State  string
+
+	// Set for a hook file only.
+	path   string
+	shell  string
+	global bool
 }
 
 // HooksSkipped reports whether the caller turned lifecycle hooks off.

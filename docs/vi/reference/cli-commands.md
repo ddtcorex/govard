@@ -707,11 +707,16 @@ về các key của bước và cách gộp các lớp.
 ```bash
 govard hooks list
 govard hooks list post_up --json
+govard hooks add pre_snapshot_restore
 ```
 
+`hooks add <event>` tạo `.govard/hooks/<event>.sh`, một
+[file hook](/vi/reference/configuration#file-hook) tự chạy. Lệnh không bao giờ ghi
+đè file, và từ chối sự kiện mà không lệnh nào kích hoạt.
+
 `hooks list` hiển thị theo từng sự kiện: tên bước, nơi chạy (`host` hoặc một
-service), trạng thái (`active`, `replaced`, `disabled`), có `optional` hay không,
-và file khai báo. Lệnh cũng báo khi hook đang bị bỏ qua, và không cần Docker.
+service), trạng thái (`active`, `replaced`, `disabled`, riêng file hook còn có
+`called from YAML` hoặc `unknown`), có `optional` hay không, và file khai báo. Lệnh cũng báo khi hook đang bị bỏ qua, và không cần Docker.
 
 ### `govard project`
 

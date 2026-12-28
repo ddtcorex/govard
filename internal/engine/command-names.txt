@@ -17,6 +17,13 @@ boot
 bootstrap
 capabilities
 cfg
+cfg auto
+cfg get
+cfg profile
+cfg profile apply
+cfg profile clear
+cfg profile switch
+cfg set
 config
 config auto
 config get
@@ -36,6 +43,10 @@ db info
 db query
 db top
 dbg
+dbg off
+dbg on
+dbg shell
+dbg status
 debug
 debug off
 debug on
@@ -52,6 +63,7 @@ deploy unlock
 desktop
 desktop doctor
 diag
+diag trust
 doctor
 doctor trust
 domain
@@ -79,6 +91,7 @@ env up
 env valkey
 env varnish
 ext
+ext init
 extensions
 extensions init
 frontend
@@ -90,7 +103,9 @@ gateway allow-key
 gateway revoke-key
 gateway status
 gui
+gui doctor
 hooks
+hooks add
 hooks list
 init
 lock
@@ -101,6 +116,14 @@ logs
 open
 opensearch
 prj
+prj del
+prj delete
+prj list
+prj ls
+prj open
+prj orphans
+prj remove
+prj rm
 project
 project del
 project delete
@@ -111,6 +134,14 @@ project orphans
 project remove
 project rm
 projects
+projects del
+projects delete
+projects list
+projects ls
+projects open
+projects orphans
+projects remove
+projects rm
 ps
 rabbitmq
 rabbitmq cli
@@ -121,6 +152,14 @@ redis cli
 redis flush
 redis info
 registry
+registry del
+registry delete
+registry list
+registry ls
+registry open
+registry orphans
+registry remove
+registry rm
 remote
 remote add
 remote audit
@@ -132,6 +171,14 @@ remote list
 remote test
 restart
 rmt
+rmt add
+rmt audit
+rmt audit stats
+rmt audit tail
+rmt copy-id
+rmt exec
+rmt list
+rmt test
 sandbox
 sandbox down
 sandbox reset
@@ -142,6 +189,13 @@ self-update
 sh
 shell
 snap
+snap create
+snap delete
+snap export
+snap list
+snap pull
+snap push
+snap restore
 snapshot
 snapshot create
 snapshot delete

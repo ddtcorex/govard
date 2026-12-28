@@ -4,6 +4,7 @@ import (
 	"go/ast"
 	"go/parser"
 	"go/token"
+	"maps"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -12,6 +13,8 @@ import (
 	"strings"
 	"testing"
 
+	"govard/internal/engine"
+
 	"github.com/spf13/cobra"
 )
 
@@ -19,46 +22,38 @@ import (
 // written against them. See "Command names are a contract" in AGENTS.md.
 
 const (
-	commandNamesFile      = "testdata/command-names.txt"
+	commandNamesFile      = "../engine/command-names.txt"
 	updateCommandNamesEnv = "GOVARD_UPDATE_COMMAND_NAMES"
 )
 
-// argumentDispatched lists the groups that read their subcommand from the
-// arguments, so cobra does not know those names. The value is the source file
-// whose switch handles them.
-var argumentDispatched = map[string]string{
-	"db":       "db.go",
-	"env":      "env.go",
-	"rabbitmq": "rabbitmq.go",
-	"svc":      "svc.go",
-	"test":     "test_project.go",
-	"varnish":  "varnish.go",
-}
-
 var validCommandName = regexp.MustCompile(`^[a-z0-9]+(-[a-z0-9]+)*$`)
 
-// commandNames maps every callable name, aliases included, to the canonical
-// name of the command it reaches.
+// commandNames maps every callable name, aliases of every level included, to
+// the canonical name of the command it reaches.
 func commandNames(root *cobra.Command) map[string]string {
 	names := map[string]string{}
-	var visit func(parent *cobra.Command, prefix string)
-	visit = func(parent *cobra.Command, prefix string) {
+	var visit func(parent *cobra.Command, prefixes []string, canonical string)
+	visit = func(parent *cobra.Command, prefixes []string, canonical string) {
 		for _, child := range parent.Commands() {
 			// cobra adds help and completion on first execution, and the
 			// children of custom are the user's own scripts.
-			if prefix == "" && (child.Name() == "help" || child.Name() == "completion") {
+			if canonical == "" && (child.Name() == "help" || child.Name() == "completion") {
 				continue
 			}
-			if prefix == "custom " && child != customListCmd {
+			if canonical == "custom " && child != customListCmd {
 				continue
 			}
-			for _, name := range append([]string{child.Name()}, child.Aliases...) {
-				names[prefix+name] = prefix + child.Name()
+			next := []string{}
+			for _, prefix := range prefixes {
+				for _, name := range append([]string{child.Name()}, child.Aliases...) {
+					names[prefix+name] = canonical + child.Name()
+					next = append(next, prefix+name+" ")
+				}
 			}
-			visit(child, prefix+child.Name()+" ")
+			visit(child, next, canonical+child.Name()+" ")
 		}
 	}
-	visit(root, "")
+	visit(root, []string{""}, "")
 	return names
 }
 
@@ -79,25 +74,19 @@ func diffCommandNames(published []string, current map[string]string) (broken, un
 	return broken, unrecorded
 }
 
-// hookEventName is the hook event of a canonical command name. The root
-// shortcuts and their env form are one event.
-func hookEventName(name string) string {
-	return strings.NewReplacer(" ", "_", "-", "_").Replace(strings.TrimPrefix(name, "env "))
-}
-
-// eventCollisions returns canonical names that would share an event without
-// being the same command.
+// eventCollisions returns names that would share an event without being the
+// same command.
 func eventCollisions(current map[string]string) []string {
 	owner := map[string]string{}
 	collisions := []string{}
-	canonical := []string{}
-	for _, name := range current {
-		canonical = append(canonical, name)
+	names := []string{}
+	for name := range current {
+		names = append(names, name)
 	}
-	slices.Sort(canonical)
-	for _, name := range slices.Compact(canonical) {
-		event := hookEventName(name)
-		command := strings.TrimPrefix(name, "env ")
+	slices.Sort(names)
+	for _, name := range names {
+		event := engine.HookEventName(name)
+		command := strings.TrimPrefix(current[name], "env ")
 		if previous, taken := owner[event]; taken && previous != command {
 			collisions = append(collisions, previous+" / "+command+" -> "+event)
 			continue
@@ -107,20 +96,22 @@ func eventCollisions(current map[string]string) []string {
 	return collisions
 }
 
-// dispatchedNames reads the string cases of every subcommand switch in file.
-func dispatchedNames(t *testing.T, file string) []string {
+// dispatchedCases reads the string cases of every subcommand switch in file,
+// one group per case clause.
+func dispatchedCases(t *testing.T, file string) [][]string {
 	t.Helper()
 	parsed, err := parser.ParseFile(token.NewFileSet(), file, nil, 0)
 	if err != nil {
 		t.Fatalf("parse %s: %v", file, err)
 	}
-	names := []string{}
+	cases := [][]string{}
 	ast.Inspect(parsed, func(node ast.Node) bool {
 		statement, ok := node.(*ast.SwitchStmt)
 		if !ok || !isSubcommandTag(statement.Tag) {
 			return true
 		}
 		for _, clause := range statement.Body.List {
+			names := []string{}
 			for _, expression := range clause.(*ast.CaseClause).List {
 				if literal, ok := expression.(*ast.BasicLit); ok && literal.Kind == token.STRING {
 					if value, err := strconv.Unquote(literal.Value); err == nil {
@@ -128,13 +119,49 @@ func dispatchedNames(t *testing.T, file string) []string {
 					}
 				}
 			}
+			if len(names) > 0 {
+				cases = append(cases, names)
+			}
 		}
 		return true
 	})
-	if len(names) == 0 {
-		t.Fatalf("%s has no subcommand switch; update argumentDispatched", file)
+	if len(cases) == 0 {
+		t.Fatalf("%s has no subcommand switch; update dispatchGroups", file)
 	}
-	return names
+	return cases
+}
+
+// TestDispatchTableMatchesTheSwitches keeps the production table and the code
+// that reads subcommands from arguments the same.
+func TestDispatchTableMatchesTheSwitches(t *testing.T) {
+	sources := map[string]string{
+		"db": "db.go", "env": "env.go", "rabbitmq": "rabbitmq.go",
+		"svc": "svc.go", "test": "test_project.go", "varnish": "varnish.go",
+	}
+	if len(sources) != len(dispatchGroups) {
+		t.Fatalf("dispatchGroups has %d groups, the test knows %d", len(dispatchGroups), len(sources))
+	}
+	for group, file := range sources {
+		want := map[string]bool{}
+		for _, names := range dispatchedCases(t, file) {
+			// Only the test group gives two names to one action. Elsewhere a
+			// shared clause holds separate commands.
+			if group == "test" {
+				want[strings.Join(names, " ")] = true
+				continue
+			}
+			for _, name := range names {
+				want[name] = true
+			}
+		}
+		got := map[string]bool{}
+		for _, names := range dispatchGroups[group] {
+			got[strings.Join(names, " ")] = true
+		}
+		if !maps.Equal(got, want) {
+			t.Errorf("%s: table %v, switch %v", group, got, want)
+		}
+	}
 }
 
 func isSubcommandTag(tag ast.Expr) bool {
@@ -151,10 +178,12 @@ func isSubcommandTag(tag ast.Expr) bool {
 func liveCommandNames(t *testing.T) map[string]string {
 	t.Helper()
 	names := commandNames(rootCmd)
-	for group, file := range argumentDispatched {
-		for _, sub := range dispatchedNames(t, file) {
-			if _, registered := names[group+" "+sub]; !registered {
-				names[group+" "+sub] = group + " " + sub
+	for group, cases := range dispatchGroups {
+		for _, aliases := range cases {
+			for _, sub := range aliases {
+				if _, registered := names[group+" "+sub]; !registered {
+					names[group+" "+sub] = group + " " + aliases[0]
+				}
 			}
 		}
 	}

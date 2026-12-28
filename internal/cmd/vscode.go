@@ -87,20 +87,7 @@ func initVSCodeCommands() {
 				config := loadConfig()
 				target := engine.ResolveToolTarget(config, "")
 				runErr := RunInContainerAt(target.ContainerName, target.User, target.Workdir, vc.Binary, append(vc.PrependArgs, args...), false)
-				if runErr == nil {
-					return nil
-				}
-				if code, ok := toolExitCode(runErr); ok {
-					// The tool ran and exited non-zero on its own terms (e.g.
-					// phpcs/phpstan exit 1 when they find issues, not because
-					// anything failed to run). Exit with that code directly
-					// instead of returning it to Cobra: Execute() would print
-					// it via pterm, which writes to stdout and would corrupt
-					// machine-readable output (e.g. --report=json) that the
-					// tool already flushed there.
-					os.Exit(code)
-				}
-				return runErr
+				return toolResultError(runErr)
 			},
 		}
 		vscodeCmd.AddCommand(cmd)
@@ -122,6 +109,25 @@ func toolExitCode(err error) (int, bool) {
 	}
 	return 0, false
 }
+
+// toolResultError keeps the tool's own exit status without printing anything:
+// a tool that exits non-zero on its own terms (phpcs/phpstan exit 1 when they
+// find issues) has already flushed its output, which may be machine-readable.
+func toolResultError(err error) error {
+	if code, ok := toolExitCode(err); ok {
+		return &reportedExitError{error: err, code: code}
+	}
+	return err
+}
+
+type reportedExitError struct {
+	error
+	code int
+}
+
+func (e *reportedExitError) Unwrap() error         { return e.error }
+func (e *reportedExitError) ExitCode() int         { return e.code }
+func (e *reportedExitError) AlreadyReported() bool { return true }
 
 // findProjectRootUpward walks up from the current working directory looking
 // for .govard.yml, returning the first directory that contains one.

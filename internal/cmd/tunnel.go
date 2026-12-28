@@ -86,6 +86,7 @@ var tunnelCmd = &cobra.Command{
 	// signals one recorded pid and `status` reads one record (#469), so the
 	// group itself needs nothing.
 	Annotations: map[string]string{
+		annotationHelpOnly:         "true",
 		runtime.AnnotationRequires: string(runtime.CapNone),
 	},
 	Use:   "tunnel",
