@@ -17,6 +17,7 @@ var lockDependencies = engine.LockDependencies{}
 
 var lockCmd = &cobra.Command{
 	Annotations: map[string]string{
+		annotationHelpOnly: "true",
 		// The lock file records the resolved runtime environment: docker and
 		// compose versions plus the digest of every service image. Generating,
 		// checking, and diffing all read that environment through

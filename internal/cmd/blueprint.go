@@ -12,6 +12,7 @@ import (
 
 var blueprintCmd = &cobra.Command{
 	Annotations: map[string]string{
+		annotationHelpOnly:         "true",
 		runtime.AnnotationRequires: string(runtime.CapNone),
 	},
 	Use:   "blueprint",
@@ -22,8 +23,9 @@ var blueprintCmd = &cobra.Command{
 }
 
 var blueprintCacheCmd = &cobra.Command{
-	Use:   "cache",
-	Short: "Manage remote blueprint registry cache",
+	Annotations: map[string]string{annotationHelpOnly: "true"},
+	Use:         "cache",
+	Short:       "Manage remote blueprint registry cache",
 	Run: func(cmd *cobra.Command, args []string) {
 		_ = cmd.Help()
 	},

@@ -135,7 +135,7 @@ func TestUnknownHookEventListsValidNames(t *testing.T) {
 	}
 	engine.NormalizeConfig(&cfg, "")
 	err := engine.ValidateConfig(cfg)
-	want := "unsupported hook event: pre-up (valid: post_db_connect, post_db_dump, post_db_import, post_delete, post_deploy, post_stop, post_sync, post_up, pre_db_connect, pre_db_dump, pre_db_import, pre_delete, pre_deploy, pre_stop, pre_sync, pre_up)"
+	want := "unsupported hook event: pre-up (valid: post_db_connect, post_db_dump, post_db_import, post_delete, post_deploy, post_stop, post_sync, post_up, pre_db_connect, pre_db_dump, pre_db_import, pre_delete, pre_deploy, pre_stop, pre_sync, pre_up, or pre_/post_ plus a command name, for example pre_snapshot_restore)"
 	if err == nil || err.Error() != want {
 		t.Fatalf("error = %v, want %q", err, want)
 	}

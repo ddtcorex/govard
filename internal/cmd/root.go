@@ -136,6 +136,7 @@ func Execute() {
 	// SetContext rather than ExecuteContext: the error envelope below needs the
 	// command ExecuteC reports, and ExecuteContext does not return it.
 	rootCmd.SetContext(ctx)
+	installHookEvents(rootCmd)
 	executed, err := rootCmd.ExecuteC()
 	if err == nil {
 		return

@@ -74,8 +74,12 @@ func ProjectScriptEnv(config Config, root string) []string {
 
 // HookRun is one firing of a lifecycle event.
 type HookRun struct {
-	Event  string
-	Status string
+	Event string
+	// Aliases are older names of Event. The first name that has a step runs.
+	Aliases []string
+	Status  string
+	// OutsideProject leaves out the project values and refuses service steps.
+	OutsideProject bool
 	// Root is the project the hooks describe; empty means the working directory.
 	Root   string
 	Stdout io.Writer
@@ -84,16 +88,18 @@ type HookRun struct {
 
 func RunHooks(config Config, run HookRun) error {
 	event, stdout, stderr := run.Event, run.Stdout, run.Stderr
-	if HooksSkipped() {
+	active := ActiveHookEvents()
+	if HooksSkipped() || slices.Contains(active, event) {
 		return nil
 	}
-	steps, err := EffectiveHooks(config, event)
+	steps, err := hookSteps(config, run)
 	if err != nil {
 		return err
 	}
 	if len(steps) == 0 {
 		return nil
 	}
+	active = append(active, event)
 
 	wd, _ := os.Getwd()
 	root := run.Root
@@ -111,19 +117,26 @@ func RunHooks(config Config, run HookRun) error {
 			continue
 		}
 
-		vars := append(ProjectScriptEnv(config, root), "GOVARD_HOOK_EVENT="+event)
+		vars := []string{"GOVARD_PROJECT_ROOT=" + root}
+		if !run.OutsideProject {
+			vars = ProjectScriptEnv(config, root)
+		}
+		vars = append(vars, "GOVARD_HOOK_EVENT="+event)
 		if run.Status != "" {
 			vars = append(vars, "GOVARD_HOOK_STATUS="+run.Status)
 		}
 
 		var err error
 		service := strings.TrimSpace(step.Service)
-		if service != "" {
+		if service != "" && run.OutsideProject {
+			err = fmt.Errorf("service %s needs a project (.govard.yml) in the working directory", service)
+		} else if service != "" {
 			err = runContainerHook(config, step.HookStep, service, command, root, vars, run)
 		} else {
 			cmd := exec.Command("bash", "-lc", command)
 			cmd.Dir = wd
 			cmd.Env = append(environWithout("GOVARD_HOOK_STATUS"), vars...)
+			cmd.Env = append(cmd.Env, ActiveHooksEnv+"="+strings.Join(active, ","))
 			if stdout != nil {
 				cmd.Stdout = stdout
 			}
@@ -148,14 +161,43 @@ func RunHooks(config Config, run HookRun) error {
 		if !step.Optional {
 			return err
 		}
-		warnings := stderr
-		if warnings == nil {
-			warnings = os.Stderr
-		}
-		_, _ = fmt.Fprintf(warnings, "Warning: optional %v\n", err)
+		_, _ = fmt.Fprintf(hookWarnings(stderr), "Warning: optional %v\n", err)
 	}
 
 	return nil
+}
+
+// hookSteps is the steps of the first of the run's names that has a runnable
+// one, with a warning for the other names that do too.
+func hookSteps(config Config, run HookRun) ([]ResolvedHook, error) {
+	var chosen []ResolvedHook
+	var name string
+	var ignored []string
+	for _, event := range append([]string{run.Event}, run.Aliases...) {
+		steps, err := EffectiveHooks(config, event)
+		if err != nil {
+			return nil, err
+		}
+		if !slices.ContainsFunc(steps, func(step ResolvedHook) bool { return step.State == HookStateActive }) {
+			continue
+		}
+		if name == "" {
+			chosen, name = steps, event
+		} else {
+			ignored = append(ignored, event)
+		}
+	}
+	if len(ignored) > 0 {
+		_, _ = fmt.Fprintf(hookWarnings(run.Stderr), "Warning: hooks for %s run, those for %s do not\n", name, strings.Join(ignored, ", "))
+	}
+	return chosen, nil
+}
+
+func hookWarnings(stderr io.Writer) io.Writer {
+	if stderr == nil {
+		return os.Stderr
+	}
+	return stderr
 }
 
 // runContainerHook runs one step through `docker compose exec`. Its stdin is

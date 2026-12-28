@@ -29,6 +29,8 @@ func TestDocumentedHookEventsExist(t *testing.T) {
 			t.Fatalf("%s lacks %q", page, heading)
 		}
 		section, _, _ = strings.Cut(section, "\n:::")
+		// Command events have their own section, with names beyond the built-in ones.
+		section, _, _ = strings.Cut(section, "\n#### ")
 		var documented []string
 		for _, match := range documentedHookName.FindAllStringSubmatch(section, -1) {
 			documented = append(documented, match[1])

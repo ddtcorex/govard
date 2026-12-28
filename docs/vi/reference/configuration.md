@@ -422,7 +422,8 @@ phải được quote nếu trông giống số (`php_version: "8.2"`).
 | `pre_delete` / `post_delete` | `project delete`. Lỗi chỉ tạo cảnh báo |
 
 Các bước chạy theo thứ tự và lỗi đầu tiên sẽ dừng lệnh (trừ khi xóa dự án).
-Ngoài `post_deploy`, sự kiện `post_` chỉ chạy khi lệnh thành công.
+Ngoài `post_deploy`, sự kiện `post_` trong bảng này chỉ chạy khi lệnh thành
+công. Mọi lệnh khác cũng có sự kiện, xem [Sự kiện theo lệnh](#su-kien-theo-lenh).
 
 ```yaml
 hooks:
@@ -490,7 +491,8 @@ nơi chạy và trạng thái.
 | `GOVARD_FRAMEWORK` | `framework` |
 | `GOVARD_PROFILE` | Profile đang dùng, rỗng nếu là mặc định |
 | `GOVARD_HOOK_EVENT` | Chỉ cho hook: tên sự kiện |
-| `GOVARD_HOOK_STATUS` | Chỉ cho `post_deploy`: `success` hoặc `failure` |
+| `GOVARD_HOOK_STATUS` | `post_deploy` và sự kiện `post_` theo lệnh: `success` hoặc `failure` |
+| `GOVARD_ACTIVE_HOOKS` | Chỉ cho hook: các sự kiện đang chạy, để govard do hook khởi chạy không kích hoạt lại |
 | `GOVARD_SKIP_HOOKS` | Do bạn đặt: `1` hoặc `true` để bỏ qua lifecycle hook |
 | `GOVARD_CUSTOM_COMMAND` | Chỉ cho lệnh tùy chỉnh: tên lệnh |
 
@@ -500,6 +502,36 @@ cấu hình dự án không hợp lệ (có cảnh báo), lệnh chỉ nhận `G
 
 Với `deploy --json`, output của hook deploy được ghi ra stderr, nên stdout vẫn là
 một tài liệu JSON duy nhất.
+
+#### Sự kiện theo lệnh {#su-kien-theo-lenh}
+
+Mỗi lệnh có một sự kiện `pre_` và một sự kiện `post_` đặt theo tên lệnh:
+`config get` là `config_get`, `snapshot restore` là `snapshot_restore`, dấu gạch
+ngang đổi thành gạch dưới. Lệnh tắt ở gốc và dạng `env` của nó là cùng một sự
+kiện (`env ps` là `ps`). Tên bí danh (alias) cũng dùng được (`pre_cfg_get`), nên
+lệnh đổi tên vẫn chạy hook của bạn; khi cả hai tên đều có bước, chỉ tên chính
+của lệnh chạy và govard cảnh báo.
+
+::: warning
+Từ nay mọi lệnh govard chạy trong thư mục dự án đều chạy hook của dự án đó. Với
+bản clone bạn không tin cậy, hãy chạy `govard hooks list` trước.
+:::
+
+- Bước `pre_` lỗi thì lệnh dừng. Bước `post_` chạy cả khi thành công lẫn thất
+  bại, kể cả sau Ctrl-C, với `GOVARD_HOOK_STATUS`. Lỗi của chính lệnh được ưu
+  tiên hơn lỗi của hook.
+- Toàn bộ output của các hook này đi ra stderr, nên stdout vẫn parse được.
+- Các sự kiện trong bảng phía trên giữ nguyên vị trí và quy tắc `post_`, và
+  không chạy lần thứ hai.
+- Chỉ lệnh bạn gõ mới kích hoạt sự kiện. Lệnh mà govard khởi chạy thành tiến
+  trình mới, như `bootstrap` gọi `env up`, kích hoạt sự kiện riêng của nó.
+- `help`, `version`, shell completion, `hooks`, script `custom` của bạn, lệnh
+  chuyển thẳng cho Compose như `env exec`, yêu cầu trợ giúp và các lệnh chỉ in
+  trợ giúp không có sự kiện.
+- Ngoài dự án chỉ hook toàn cục chạy, trên host, và `GOVARD_PROJECT_ROOT` là
+  biến dự án duy nhất.
+- Khi cấu hình dự án không nạp được, không sự kiện theo lệnh nào chạy, nên
+  `config set` và `doctor` vẫn sửa được.
 
 ::: tip GỢI Ý
 Govard tạo mã hash vân tay cho `.govard/docker-compose.override.yml`, `.govard/nginx/custom/`, và `.govard/apache/custom/`. Nếu bất kỳ thứ nào trong số này thay đổi, lệnh `env up` tiếp theo sẽ tự động re-render cấu trúc compose.

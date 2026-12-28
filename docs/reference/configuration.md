@@ -422,7 +422,9 @@ settings must be quoted if they look numeric (`php_version: "8.2"`).
 | `pre_delete` / `post_delete` | `project delete`. A failure only warns |
 
 Steps run in order and the first failure stops the command (delete excepted).
-Apart from `post_deploy`, a `post_` event runs only when the command succeeded.
+Apart from `post_deploy`, a `post_` event in this table runs only when the
+command succeeded. Every other command has events too, see
+[Command events](#command-events).
 
 ```yaml
 hooks:
@@ -491,7 +493,8 @@ target and state.
 | `GOVARD_FRAMEWORK` | `framework` |
 | `GOVARD_PROFILE` | Active profile, empty for the default |
 | `GOVARD_HOOK_EVENT` | Hooks only: the event name |
-| `GOVARD_HOOK_STATUS` | `post_deploy` only: `success` or `failure` |
+| `GOVARD_HOOK_STATUS` | `post_deploy` and `post_` command events: `success` or `failure` |
+| `GOVARD_ACTIVE_HOOKS` | Hooks only: the events now running, so a govard started by a hook does not fire them again |
 | `GOVARD_SKIP_HOOKS` | Set by you: `1` or `true` skips lifecycle hooks |
 | `GOVARD_CUSTOM_COMMAND` | Custom commands only: the command name |
 
@@ -501,6 +504,36 @@ with an invalid project config (which warns), it receives only
 
 With `deploy --json`, deploy hook output goes to stderr, so stdout stays one JSON
 document.
+
+#### Command events
+
+Every command has a `pre_` and a `post_` event named after it: `config get` is
+`config_get`, `snapshot restore` is `snapshot_restore`, and hyphens become
+underscores. The root shortcuts and their `env` form are one event (`env ps` is
+`ps`). An alias works too (`pre_cfg_get`), so a renamed command keeps running
+your hook; when both names have steps, only the command's own name runs and
+govard warns.
+
+::: warning
+Any govard command you run in a project directory now runs that project's hooks.
+In a clone you do not trust, run `govard hooks list` first.
+:::
+
+- A failing `pre_` step stops the command. `post_` steps run after success and
+  failure, also after Ctrl-C, with `GOVARD_HOOK_STATUS`. The command's own error
+  wins over a hook error.
+- All output of these hooks goes to stderr, so stdout stays parseable.
+- The events in the table above keep their place and their `post_` rule, and do
+  not fire a second time.
+- Only the command you typed fires. A command that govard starts as a new
+  process, as `bootstrap` does with `env up`, fires its own.
+- `help`, `version`, shell completion, `hooks`, your own `custom` scripts,
+  Compose pass-through such as `env exec`, help requests and commands that only
+  print help have no events.
+- Outside a project only the global hooks run, on the host, and
+  `GOVARD_PROJECT_ROOT` is the only project variable.
+- With a project config that does not load, no command event runs, so
+  `config set` and `doctor` can still repair it.
 
 ::: tip TIP
 Govard fingerprints `.govard/docker-compose.override.yml`, `.govard/nginx/custom/`, and `.govard/apache/custom/`. If any of them change, the next `env up` auto-re-renders the compose output.

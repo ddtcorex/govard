@@ -319,7 +319,7 @@ is a bug, and `docs/reference/docker-free.md` is the enforced list.
 ### Command names are a contract
 
 Users write scripts and hooks against command names, so a name merged to
-`master` is permanent. `internal/cmd/testdata/command-names.txt` lists every
+`master` is permanent. `internal/engine/command-names.txt` lists every
 published name, aliases and argument-dispatched ones (`db import`) included.
 Docker Compose pass-through (`env exec`) and users' own `custom` commands are
 not part of it.
@@ -335,7 +335,10 @@ not part of it.
   same commit and call it a breaking change in the PR body. Never delete a line
   to make a test pass.
 - A group that reads its subcommand from arguments must be listed in
-  `argumentDispatched` in the test file, or its names go unchecked.
+  `dispatchGroups` in `internal/cmd/hook_events.go`, or its names go unchecked
+  and fire no hook events.
+- A published name is also a hook event name (`engine.ValidHookEvent`), and the
+  file is embedded so that the desktop app accepts it too.
 
 | Guard in `internal/cmd/command_names_test.go` | Fails when |
 | :--- | :--- |

@@ -7,6 +7,7 @@ import (
 	"net/http"
 	"os"
 	"os/exec"
+	"slices"
 	"strings"
 	"time"
 
@@ -1317,3 +1318,60 @@ func RunProjectCustomCommandForTest(command engine.ProjectCommand, args []string
 func TuneProjectProfileForTest() DoctorFixResult {
 	return tuneProjectProfileCore(engine.DoctorCheck{}, true, true)
 }
+
+// InstallHookEventsForTest wraps a command tree as Execute does.
+func InstallHookEventsForTest(root *cobra.Command) { installHookEvents(root) }
+
+// UnmarkHookEventsForTest forgets that command was wrapped, after a test
+// replaced its RunE.
+func UnmarkHookEventsForTest(command *cobra.Command) {
+	delete(command.Annotations, annotationHooksFired)
+}
+
+// WrapRootForTest wraps the real command tree and returns its undo.
+func WrapRootForTest() func() {
+	var undo []func()
+	var visit func(*cobra.Command)
+	visit = func(command *cobra.Command) {
+		for _, child := range command.Commands() {
+			visit(child)
+		}
+		run, runE := command.Run, command.RunE
+		if command.Annotations[annotationHooksFired] == "" {
+			undo = append(undo, func() {
+				command.Run, command.RunE = run, runE
+				delete(command.Annotations, annotationHooksFired)
+			})
+		}
+	}
+	visit(rootCmd)
+	installHookEvents(rootCmd)
+	return func() {
+		for _, restore := range undo {
+			restore()
+		}
+	}
+}
+
+// HookEventsForTest exposes hookEventsFor.
+func HookEventsForTest(command *cobra.Command, args []string) []string {
+	return hookEventsFor(command, args)
+}
+
+// HasNoHookEventsForTest reports whether a published name is one that fires
+// nothing on purpose: an excluded command, a help-only one, or a group.
+func HasNoHookEventsForTest(name string, command *cobra.Command, rest []string) bool {
+	first, _, _ := strings.Cut(name, " ")
+	switch {
+	case first == "version" || first == "hooks":
+		return true
+	case command.Annotations[annotationHelpOnly] != "" || !command.Runnable():
+		return true
+	case dispatchGroups[command.Name()] != nil || slices.Contains(serviceCommands, command.Name()):
+		return len(rest) == 0
+	}
+	return false
+}
+
+// ToolResultErrorForTest exposes toolResultError.
+func ToolResultErrorForTest(err error) error { return toolResultError(err) }
