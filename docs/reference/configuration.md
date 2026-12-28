@@ -404,7 +404,7 @@ settings must be quoted if they look numeric (`php_version: "8.2"`).
 | :--- | :--- |
 | `.govard/docker-compose.override.yml` | Compose overrides merged after framework includes |
 | `.govard/commands/*` | Custom commands exposed via `govard custom` |
-| `.govard/hooks/*` | Scripts referenced by `hooks.*.run` |
+| `.govard/hooks/*` | [Hook files](#hook-files) that run by themselves, and scripts referenced by `hooks.*.run` |
 | `.govard/nginx/custom/*.conf` | Extra nginx directives included inside the rendered `server {}` block (nginx web server only) |
 | `.govard/apache/custom/*.conf` | Extra Apache directives included inside the rendered `<VirtualHost>` block (Apache and hybrid web-server modes) |
 
@@ -534,6 +534,40 @@ In a clone you do not trust, run `govard hooks list` first.
   `GOVARD_PROJECT_ROOT` is the only project variable.
 - With a project config that does not load, no command event runs, so
   `config set` and `doctor` can still repair it.
+
+#### Hook files
+
+A script named after an event runs by itself, with nothing to declare:
+
+```text
+.govard/hooks/post_up.sh                this project
+~/.govard/hooks/post_db_import.sh       every project
+```
+
+`govard hooks add <event>` creates the project file under the command's own
+name. Order for one event: the global file, the YAML steps, the project file.
+
+- A file runs on the host as `bash <file>`, so it needs no executable bit. Its
+  output goes to stderr.
+- A line that starts with `## Service: php`, within the first 20 lines, runs the
+  file in that container instead: its content goes to `bash -c` when the first
+  line names bash, else to `sh -c`. Nothing has to be mounted. It must use LF line
+  endings.
+- A file that a YAML step calls, in any layer, does not run by itself, even when
+  that step is replaced or disabled.
+- A step named after the file turns it off, the project and the global one:
+
+```yaml
+hooks:
+  post_up:
+    - name: post_up.sh
+      disabled: true
+```
+
+- Only `pre_*.sh` and `post_*.sh` are hook files; other files in the directory
+  are helpers. Outside a project only the global file runs.
+- A `pre_up.sh` that an earlier `extensions init` left behind now runs on
+  `govard up`.
 
 ::: tip TIP
 Govard fingerprints `.govard/docker-compose.override.yml`, `.govard/nginx/custom/`, and `.govard/apache/custom/`. If any of them change, the next `env up` auto-re-renders the compose output.

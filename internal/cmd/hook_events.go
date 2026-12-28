@@ -133,6 +133,43 @@ func asksForHelp(cmd *cobra.Command, args []string) bool {
 	return false
 }
 
+// commandEvents maps every event a command fires, without pre_ or post_, to the
+// event under the command's own name.
+func commandEvents(root *cobra.Command) map[string]string {
+	events := map[string]string{}
+	add := func(command *cobra.Command, args []string) {
+		names := hookEventsFor(command, args)
+		for _, event := range names {
+			events[event] = names[0]
+		}
+	}
+	var visit func(*cobra.Command)
+	visit = func(command *cobra.Command) {
+		for _, child := range command.Commands() {
+			visit(child)
+		}
+		if !command.Runnable() {
+			return
+		}
+		cases, dispatches := dispatchGroups[command.Name()]
+		if !dispatches {
+			// Service commands fire only with arguments.
+			add(command, []string{"x"})
+			return
+		}
+		for _, aliases := range cases {
+			for _, alias := range aliases {
+				add(command, []string{alias})
+			}
+		}
+		if command.Name() == "env" {
+			add(command, []string{"ps"})
+		}
+	}
+	visit(root)
+	return events
+}
+
 // installHookEvents wraps every command once, before cobra runs.
 func installHookEvents(root *cobra.Command) {
 	for _, child := range root.Commands() {

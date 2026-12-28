@@ -404,7 +404,7 @@ phải được quote nếu trông giống số (`php_version: "8.2"`).
 | :--- | :--- |
 | `.govard/docker-compose.override.yml` | Ghi đè Compose được merge sau khi include framework |
 | `.govard/commands/*` | Các lệnh tùy chỉnh được hiển thị qua `govard custom` |
-| `.govard/hooks/*` | Các script được tham chiếu bởi `hooks.*.run` |
+| `.govard/hooks/*` | [File hook](#file-hook) tự chạy, và các script được tham chiếu bởi `hooks.*.run` |
 | `.govard/nginx/custom/*.conf` | Directive nginx bổ sung, được include vào bên trong `server {}` đã render (chỉ áp dụng cho nginx) |
 | `.govard/apache/custom/*.conf` | Directive Apache bổ sung, được include vào bên trong `<VirtualHost>` đã render (chỉ áp dụng cho Apache) |
 
@@ -532,6 +532,40 @@ bản clone bạn không tin cậy, hãy chạy `govard hooks list` trước.
   biến dự án duy nhất.
 - Khi cấu hình dự án không nạp được, không sự kiện theo lệnh nào chạy, nên
   `config set` và `doctor` vẫn sửa được.
+
+#### File hook {#file-hook}
+
+Script đặt tên theo sự kiện sẽ tự chạy, không cần khai báo gì:
+
+```text
+.govard/hooks/post_up.sh                dự án này
+~/.govard/hooks/post_db_import.sh       mọi dự án
+```
+
+`govard hooks add <event>` tạo file của dự án theo tên chính của lệnh. Thứ tự
+cho một sự kiện: file toàn cục, các bước YAML, file của dự án.
+
+- File chạy trên host bằng `bash <file>`, nên không cần quyền thực thi. Output đi
+  ra stderr.
+- Một dòng bắt đầu bằng `## Service: php`, trong 20 dòng đầu, khiến file chạy
+  trong container đó: nội dung được đưa vào `bash -c` khi dòng đầu nêu bash,
+  ngược lại vào `sh -c`. Không cần mount gì. File phải dùng xuống dòng kiểu LF.
+- File được một bước YAML ở bất kỳ lớp nào gọi tới sẽ không tự chạy, kể cả khi
+  bước đó đã bị thay thế hoặc tắt.
+- Một bước đặt tên theo tên file sẽ tắt file đó, cả file của dự án lẫn file toàn
+  cục:
+
+```yaml
+hooks:
+  post_up:
+    - name: post_up.sh
+      disabled: true
+```
+
+- Chỉ `pre_*.sh` và `post_*.sh` là file hook; file khác trong thư mục là file phụ
+  trợ. Ngoài dự án chỉ file toàn cục chạy.
+- File `pre_up.sh` do `extensions init` trước đây để lại nay sẽ chạy khi
+  `govard up`.
 
 ::: tip GỢI Ý
 Govard tạo mã hash vân tay cho `.govard/docker-compose.override.yml`, `.govard/nginx/custom/`, và `.govard/apache/custom/`. Nếu bất kỳ thứ nào trong số này thay đổi, lệnh `env up` tiếp theo sẽ tự động re-render cấu trúc compose.

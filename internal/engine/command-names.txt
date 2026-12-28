@@ -105,6 +105,7 @@ gateway status
 gui
 gui doctor
 hooks
+hooks add
 hooks list
 init
 lock

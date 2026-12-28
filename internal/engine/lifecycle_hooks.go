@@ -87,12 +87,17 @@ type HookRun struct {
 }
 
 func RunHooks(config Config, run HookRun) error {
-	event, stdout, stderr := run.Event, run.Stdout, run.Stderr
+	event, stderr := run.Event, run.Stderr
 	active := ActiveHookEvents()
 	if HooksSkipped() || slices.Contains(active, event) {
 		return nil
 	}
-	steps, err := hookSteps(config, run)
+	wd, _ := os.Getwd()
+	root := run.Root
+	if root == "" {
+		root = wd
+	}
+	steps, err := hookSteps(config, run, root)
 	if err != nil {
 		return err
 	}
@@ -101,11 +106,6 @@ func RunHooks(config Config, run HookRun) error {
 	}
 	active = append(active, event)
 
-	wd, _ := os.Getwd()
-	root := run.Root
-	if root == "" {
-		root = wd
-	}
 	number := 0
 	for _, step := range steps {
 		if step.State == HookStateReplaced {
@@ -113,6 +113,9 @@ func RunHooks(config Config, run HookRun) error {
 		}
 		number++
 		command := strings.TrimSpace(step.Run)
+		if step.shell != "" {
+			command = step.Run
+		}
 		if command == "" || step.State != HookStateActive {
 			continue
 		}
@@ -126,22 +129,30 @@ func RunHooks(config Config, run HookRun) error {
 			vars = append(vars, "GOVARD_HOOK_STATUS="+run.Status)
 		}
 
+		// A file's output never joins the command's own.
+		stepRun := run
+		if step.path != "" {
+			stepRun.Stderr = hookWarnings(stderr)
+			stepRun.Stdout = stepRun.Stderr
+		}
+
 		var err error
 		service := strings.TrimSpace(step.Service)
-		if service != "" && run.OutsideProject {
-			err = fmt.Errorf("service %s needs a project (.govard.yml) in the working directory", service)
-		} else if service != "" {
-			err = runContainerHook(config, step.HookStep, service, command, root, vars, run)
+		if service != "" {
+			err = checkContainerHook(step, run)
+			if err == nil {
+				err = runContainerHook(config, step, service, command, root, vars, stepRun)
+			}
 		} else {
 			cmd := exec.Command("bash", "-lc", command)
 			cmd.Dir = wd
 			cmd.Env = append(environWithout("GOVARD_HOOK_STATUS"), vars...)
 			cmd.Env = append(cmd.Env, ActiveHooksEnv+"="+strings.Join(active, ","))
-			if stdout != nil {
-				cmd.Stdout = stdout
+			if stepRun.Stdout != nil {
+				cmd.Stdout = stepRun.Stdout
 			}
-			if stderr != nil {
-				cmd.Stderr = stderr
+			if stepRun.Stderr != nil {
+				cmd.Stderr = stepRun.Stderr
 			}
 			err = cmd.Run()
 		}
@@ -169,7 +180,7 @@ func RunHooks(config Config, run HookRun) error {
 
 // hookSteps is the steps of the first of the run's names that has a runnable
 // one, with a warning for the other names that do too.
-func hookSteps(config Config, run HookRun) ([]ResolvedHook, error) {
+func hookSteps(config Config, run HookRun, root string) ([]ResolvedHook, error) {
 	var chosen []ResolvedHook
 	var name string
 	var ignored []string
@@ -178,6 +189,16 @@ func hookSteps(config Config, run HookRun) ([]ResolvedHook, error) {
 		if err != nil {
 			return nil, err
 		}
+		// The global file runs before the YAML steps, the project file after.
+		files, err := discoverHookFiles(root, config.Profile, event)
+		if err != nil {
+			return nil, err
+		}
+		before := 0
+		for before < len(files) && files[before].global {
+			before++
+		}
+		steps = slices.Concat(files[:before], steps, files[before:])
 		if !slices.ContainsFunc(steps, func(step ResolvedHook) bool { return step.State == HookStateActive }) {
 			continue
 		}
@@ -200,10 +221,28 @@ func hookWarnings(stderr io.Writer) io.Writer {
 	return stderr
 }
 
+// checkContainerHook reports why a container step cannot run, where the
+// reason would otherwise be unclear or go unnoticed.
+func checkContainerHook(step ResolvedHook, run HookRun) error {
+	if run.OutsideProject {
+		return fmt.Errorf("service %s needs a project (.govard.yml) in the working directory", step.Service)
+	}
+	if step.path == "" {
+		return nil
+	}
+	if slices.Contains(hookEventsWithoutContainers, run.Event) {
+		return fmt.Errorf("%s cannot use service: no container exists at that point", step.path)
+	}
+	if strings.Contains(step.Run, "\r\n") {
+		return fmt.Errorf("%s has CRLF line endings; convert it to LF to run it in a container", step.path)
+	}
+	return nil
+}
+
 // runContainerHook runs one step through `docker compose exec`. Its stdin is
 // empty: RunCompose would otherwise hand it the caller's, and a hook would
 // swallow the dump of `govard db import < dump.sql`.
-func runContainerHook(config Config, step HookStep, service, command, root string, vars []string, run HookRun) error {
+func runContainerHook(config Config, step ResolvedHook, service, command, root string, vars []string, run HookRun) error {
 	args := []string{"exec", "-T"}
 	user := strings.TrimSpace(step.User)
 	if user == "" {
@@ -215,7 +254,11 @@ func runContainerHook(config Config, step HookStep, service, command, root strin
 	for _, entry := range vars {
 		args = append(args, "-e", entry)
 	}
-	args = append(args, service, "sh", "-c", command)
+	shell := step.shell
+	if shell == "" {
+		shell = "sh"
+	}
+	args = append(args, service, shell, "-c", command)
 
 	return RunCompose(context.Background(), ComposeOptions{
 		ProjectDir:  root,
