@@ -248,3 +248,21 @@ func TestConfigSetKeepsLocalHooksOut(t *testing.T) {
 		t.Fatalf("rewritten .govard.yml:\n%s", data)
 	}
 }
+
+func TestProfileTuneKeepsLocalHooksOut(t *testing.T) {
+	root := hookProject(t, "hooks:\n  post_up:\n    - run: team-step\n")
+	local := "hooks:\n  post_up:\n    - run: local-only\n"
+	if err := os.WriteFile(filepath.Join(root, ".govard.local.yml"), []byte(local), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if result := cmd.TuneProjectProfileForTest(); result.Status != cmd.DoctorFixStatusApplied {
+		t.Fatalf("tune: %+v", result)
+	}
+	data, err := os.ReadFile(filepath.Join(root, ".govard.yml"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(string(data), "team-step") || strings.Contains(string(data), "local-only") {
+		t.Fatalf("rewritten .govard.yml:\n%s", data)
+	}
+}

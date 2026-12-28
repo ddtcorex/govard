@@ -419,6 +419,11 @@ func tuneProjectProfileCore(check engine.DoctorCheck, forceTune bool, forceOverr
 	}
 
 	writableConfig := engine.PrepareConfigForWrite(config)
+	if writableConfig.Hooks, err = engine.BaseHooks(wd); err != nil {
+		result.Status = DoctorFixStatusFailed
+		result.Message = err.Error()
+		return result
+	}
 	updated, err := yaml.Marshal(&writableConfig)
 	if err != nil {
 		result.Status = DoctorFixStatusFailed

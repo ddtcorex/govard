@@ -1312,3 +1312,8 @@ func SetDoctorReportForTest(report engine.DoctorReport) func() {
 func RunProjectCustomCommandForTest(command engine.ProjectCommand, args []string) error {
 	return runProjectCustomCommand(command, args)
 }
+
+// TuneProjectProfileForTest runs the doctor's profile tune without prompting.
+func TuneProjectProfileForTest() DoctorFixResult {
+	return tuneProjectProfileCore(engine.DoctorCheck{}, true, true)
+}

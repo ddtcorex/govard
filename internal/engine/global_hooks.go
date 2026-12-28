@@ -108,6 +108,13 @@ func layerResolvedHooks(earlier []ResolvedHook, steps []HookStep, source string)
 	})
 }
 
+// BaseHooks is the hooks of .govard.yml alone. A command that rewrites that
+// file from the layered config puts these back, so that no other layer's steps
+// move into the team's file.
+func BaseHooks(root string) (map[string][]HookStep, error) {
+	return readHookFile(filepath.Join(root, BaseConfigFile))
+}
+
 // readHookFile reads the `hooks` key of one file; a missing file has none.
 func readHookFile(path string) (map[string][]HookStep, error) {
 	data, err := os.ReadFile(path)

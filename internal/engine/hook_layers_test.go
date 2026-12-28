@@ -155,3 +155,26 @@ func TestHookStepOptionalKeysStayOutOfRewrittenConfig(t *testing.T) {
 		t.Fatalf("got %q, want %q", got, want)
 	}
 }
+
+// GOVARD_ENV=local names .govard.local.yml a second time.
+func TestHookLayerListedTwiceIsReadOnce(t *testing.T) {
+	root := writeLayers(t, map[string]string{
+		".govard.yml":       hookProjectBase,
+		".govard.local.yml": "hooks:\n  post_up:\n    - {run: once}\n",
+	})
+	t.Setenv("GOVARD_ENV", "local")
+	cfg, _, err := engine.LoadConfigFromDir(root, true)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got, want := stepRuns(cfg.Hooks[engine.HookPostUp]), []string{"once"}; !reflect.DeepEqual(got, want) {
+		t.Fatalf("got %v, want %v", got, want)
+	}
+	listed, err := engine.LayeredHooks(root, "local")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := len(listed[engine.HookPostUp]); got != 1 {
+		t.Fatalf("hooks list shows %d steps, want 1", got)
+	}
+}
