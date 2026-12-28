@@ -264,3 +264,51 @@ func TestMagentoUpgradeLeavesAProjectWithoutAPlatformPinAlone(t *testing.T) {
 		t.Fatalf("expected one line naming the missing pin and the command to add it, got:\n%s", out)
 	}
 }
+
+// The upgrade is handed the layered config; personal hooks in it must not
+// reach the team's file.
+func TestMagentoUpgradeKeepsLocalHooksOutOfTheConfig(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("fake docker shim targets POSIX sh")
+	}
+	t.Setenv("GOVARD_HOME_DIR", t.TempDir())
+	t.Setenv("GOVARD_ENV", "")
+	projectDir := t.TempDir()
+	for name, content := range map[string]string{
+		".govard.yml":       "project_name: sample-project\ndomain: sample.test\nframework: magento2\nhooks:\n  post_up:\n    - run: team-step\n",
+		".govard.local.yml": "hooks:\n  post_up:\n    - run: local-only\n",
+	} {
+		if err := os.WriteFile(filepath.Join(projectDir, name), []byte(content), 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	config, _, err := engine.LoadConfigFromDir(projectDir, true)
+	if err != nil {
+		t.Fatal(err)
+	}
+	shimDir := t.TempDir()
+	// Failing docker stops the run right after the config is written.
+	if err := os.WriteFile(filepath.Join(shimDir, "docker"), []byte("#!/bin/sh\nexit 1\n"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	t.Setenv("PATH", shimDir+string(os.PathListSeparator)+os.Getenv("PATH"))
+
+	err = magento2.RunUpgrade(context.Background(), config, engine.UpgradeOptions{
+		ProjectName:   "sample-project",
+		ProjectDir:    projectDir,
+		TargetVersion: "2.4.8",
+		NoInteraction: true,
+		Stdout:        io.Discard,
+		Stderr:        io.Discard,
+	}, magento2.UpgradeVariantForTest())
+	if err == nil {
+		t.Fatal("expected the failing docker to stop the upgrade")
+	}
+	data, readErr := os.ReadFile(filepath.Join(projectDir, ".govard.yml"))
+	if readErr != nil {
+		t.Fatal(readErr)
+	}
+	if !strings.Contains(string(data), "2.4.8") || !strings.Contains(string(data), "team-step") || strings.Contains(string(data), "local-only") {
+		t.Fatalf("after %v, .govard.yml:\n%s", err, data)
+	}
+}

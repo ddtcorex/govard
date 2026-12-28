@@ -421,17 +421,64 @@ phải được quote nếu trông giống số (`php_version: "8.2"`).
 | `pre_db_dump` / `post_db_dump` | `db dump` |
 | `pre_delete` / `post_delete` | `project delete`. Lỗi chỉ tạo cảnh báo |
 
-Mỗi bước gồm `name` và `run`. `run` là lệnh shell trên máy host, chạy qua
-`bash -lc` trong thư mục đang chạy govard. Các bước chạy theo thứ tự và lỗi đầu
-tiên sẽ dừng lệnh (trừ khi xóa dự án). Ngoài `post_deploy`, sự kiện `post_` chỉ
-chạy khi lệnh thành công.
+Các bước chạy theo thứ tự và lỗi đầu tiên sẽ dừng lệnh (trừ khi xóa dự án).
+Ngoài `post_deploy`, sự kiện `post_` chỉ chạy khi lệnh thành công.
 
 ```yaml
 hooks:
   post_db_import:
+    - name: reindex
+      service: php
+      run: bin/magento indexer:reindex
     - name: notify
+      optional: true
       run: ./notify.sh
 ```
+
+| Key | Ý nghĩa |
+| :--- | :--- |
+| `name` | Nhãn, cũng là định danh khi các lớp cấu hình được gộp |
+| `run` | Lệnh shell. Bắt buộc, trừ khi `disabled` |
+| `service` | Compose service để chạy bước đó. Để trống là chạy trên host |
+| `user` | User trong container. Mặc định là exec user của dự án |
+| `optional` | Lỗi chỉ tạo cảnh báo và bước tiếp theo vẫn chạy |
+| `disabled` | Bỏ bước kế thừa có cùng `name` |
+
+Bước trên host chạy qua `bash -lc` trong thư mục đang chạy govard. Bước có
+`service` chạy qua `docker compose exec -T` với `sh -c`, nên image không có bash
+vẫn dùng được; bước này đọc stdin rỗng và nhận các biến bên dưới, với thư mục dự
+án theo đường dẫn trên host. Service không chạy thì bước đó lỗi. `service` bị từ
+chối ở `pre_up`, `post_stop` và `post_delete`, vì lúc đó không có container.
+
+**Cách gộp các lớp.** Thứ tự: file toàn cục `~/.govard/hooks.yml` (dưới key
+`hooks:`), `.govard.yml`, file profile, `.govard.local.yml`,
+`.govard/.govard.local.yml`, rồi đến các file `GOVARD_ENV`.
+
+- Các bước được nối thêm theo thứ tự đó.
+- Bước ở lớp sau có cùng `name` sẽ thế chỗ bước trước. Các bước trong cùng một
+  file không thay thế nhau, và bước không có `name` luôn được nối thêm.
+- Chỉ `hooks` được gộp như vậy. Các danh sách khác, kể cả `deploy.hooks`, vẫn bị
+  thay thế.
+
+Trước đây danh sách trong file local thay thế danh sách của team; nay nó được
+nối thêm vào. Muốn bỏ một bước kế thừa, hãy tắt nó theo tên:
+
+```yaml
+# .govard.local.yml
+hooks:
+  post_db_import:
+    - name: notify
+      disabled: true
+```
+
+Hook toàn cục được đọc khi chạy hook và không bao giờ bị ghi vào file của dự án.
+File toàn cục không hợp lệ sẽ báo lỗi kèm đường dẫn file.
+
+**Bỏ qua và kiểm tra.** `--skip-hooks` hoặc `GOVARD_SKIP_HOOKS=1` bỏ qua các
+lifecycle hook, kể cả trong lệnh do chính govard khởi chạy. `--skip-hooks=false`
+được ưu tiên hơn biến môi trường. `deploy.hooks` vẫn chạy, vì chúng là một phần
+của bản release. `govard hooks list [event]` hiển thị mọi bước kèm file nguồn,
+nơi chạy và trạng thái.
 
 **Biến môi trường cho hook và lệnh tùy chỉnh:**
 
@@ -444,6 +491,7 @@ hooks:
 | `GOVARD_PROFILE` | Profile đang dùng, rỗng nếu là mặc định |
 | `GOVARD_HOOK_EVENT` | Chỉ cho hook: tên sự kiện |
 | `GOVARD_HOOK_STATUS` | Chỉ cho `post_deploy`: `success` hoặc `failure` |
+| `GOVARD_SKIP_HOOKS` | Do bạn đặt: `1` hoặc `true` để bỏ qua lifecycle hook |
 | `GOVARD_CUSTOM_COMMAND` | Chỉ cho lệnh tùy chỉnh: tên lệnh |
 
 Lệnh tùy chỉnh trả về đúng exit code của script. Khi chạy ngoài dự án, hoặc khi

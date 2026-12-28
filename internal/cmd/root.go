@@ -54,14 +54,19 @@ Documentation: https://github.com/ddtcorex/govard`,
 		// compose untouched, which means cobra never fills in govard's own global
 		// flags for it. Read them off the raw arguments here, before anything prints.
 		if cmd.DisableFlagParsing {
-			if globals := splitPassthroughGlobals(args); globals.SawErrorJSON || globals.SawVerbose {
-				if globals.SawErrorJSON {
-					errorJSON = globals.ErrorJSON
-				}
-				if globals.SawVerbose {
-					verbose = globals.Verbose
-				}
+			globals := splitPassthroughGlobals(args)
+			if globals.SawErrorJSON {
+				errorJSON = globals.ErrorJSON
 			}
+			if globals.SawVerbose {
+				verbose = globals.Verbose
+			}
+			if globals.SawSkipHooks {
+				setSkipHooks(globals.SkipHooks)
+			}
+		} else if cmd.Flags().Changed(skipHooksFlag) {
+			skip, _ := cmd.Flags().GetBool(skipHooksFlag)
+			setSkipHooks(skip)
 		}
 
 		// A caller who asked for a document gets a clean stdout: every human line
@@ -254,6 +259,7 @@ func init() {
 	rootCmd.AddCommand(openCmd)
 	rootCmd.AddCommand(configCmd)
 	rootCmd.AddCommand(extensionsCmd)
+	rootCmd.AddCommand(hooksCmd)
 	initProjectCommands()
 	rootCmd.AddCommand(projectCmd)
 	registerProjectCustomCommands()

@@ -699,6 +699,20 @@ govard custom hello
 govard custom deploy -- --dry-run
 ```
 
+### `govard hooks`
+
+Kiểm tra lifecycle hook. Xem [Tiện ích mở rộng dự án](/vi/reference/configuration)
+về các key của bước và cách gộp các lớp.
+
+```bash
+govard hooks list
+govard hooks list post_up --json
+```
+
+`hooks list` hiển thị theo từng sự kiện: tên bước, nơi chạy (`host` hoặc một
+service), trạng thái (`active`, `replaced`, `disabled`), có `optional` hay không,
+và file khai báo. Lệnh cũng báo khi hook đang bị bỏ qua, và không cần Docker.
+
 ### `govard project`
 
 Xem và quản lý các dự án Govard đã đăng ký trên hệ thống.
@@ -1596,6 +1610,7 @@ Tất cả các lệnh của Govard đều hỗ trợ:
 
 - `-h, --help` — Hiển thị trợ giúp của lệnh
 - `--verbose` — Bật log có cấu trúc chi tiết
+- `--skip-hooks` — Bỏ qua lifecycle hook, giống `GOVARD_SKIP_HOOKS=1`. `deploy.hooks` vẫn chạy
 - `--error-json` — In lỗi ra stdout dưới dạng envelope JSON machine-readable
   (`schema_version`, `code`, `capability`, `command`, `message`, `hint`) thay vì
   text, để script không phải parse dạng người đọc
@@ -1608,7 +1623,7 @@ document, như `govard version`, vẫn in ra stdout. Hãy đọc stderr, hoặc 
 khi cần bản báo cáo cho người đọc.
 
 Các shortcut vòng đời `govard up`, `down`, `restart`, `ps` và `logs` nhận
-`--error-json` và `--verbose` ở bất kỳ vị trí nào và không bao giờ chuyển chúng
+`--error-json`, `--verbose` và `--skip-hooks` ở bất kỳ vị trí nào và không bao giờ chuyển chúng
 cho Docker Compose. Sau dấu `--` mọi tham số được chuyển nguyên vẹn. Khi Compose
 thất bại, `message` của envelope mang lý do của chính Compose (dòng cuối nó in,
 giới hạn 240 byte và cắt từ đầu), còn dạng text không lặp lại điều Compose đã in.

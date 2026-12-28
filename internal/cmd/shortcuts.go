@@ -94,9 +94,11 @@ type passthroughGlobals struct {
 	// ErrorJSON and Verbose report the value the caller asked for, when given.
 	ErrorJSON bool
 	Verbose   bool
-	// SawErrorJSON and SawVerbose distinguish "unset" from an explicit false.
+	SkipHooks bool
+	// The Saw fields distinguish "unset" from an explicit false.
 	SawErrorJSON bool
 	SawVerbose   bool
+	SawSkipHooks bool
 }
 
 // splitPassthroughGlobals separates the global flags govard owns from the
@@ -106,7 +108,7 @@ type passthroughGlobals struct {
 // reach compose untouched, which also means cobra never parses govard's own
 // persistent flags for them: `govard ps --error-json` forwarded the flag and
 // compose rejected it, so the documented flag did nothing on four commands.
-// Consuming exactly the two flags govard owns keeps the pass-through intact.
+// Consuming exactly the flags govard owns keeps the pass-through intact.
 // Everything after a `--` is forwarded verbatim, so a caller can still push a
 // literal --verbose through to compose.
 func splitPassthroughGlobals(args []string) passthroughGlobals {
@@ -126,6 +128,12 @@ func splitPassthroughGlobals(args []string) passthroughGlobals {
 		if value, ok := flagValue(arg, "--verbose"); ok {
 			if parsed, err := strconv.ParseBool(value); err == nil {
 				result.SawVerbose, result.Verbose = true, parsed
+				continue
+			}
+		}
+		if value, ok := flagValue(arg, "--"+skipHooksFlag); ok {
+			if parsed, err := strconv.ParseBool(value); err == nil {
+				result.SawSkipHooks, result.SkipHooks = true, parsed
 				continue
 			}
 		}

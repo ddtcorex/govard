@@ -90,6 +90,8 @@ gateway allow-key
 gateway revoke-key
 gateway status
 gui
+hooks
+hooks list
 init
 lock
 lock check

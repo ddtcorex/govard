@@ -87,6 +87,9 @@ func RunUpgrade(ctx context.Context, config engine.Config, opts engine.UpgradeOp
 			engine.NormalizeConfig(&config, opts.ProjectDir)
 			// Ensure it writes to file
 			cleanConfig := engine.PrepareConfigForWrite(config)
+			if cleanConfig.Hooks, err = engine.BaseHooks(opts.ProjectDir); err != nil {
+				return err
+			}
 			yamlOut, err := yaml.Marshal(&cleanConfig)
 			if err != nil {
 				return fmt.Errorf("failed to marshal config: %w", err)

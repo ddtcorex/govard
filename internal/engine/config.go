@@ -130,9 +130,17 @@ type BlueprintRegistryConfig struct {
 	Trusted  bool   `yaml:"trusted,omitempty"`
 }
 
+// HookStep is one step of a lifecycle event.
 type HookStep struct {
+	// Name labels the step and identifies it when config layers combine.
 	Name string `yaml:"name"`
 	Run  string `yaml:"run"`
+	// Service runs the step in that Compose service instead of on the host.
+	Service  string `yaml:"service,omitempty"`
+	User     string `yaml:"user,omitempty"`
+	Optional bool   `yaml:"optional,omitempty"`
+	// Disabled removes the inherited step with the same name.
+	Disabled bool `yaml:"disabled,omitempty"`
 }
 
 // AllDomains returns the primary Domain followed by any non-duplicate

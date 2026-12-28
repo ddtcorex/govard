@@ -6,6 +6,7 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
+	"slices"
 	"strings"
 
 	"gopkg.in/yaml.v3"
@@ -48,7 +49,15 @@ func resolveConfigLayerPathsWithProfile(root, profile string) []string {
 		paths = append(paths, filepath.Join(root, ProjectExtensionsDir, fmt.Sprintf(".govard.%s.yml", envName)))
 	}
 
-	return paths
+	// GOVARD_ENV=local or a profile named local repeats a file, and hook lists
+	// would take its steps twice. The last position wins, as it did for values.
+	unique := make([]string, 0, len(paths))
+	for i, path := range paths {
+		if !slices.Contains(paths[i+1:], path) {
+			unique = append(unique, path)
+		}
+	}
+	return unique
 }
 
 func LoadConfigFromDir(root string, requireBase bool) (Config, []string, error) {
@@ -82,7 +91,7 @@ func LoadConfigFromDirWithProfile(root string, requireBase bool, profile string)
 			layer = map[string]interface{}{}
 		}
 
-		MergeMap(merged, layer)
+		mergeConfigLayer(merged, layer)
 		loaded = append(loaded, path)
 	}
 
@@ -175,7 +184,7 @@ func LoadRawConfigFromDirWithProfile(root string, requireBase bool, profile stri
 			layer = map[string]interface{}{}
 		}
 
-		MergeMap(merged, layer)
+		mergeConfigLayer(merged, layer)
 		loaded = append(loaded, path)
 	}
 

@@ -421,17 +421,65 @@ settings must be quoted if they look numeric (`php_version: "8.2"`).
 | `pre_db_dump` / `post_db_dump` | `db dump` |
 | `pre_delete` / `post_delete` | `project delete`. A failure only warns |
 
-A step is `name` and `run`. `run` is a shell command on the host, run through
-`bash -lc` in the directory govard runs in. Steps run in order and the first
-failure stops the command (delete excepted). Apart from `post_deploy`, a `post_`
-event runs only when the command succeeded.
+Steps run in order and the first failure stops the command (delete excepted).
+Apart from `post_deploy`, a `post_` event runs only when the command succeeded.
 
 ```yaml
 hooks:
   post_db_import:
+    - name: reindex
+      service: php
+      run: bin/magento indexer:reindex
     - name: notify
+      optional: true
       run: ./notify.sh
 ```
+
+| Key | Meaning |
+| :--- | :--- |
+| `name` | Label, and the identity used when layers combine |
+| `run` | Shell command. Required unless `disabled` |
+| `service` | Compose service to run in. Empty means the host |
+| `user` | Container user. Defaults to the project's exec user |
+| `optional` | A failure warns and the next step runs |
+| `disabled` | Removes the inherited step with the same `name` |
+
+A host step runs through `bash -lc` in the directory govard runs in. A step with
+`service` runs through `docker compose exec -T` with `sh -c`, so images without
+bash work; it reads an empty stdin and receives the variables below, with the
+project root as seen on the host. A service that is not running fails the step.
+`service` is rejected for `pre_up`, `post_stop` and `post_delete`, when no
+container exists.
+
+**How layers combine.** Order: the global file `~/.govard/hooks.yml` (under
+`hooks:`), `.govard.yml`, the profile file, `.govard.local.yml`,
+`.govard/.govard.local.yml`, then the `GOVARD_ENV` files.
+
+- Steps are appended in that order.
+- A later step with the same `name` takes the earlier one's place. Steps of one
+  file never replace each other, and steps without a `name` are always appended.
+- Only `hooks` combines this way. Other lists, `deploy.hooks` included, still
+  replace.
+
+A local list used to replace the team's list; it now adds to it. To drop an
+inherited step, disable it by name:
+
+```yaml
+# .govard.local.yml
+hooks:
+  post_db_import:
+    - name: notify
+      disabled: true
+```
+
+Global hooks are read when hooks run and are never written into a project file.
+An invalid global file fails with its path in the message.
+
+**Skipping and inspecting.** `--skip-hooks` or `GOVARD_SKIP_HOOKS=1` skips
+lifecycle hooks, including in commands govard starts itself. `--skip-hooks=false`
+wins over the variable. `deploy.hooks` still run, because they are part of the
+release. `govard hooks list [event]` shows every step with its source file,
+target and state.
 
 **Variables for hooks and custom commands:**
 
@@ -444,6 +492,7 @@ hooks:
 | `GOVARD_PROFILE` | Active profile, empty for the default |
 | `GOVARD_HOOK_EVENT` | Hooks only: the event name |
 | `GOVARD_HOOK_STATUS` | `post_deploy` only: `success` or `failure` |
+| `GOVARD_SKIP_HOOKS` | Set by you: `1` or `true` skips lifecycle hooks |
 | `GOVARD_CUSTOM_COMMAND` | Custom commands only: the command name |
 
 A custom command exits with its script's own exit code. Outside a project, or

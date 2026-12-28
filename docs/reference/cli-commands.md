@@ -708,6 +708,20 @@ govard custom hello
 govard custom deploy -- --dry-run
 ```
 
+### `govard hooks`
+
+Inspect lifecycle hooks. See [Project Extensions](/reference/configuration#project-extensions)
+for the step keys and how layers combine.
+
+```bash
+govard hooks list
+govard hooks list post_up --json
+```
+
+`hooks list` shows, per event, each step's name, where it runs (`host` or a
+service), its state (`active`, `replaced`, `disabled`), whether it is optional,
+and the file that declares it. It says when hooks are skipped and needs no Docker.
+
 ### `govard project`
 
 Browse and manage known projects.
@@ -1649,6 +1663,7 @@ All commands support:
 
 - `-h, --help` — Show help
 - `--verbose` — Enable verbose structured logging
+- `--skip-hooks` — Skip lifecycle hooks, as `GOVARD_SKIP_HOOKS=1` does. `deploy.hooks` still run
 - `--error-json` — Print failures as a machine-readable JSON envelope on stdout
   (`schema_version`, `code`, `capability`, `command`, `message`, `hint`)
   instead of text, so scripts never parse the human form
@@ -1661,7 +1676,7 @@ whose output *is* the document, such as `govard version`, still prints it on
 stdout. Read stderr, or omit the flag, when you want the human report.
 
 The lifecycle shortcuts `govard up`, `down`, `restart`, `ps` and `logs` accept
-`--error-json` and `--verbose` anywhere in their arguments and never forward
+`--error-json`, `--verbose` and `--skip-hooks` anywhere in their arguments and never forward
 them to Docker Compose. After a literal `--` every argument is forwarded as
 given. A failed Compose run reports its own reason in the envelope `message`
 (the last line Compose printed, bounded to 240 bytes and cut from the front),
