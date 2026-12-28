@@ -1,6 +1,7 @@
 package engine
 
 import (
+	"context"
 	"fmt"
 	"io"
 	"maps"
@@ -99,29 +100,79 @@ func RunHooks(config Config, run HookRun) error {
 			continue
 		}
 
-		cmd := exec.Command("bash", "-lc", command)
-		cmd.Dir = wd
-		cmd.Env = append(append(environWithout("GOVARD_HOOK_STATUS"), ProjectScriptEnv(config, root)...), "GOVARD_HOOK_EVENT="+event)
+		vars := append(ProjectScriptEnv(config, root), "GOVARD_HOOK_EVENT="+event)
 		if run.Status != "" {
-			cmd.Env = append(cmd.Env, "GOVARD_HOOK_STATUS="+run.Status)
-		}
-		if stdout != nil {
-			cmd.Stdout = stdout
-		}
-		if stderr != nil {
-			cmd.Stderr = stderr
+			vars = append(vars, "GOVARD_HOOK_STATUS="+run.Status)
 		}
 
-		if err := cmd.Run(); err != nil {
-			label := step.Name
-			if strings.TrimSpace(label) == "" {
-				label = fmt.Sprintf("step #%d", idx+1)
+		var err error
+		service := strings.TrimSpace(step.Service)
+		if service != "" {
+			err = runContainerHook(config, step, service, command, root, vars, run)
+		} else {
+			cmd := exec.Command("bash", "-lc", command)
+			cmd.Dir = wd
+			cmd.Env = append(environWithout("GOVARD_HOOK_STATUS"), vars...)
+			if stdout != nil {
+				cmd.Stdout = stdout
 			}
-			return fmt.Errorf("hook %s (%s) failed: %w", event, label, err)
+			if stderr != nil {
+				cmd.Stderr = stderr
+			}
+			err = cmd.Run()
 		}
+		if err == nil {
+			continue
+		}
+
+		label := step.Name
+		if strings.TrimSpace(label) == "" {
+			label = fmt.Sprintf("step #%d", idx+1)
+		}
+		where := ""
+		if service != "" {
+			where = " in service " + service
+		}
+		err = fmt.Errorf("hook %s (%s) failed%s: %w", event, label, where, err)
+		if !step.Optional {
+			return err
+		}
+		warnings := stderr
+		if warnings == nil {
+			warnings = os.Stderr
+		}
+		_, _ = fmt.Fprintf(warnings, "Warning: optional %v\n", err)
 	}
 
 	return nil
+}
+
+// runContainerHook runs one step through `docker compose exec`. Its stdin is
+// empty: RunCompose would otherwise hand it the caller's, and a hook would
+// swallow the dump of `govard db import < dump.sql`.
+func runContainerHook(config Config, step HookStep, service, command, root string, vars []string, run HookRun) error {
+	args := []string{"exec", "-T"}
+	user := strings.TrimSpace(step.User)
+	if user == "" {
+		user = config.ResolveProjectExecUser("")
+	}
+	if user != "" {
+		args = append(args, "-u", user)
+	}
+	for _, entry := range vars {
+		args = append(args, "-e", entry)
+	}
+	args = append(args, service, "sh", "-c", command)
+
+	return RunCompose(context.Background(), ComposeOptions{
+		ProjectDir:  root,
+		ProjectName: config.ProjectName,
+		ComposeFile: ComposeFilePathWithProfile(root, config.ProjectName, config.Profile),
+		Args:        args,
+		Stdin:       strings.NewReader(""),
+		Stdout:      run.Stdout,
+		Stderr:      run.Stderr,
+	})
 }
 
 // HookEventNames is every event a `hooks` key may name, sorted.
