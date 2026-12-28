@@ -246,8 +246,9 @@ When adding/modifying commands:
 3. Ensure flags are explicit, help text is actionable
 4. Return errors with context (`fmt.Errorf("operation: %w", err)`)
 5. Declare the runtime requirement (see below)
-6. Add tests beside the owning package, or in `tests/cli` when the test drives several packages through the CLI
-7. Update docs for user-visible changes
+6. Record the name in the command name contract (see below)
+7. Add tests beside the owning package, or in `tests/cli` when the test drives several packages through the CLI
+8. Update docs for user-visible changes
 
 ### Runtime requirements — the capability contract
 
@@ -314,6 +315,35 @@ Container orchestration keeps `docker`: `env`, `svc`, `db`, `shell`, `tool`,
 `extensions`, `snapshot`, `upgrade`, launching `desktop`, `audit toolchain`, and
 the container-backed audit checks. A command that regresses out of the free set
 is a bug, and `docs/reference/docker-free.md` is the enforced list.
+
+### Command names are a contract
+
+Users write scripts and hooks against command names, so a name merged to
+`master` is permanent. `internal/cmd/testdata/command-names.txt` lists every
+published name, aliases and argument-dispatched ones (`db import`) included.
+Docker Compose pass-through (`env exec`) and users' own `custom` commands are
+not part of it.
+
+- **Rename:** keep the old name as a cobra alias. For an argument-dispatched
+  name, keep the old string in the same `case`.
+- **Move to another group:** keep a hidden command at the old path that calls
+  the new one.
+- **Add:** choose a lowercase kebab-case name, then record it with
+  `GOVARD_UPDATE_COMMAND_NAMES=1 go test ./internal/cmd -run TestNewCommandNamesAreRecorded`.
+  This only adds lines.
+- **Remove:** only with the owner's explicit approval. Delete the line in the
+  same commit and call it a breaking change in the PR body. Never delete a line
+  to make a test pass.
+- A group that reads its subcommand from arguments must be listed in
+  `argumentDispatched` in the test file, or its names go unchecked.
+
+| Guard in `internal/cmd/command_names_test.go` | Fails when |
+| :--- | :--- |
+| `TestPublishedCommandNamesKeepWorking` | a published name or alias no longer resolves |
+| `TestNewCommandNamesAreRecorded` | a new name is not in the list |
+| `TestCommandNamesAreLowercaseKebab` | a name uses another style |
+| `TestEveryCommandHasItsOwnHookEvent` | two commands map to one hook event, such as `a b` and `a-b` |
+| `TestCommandNameRules` | the rules above stop catching a rename, move or removal |
 
 ## Blueprint Versioning
 

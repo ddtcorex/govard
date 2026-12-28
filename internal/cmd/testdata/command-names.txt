@@ -1,0 +1,208 @@
+audit
+audit cleanup
+audit diff
+audit rerun
+audit result
+audit run
+audit status
+audit toolchain
+audit toolchain build
+audit toolchain pull
+audit toolchain status
+blueprint
+blueprint cache
+blueprint cache clear
+blueprint cache list
+boot
+bootstrap
+capabilities
+cfg
+config
+config auto
+config get
+config profile
+config profile apply
+config profile clear
+config profile switch
+config set
+custom
+custom list
+db
+db clone-volume
+db connect
+db dump
+db import
+db info
+db query
+db top
+dbg
+debug
+debug off
+debug on
+debug shell
+debug status
+deploy
+deploy build
+deploy check
+deploy plan
+deploy releases
+deploy rollback
+deploy status
+deploy unlock
+desktop
+desktop doctor
+diag
+doctor
+doctor trust
+domain
+domain add
+domain list
+domain remove
+down
+elasticsearch
+env
+env cleanup
+env down
+env elasticsearch
+env logs
+env opensearch
+env pull
+env rabbitmq
+env redis
+env redis cli
+env redis flush
+env redis info
+env restart
+env start
+env stop
+env up
+env valkey
+env varnish
+ext
+extensions
+extensions init
+frontend
+frontend logs
+frontend start
+frontend stop
+gateway
+gateway allow-key
+gateway revoke-key
+gateway status
+gui
+init
+lock
+lock check
+lock diff
+lock generate
+logs
+open
+opensearch
+prj
+project
+project del
+project delete
+project list
+project ls
+project open
+project orphans
+project remove
+project rm
+projects
+ps
+rabbitmq
+rabbitmq cli
+rabbitmq queues
+rabbitmq status
+redis
+redis cli
+redis flush
+redis info
+registry
+remote
+remote add
+remote audit
+remote audit stats
+remote audit tail
+remote copy-id
+remote exec
+remote list
+remote test
+restart
+rmt
+sandbox
+sandbox down
+sandbox reset
+sandbox ssh
+sandbox status
+sandbox up
+self-update
+sh
+shell
+snap
+snapshot
+snapshot create
+snapshot delete
+snapshot export
+snapshot list
+snapshot pull
+snapshot push
+snapshot restore
+status
+svc
+svc down
+svc restart
+svc sleep
+svc up
+svc wake
+sync
+test
+test integration
+test mftf
+test phpstan
+test phpunit
+test static
+test unit
+tool
+tool artisan
+tool cake
+tool composer
+tool dagster
+tool drush
+tool grunt
+tool magento
+tool magerun
+tool manage
+tool mr
+tool npm
+tool npx
+tool php
+tool pnpm
+tool prestashop
+tool shopware
+tool symfony
+tool wp
+tool yarn
+trust
+try
+tunnel
+tunnel start
+tunnel status
+tunnel stop
+up
+upgrade
+valkey
+varnish
+varnish ban
+varnish log
+varnish stats
+verify
+version
+vscode
+vscode composer
+vscode php
+vscode php-cs-fixer
+vscode phpcs
+vscode phpstan
+vscode phpunit
+vscode setup
