@@ -700,12 +700,32 @@ govard test integration
 
 ### `govard custom`
 
-Run custom commands from `.govard/commands` or `~/.govard/commands`.
+Run custom commands from `.govard/commands` or `~/.govard/commands`. The name
+alone works too: `govard hello` is `govard custom hello`.
 
 ```bash
 govard custom list
 govard custom hello
 govard custom deploy -- --dry-run
+govard hello
+```
+
+- A built-in command or alias always wins over a custom command of that name.
+  `custom list` marks such a name; it still runs as `govard custom <name>`. Do
+  not name a command `list`: `govard custom list` is the listing.
+- A later govard release can add a built-in with a name you use. Write
+  `govard custom <name>` in scripts and CI.
+- Project commands work from any subdirectory and run in the project root. A
+  subdirectory with its own `.govard/commands` uses those instead.
+  Commands from `~/.govard/commands` run in the current directory. Both receive
+  the root in `GOVARD_PROJECT_ROOT`.
+- All arguments go to the script, `--help` included. `govard help hello` shows
+  what the script says about itself in its first 20 lines:
+
+```bash
+#!/usr/bin/env bash
+## Description: Say hello
+## Usage: [--loud] <who>
 ```
 
 ### `govard hooks`

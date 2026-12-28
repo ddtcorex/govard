@@ -1,7 +1,6 @@
 package engine
 
 import (
-	"bufio"
 	"bytes"
 	"errors"
 	"fmt"
@@ -23,8 +22,6 @@ const (
 
 const (
 	hookFileExt          = ".sh"
-	hookServiceHeader    = "## Service:"
-	hookHeaderLines      = 20
 	globalHookDirHomeRel = ".govard/hooks"
 )
 
@@ -113,7 +110,7 @@ func discoverHookFiles(root, profile, event string) ([]ResolvedHook, error) {
 				file.Source = rel
 			}
 		}
-		if service := hookFileService(content); service != "" {
+		if service := scriptHeader(bytes.NewReader(content))["Service"]; service != "" {
 			file.Service, file.Run, file.shell = service, string(content), hookFileShell(content)
 		}
 		files = append(files, file)
@@ -145,16 +142,6 @@ func discoverHookFiles(root, profile, event string) ([]ResolvedHook, error) {
 		}
 	}
 	return files, nil
-}
-
-func hookFileService(content []byte) string {
-	lines := bufio.NewScanner(bytes.NewReader(content))
-	for i := 0; i < hookHeaderLines && lines.Scan(); i++ {
-		if service, ok := strings.CutPrefix(lines.Text(), hookServiceHeader); ok {
-			return strings.TrimSpace(service)
-		}
-	}
-	return ""
 }
 
 func hookFileShell(content []byte) string {

@@ -6,6 +6,8 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"slices"
+	"strings"
 
 	"govard/internal/engine"
 
@@ -14,6 +16,9 @@ import (
 	"govard/internal/runtime"
 )
 
+// annotationCustomCommand marks a user's own script in the command tree.
+const annotationCustomCommand = "govard.custom-command"
+
 var customCmd = &cobra.Command{
 	Annotations: map[string]string{
 		annotationHelpOnly:         "true",
@@ -21,9 +26,12 @@ var customCmd = &cobra.Command{
 	},
 	Use:   "custom",
 	Short: "Run custom commands from project and global plugin directories",
-	Long:  `Run custom commands from the project directory (.govard/commands) and the global directory (~/.govard/commands). Command names must match ^[a-z0-9][a-z0-9_-]*$; a project command shadows a global one with the same name.`,
+	Long: `Run custom commands from the project directory (.govard/commands) and the global directory (~/.govard/commands). Command names must match ^[a-z0-9][a-z0-9_-]*$; a project command shadows a global one with the same name.
+
+A custom command also runs as "govard <name>", unless a built-in command has that name. Scripts and CI should use "govard custom <name>", which a later built-in cannot take over.`,
 	Example: `  govard custom list
-  govard custom my-command`,
+  govard custom my-command
+  govard my-command`,
 	Run: func(cmd *cobra.Command, args []string) {
 		_ = cmd.Help()
 	},
@@ -43,8 +51,8 @@ var customListCmd = &cobra.Command{
 		}
 
 		pterm.Success.Println("Available custom commands:")
-		for _, item := range commands {
-			pterm.Println(" - " + item.Name)
+		for _, line := range customCommandLines(cmd.Root(), commands) {
+			pterm.Println(" - " + line)
 		}
 		return nil
 	},
@@ -59,29 +67,101 @@ func registerProjectCustomCommands() {
 	}
 
 	for _, item := range commands {
-		projectCommand := item
-		command := &cobra.Command{
-			Use:                projectCommand.Name,
-			Short:              fmt.Sprintf("Run %s", projectCommand.Path),
-			DisableFlagParsing: true,
-			RunE: func(cmd *cobra.Command, args []string) error {
-				return runProjectCustomCommand(projectCommand, args)
-			},
-		}
-		customCmd.AddCommand(command)
+		customCmd.AddCommand(newCustomCommand(item))
 	}
+}
+
+// addRootCustomCommands makes `govard <name>` work for every custom command
+// whose name no built-in command has. Execute calls it, not init, so that the
+// command tree in tests does not depend on the machine's own scripts.
+func addRootCustomCommands(root *cobra.Command) {
+	commands, err := discoverCustomCommands()
+	if err != nil {
+		return
+	}
+	for _, item := range commands {
+		if !isBuiltInCommand(root, item.Name) {
+			root.AddCommand(newCustomCommand(item))
+		}
+	}
+}
+
+func isBuiltInCommand(root *cobra.Command, name string) bool {
+	// cobra adds these two on first execution.
+	if name == "help" || name == "completion" {
+		return true
+	}
+	return slices.ContainsFunc(root.Commands(), func(command *cobra.Command) bool {
+		return command.Annotations[annotationCustomCommand] == "" && (command.Name() == name || command.HasAlias(name))
+	})
+}
+
+func newCustomCommand(item engine.ProjectCommand) *cobra.Command {
+	short := item.Description
+	if short == "" {
+		short = fmt.Sprintf("Run %s", item.Path)
+	}
+	// Cobra takes the command's name from the first word of Use.
+	usage := item.Usage + " "
+	for _, word := range []string{"govard ", "custom ", item.Name + " "} {
+		usage = strings.TrimPrefix(usage, word)
+	}
+	return &cobra.Command{
+		Annotations: map[string]string{
+			annotationCustomCommand:    "true",
+			runtime.AnnotationRequires: string(runtime.CapNone),
+		},
+		Use:                   strings.TrimSpace(item.Name + " " + usage),
+		Short:                 short,
+		DisableFlagParsing:    true,
+		DisableFlagsInUseLine: true,
+		RunE: func(cmd *cobra.Command, args []string) error {
+			return runProjectCustomCommand(item, args)
+		},
+	}
+}
+
+// customCommandLines describes each command for `custom list`.
+func customCommandLines(root *cobra.Command, commands []engine.ProjectCommand) []string {
+	lines := make([]string, 0, len(commands))
+	for _, item := range commands {
+		line := item.Name
+		if item.Description != "" {
+			line += ": " + item.Description
+		}
+		if isBuiltInCommand(root, item.Name) {
+			line += fmt.Sprintf(" (govard %[1]s is built in, run govard custom %[1]s)", item.Name)
+		}
+		lines = append(lines, line)
+	}
+	return lines
 }
 
 func discoverCustomCommands() ([]engine.ProjectCommand, error) {
-	wd, err := os.Getwd()
+	_, root, err := customCommandDirs()
 	if err != nil {
 		return nil, err
 	}
-	return engine.DiscoverMergedCommands(wd)
+	return engine.DiscoverMergedCommands(root)
+}
+
+// customCommandDirs is the working directory and the project around it, which
+// is the working directory itself outside a project or when it has commands.
+func customCommandDirs() (wd, root string, err error) {
+	if wd, err = os.Getwd(); err != nil {
+		return "", "", err
+	}
+	if _, err := os.Stat(filepath.Join(wd, engine.ProjectCommandsDir)); err == nil {
+		return wd, wd, nil
+	}
+	if root, err = findProjectRootFrom(wd); err != nil {
+		root = wd
+	}
+	return wd, root, nil
 }
 
 func runProjectCustomCommand(projectCommand engine.ProjectCommand, args []string) error {
-	wd, err := os.Getwd()
+	wd, root, err := customCommandDirs()
 	if err != nil {
 		return err
 	}
@@ -99,11 +179,15 @@ func runProjectCustomCommand(projectCommand engine.ProjectCommand, args []string
 		command = exec.Command("bash", withScript...)
 	}
 
-	command.Dir = wd
+	command.Dir = root
+	if projectCommand.Global {
+		// It belongs to no project, so relative arguments must keep working.
+		command.Dir = wd
+	}
 	command.Stdin = os.Stdin
 	command.Stdout = os.Stdout
 	command.Stderr = os.Stderr
-	command.Env = append(append(os.Environ(), customCommandEnv(wd)...), "GOVARD_CUSTOM_COMMAND="+projectCommand.Name)
+	command.Env = append(append(os.Environ(), customCommandEnv(root)...), "GOVARD_CUSTOM_COMMAND="+projectCommand.Name, "PWD="+command.Dir)
 	if err := command.Run(); err != nil {
 		wrapped := fmt.Errorf("custom command %s failed: %w", projectCommand.Name, err)
 		var exit *exec.ExitError

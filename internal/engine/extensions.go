@@ -24,6 +24,11 @@ const (
 type ProjectCommand struct {
 	Name string
 	Path string
+	// Description and Usage come from the script's `## Key: value` header.
+	Description string
+	Usage       string
+	// Global is set for a command that belongs to no project.
+	Global bool
 }
 
 var validProjectCommandName = regexp.MustCompile(`^[a-z0-9][a-z0-9_-]*$`)
@@ -91,6 +96,8 @@ echo "[govard hook] pre_up: project-specific setup"
 			Path: filepath.Join(cleanRoot, ProjectCommandsDir, "hello"),
 			Mode: conventions.DefaultDirPerm,
 			Content: `#!/usr/bin/env bash
+## Description: Example command, run it with "govard hello"
+## Usage: [args]
 set -euo pipefail
 
 echo "Hello from .govard/commands/hello"
@@ -124,12 +131,19 @@ func DiscoverProjectCommands(root string) ([]ProjectCommand, error) {
 	return discoverCommandsFromDir(commandsDir)
 }
 
-func DiscoverGlobalCommands() ([]ProjectCommand, error) {
-	commandsDir := strings.TrimSpace(os.Getenv(GlobalCommandsDirEnvVar))
-	if commandsDir == "" {
-		commandsDir = filepath.Join(GovardHomeDir(), "commands")
+func globalCommandsDir() string {
+	if dir := strings.TrimSpace(os.Getenv(GlobalCommandsDirEnvVar)); dir != "" {
+		return dir
 	}
-	return discoverCommandsFromDir(commandsDir)
+	return filepath.Join(GovardHomeDir(), "commands")
+}
+
+func DiscoverGlobalCommands() ([]ProjectCommand, error) {
+	commands, err := discoverCommandsFromDir(globalCommandsDir())
+	for i := range commands {
+		commands[i].Global = true
+	}
+	return commands, err
 }
 
 func DiscoverMergedCommands(root string) ([]ProjectCommand, error) {
@@ -141,6 +155,11 @@ func DiscoverMergedCommands(root string) ([]ProjectCommand, error) {
 	globalCommands, err := DiscoverGlobalCommands()
 	if err != nil {
 		return nil, err
+	}
+
+	// In a home directory that is itself a project, both are one directory.
+	if filepath.Join(root, ProjectCommandsDir) == filepath.Clean(globalCommandsDir()) {
+		projectCommands = nil
 	}
 
 	resolved := map[string]ProjectCommand{}
@@ -190,9 +209,13 @@ func discoverCommandsFromDir(commandsDir string) ([]ProjectCommand, error) {
 			continue
 		}
 
+		path := filepath.Join(commandsDir, entry.Name())
+		header := commandHeader(path)
 		resolved[name] = ProjectCommand{
-			Name: name,
-			Path: filepath.Join(commandsDir, entry.Name()),
+			Name:        name,
+			Path:        path,
+			Description: header["Description"],
+			Usage:       header["Usage"],
 		}
 	}
 
@@ -207,6 +230,20 @@ func discoverCommandsFromDir(commandsDir string) ([]ProjectCommand, error) {
 		commands = append(commands, resolved[name])
 	}
 	return commands, nil
+}
+
+// commandHeader is empty for an unreadable file: running it reports why. Every
+// govard run reads the headers, so a pipe must not block it.
+func commandHeader(path string) map[string]string {
+	if info, err := os.Stat(path); err != nil || !info.Mode().IsRegular() {
+		return nil
+	}
+	file, err := os.Open(path)
+	if err != nil {
+		return nil
+	}
+	defer func() { _ = file.Close() }()
+	return scriptHeader(file)
 }
 
 type scaffoldFile struct {

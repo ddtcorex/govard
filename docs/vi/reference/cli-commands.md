@@ -692,11 +692,31 @@ govard test integration
 ### `govard custom`
 
 Chạy các lệnh tùy chỉnh được cấu hình trong `.govard/commands` hoặc `~/.govard/commands`.
+Có thể gọi thẳng bằng tên: `govard hello` là `govard custom hello`.
 
 ```bash
 govard custom list
 govard custom hello
 govard custom deploy -- --dry-run
+govard hello
+```
+
+- Lệnh có sẵn hoặc alias của nó luôn được ưu tiên hơn lệnh tùy chỉnh trùng tên.
+  `custom list` đánh dấu tên bị trùng; lệnh đó vẫn chạy bằng `govard custom <tên>`.
+  Đừng đặt tên lệnh là `list`: `govard custom list` là lệnh liệt kê.
+- Một bản govard sau này có thể thêm lệnh có sẵn trùng tên bạn đang dùng. Trong
+  script và CI hãy viết `govard custom <tên>`.
+- Lệnh của dự án gọi được từ mọi thư mục con và chạy ở thư mục gốc của dự án. Thư
+  mục con có `.govard/commands` riêng thì dùng các lệnh trong đó. Lệnh trong
+  `~/.govard/commands` chạy ở thư mục hiện tại. Cả hai đều nhận thư mục gốc
+  qua `GOVARD_PROJECT_ROOT`.
+- Mọi đối số được chuyển cho script, kể cả `--help`. `govard help hello` hiển thị
+  phần script tự mô tả trong 20 dòng đầu:
+
+```bash
+#!/usr/bin/env bash
+## Description: Say hello
+## Usage: [--loud] <who>
 ```
 
 ### `govard hooks`

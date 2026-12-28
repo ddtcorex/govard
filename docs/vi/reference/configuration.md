@@ -403,7 +403,7 @@ phải được quote nếu trông giống số (`php_version: "8.2"`).
 | Đường dẫn | Mục đích |
 | :--- | :--- |
 | `.govard/docker-compose.override.yml` | Ghi đè Compose được merge sau khi include framework |
-| `.govard/commands/*` | Các lệnh tùy chỉnh được hiển thị qua `govard custom` |
+| `.govard/commands/*` | Các lệnh tùy chỉnh, chạy bằng `govard <tên>` hoặc `govard custom <tên>` |
 | `.govard/hooks/*` | [File hook](#file-hook) tự chạy, và các script được tham chiếu bởi `hooks.*.run` |
 | `.govard/nginx/custom/*.conf` | Directive nginx bổ sung, được include vào bên trong `server {}` đã render (chỉ áp dụng cho nginx) |
 | `.govard/apache/custom/*.conf` | Directive Apache bổ sung, được include vào bên trong `<VirtualHost>` đã render (chỉ áp dụng cho Apache) |

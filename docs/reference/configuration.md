@@ -403,7 +403,7 @@ settings must be quoted if they look numeric (`php_version: "8.2"`).
 | Path | Purpose |
 | :--- | :--- |
 | `.govard/docker-compose.override.yml` | Compose overrides merged after framework includes |
-| `.govard/commands/*` | Custom commands exposed via `govard custom` |
+| `.govard/commands/*` | Custom commands, run as `govard <name>` or `govard custom <name>` |
 | `.govard/hooks/*` | [Hook files](#hook-files) that run by themselves, and scripts referenced by `hooks.*.run` |
 | `.govard/nginx/custom/*.conf` | Extra nginx directives included inside the rendered `server {}` block (nginx web server only) |
 | `.govard/apache/custom/*.conf` | Extra Apache directives included inside the rendered `<VirtualHost>` block (Apache and hybrid web-server modes) |
