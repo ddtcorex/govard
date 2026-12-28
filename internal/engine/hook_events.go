@@ -9,7 +9,7 @@ import (
 )
 
 // ActiveHooksEnv holds the events now running, comma separated, so that a
-// govard started by a hook does not fire them again.
+// govard started by a hook does not fire the events of those commands again.
 const ActiveHooksEnv = "GOVARD_ACTIVE_HOOKS"
 
 // commandNames is every published command name. It lives here, not beside the
@@ -51,7 +51,16 @@ func ValidHookEvent(name string) bool {
 	return ok
 }
 
-// ActiveHookEvents is the events a hook up the process chain is running.
-func ActiveHookEvents() []string {
+func activeHookEvents() []string {
 	return strings.FieldsFunc(os.Getenv(ActiveHooksEnv), func(r rune) bool { return r == ',' })
+}
+
+// HookCommandActive reports whether a hook up the process chain, pre_ or post_,
+// belongs to the same command as event.
+func HookCommandActive(event string) bool {
+	_, command, _ := strings.Cut(event, "_")
+	return slices.ContainsFunc(activeHookEvents(), func(active string) bool {
+		_, name, _ := strings.Cut(active, "_")
+		return name == command
+	})
 }

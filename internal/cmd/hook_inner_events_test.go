@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"errors"
 	"io"
 	"os"
 	"path/filepath"
@@ -11,6 +12,7 @@ import (
 	"strings"
 	"testing"
 
+	"govard/internal/cli"
 	"govard/internal/cmd"
 	"govard/internal/engine"
 	"govard/internal/testutil"
@@ -83,7 +85,7 @@ hooks:
   pre_deploy:
     - run: echo pre-deploy-output
   post_deploy:
-    - run: echo post-deploy-output; printf '%s' "$GOVARD_HOOK_STATUS" > status.txt; [ "$GOVARD_HOOK_STATUS" != failure ]
+    - run: echo post-deploy-output; printf '%s' "$GOVARD_HOOK_STATUS" > status.txt; [ "$GOVARD_HOOK_STATUS" != failure ] && [ -z "$FAIL_POST_DEPLOY" ]
 deploy:
   hooks:
     - name: probe
@@ -156,5 +158,24 @@ func TestDeployErrorWinsOverHookError(t *testing.T) {
 	stdout, stderr, err := deployWithHooks(t, true)
 	if err == nil || strings.Contains(err.Error(), "post-deploy hooks failed") {
 		t.Fatalf("error = %v, want the deploy's own\n%s\n%s", err, stdout, stderr)
+	}
+}
+
+func TestDeployJSONSurvivesFailingPostDeployHook(t *testing.T) {
+	t.Setenv("FAIL_POST_DEPLOY", "1")
+	stdout, stderr, err := deployWithHooks(t, false)
+	var reported interface{ AlreadyReported() bool }
+	if !errors.As(err, &reported) || !reported.AlreadyReported() || cli.Code(err) != cli.CodeError {
+		t.Fatalf("err %v: the error envelope would follow the document", err)
+	}
+	var document struct{ Result, Revision string }
+	if jsonErr := json.Unmarshal([]byte(stdout), &document); jsonErr != nil {
+		t.Fatalf("stdout is not one JSON document: %v\n%q", jsonErr, stdout)
+	}
+	if document.Result != "ok" || document.Revision == "" {
+		t.Errorf("document = %+v, want the release that is now live", document)
+	}
+	if !strings.Contains(stderr, "post-deploy hooks failed") {
+		t.Errorf("stderr lacks the hook error:\n%s", stderr)
 	}
 }

@@ -412,7 +412,7 @@ settings must be quoted if they look numeric (`php_version: "8.2"`).
 
 | Events | Triggered by |
 | :--- | :--- |
-| `pre_up` / `post_up` | `up`, `env up` and `restart`. `env start` runs no hooks |
+| `pre_up` / `post_up` | `up`, `env up` and `restart`. `env start` has its own [command events](#command-events) |
 | `pre_stop` / `post_stop` | `stop`, `down` and `restart` |
 | `pre_sync` / `post_sync` | `sync`, except with `--plan` |
 | `pre_deploy` / `post_deploy` | `deploy`. `post_deploy` also runs after a failed pipeline |
@@ -494,7 +494,7 @@ target and state.
 | `GOVARD_PROFILE` | Active profile, empty for the default |
 | `GOVARD_HOOK_EVENT` | Hooks only: the event name |
 | `GOVARD_HOOK_STATUS` | `post_deploy` and `post_` command events: `success` or `failure` |
-| `GOVARD_ACTIVE_HOOKS` | Hooks only: the events now running, so a govard started by a hook does not fire them again |
+| `GOVARD_ACTIVE_HOOKS` | Hooks only: the events now running. A govard started by a hook fires neither the `pre_` nor the `post_` event of those commands |
 | `GOVARD_SKIP_HOOKS` | Set by you: `1` or `true` skips lifecycle hooks |
 | `GOVARD_CUSTOM_COMMAND` | Custom commands only: the command name |
 
@@ -503,7 +503,8 @@ with an invalid project config (which warns), it receives only
 `GOVARD_PROJECT_ROOT` (the current directory) and `GOVARD_CUSTOM_COMMAND`.
 
 With `deploy --json`, deploy hook output goes to stderr, so stdout stays one JSON
-document.
+document. A failing `post_deploy` step keeps `"result": "ok"`, because the
+release is live; the exit code is 1 and the error is on stderr.
 
 #### Command events
 
@@ -532,8 +533,12 @@ In a clone you do not trust, run `govard hooks list` first.
   print help have no events.
 - Outside a project only the global hooks run, on the host, and
   `GOVARD_PROJECT_ROOT` is the only project variable.
-- With a project config that does not load, no command event runs, so
-  `config set` and `doctor` can still repair it.
+- `govard test` without a suite is `test`, not `test_phpunit`: to guard every
+  run, hook both.
+- `govard vscode` finds the project from a subdirectory, and its hooks run in the
+  project root.
+- With a project config that does not load, no command event runs, and `doctor`
+  still names the problem. Correct the file by hand: `config set` refuses it.
 
 #### Hook files
 

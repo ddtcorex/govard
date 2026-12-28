@@ -412,7 +412,7 @@ phải được quote nếu trông giống số (`php_version: "8.2"`).
 
 | Sự kiện | Được kích hoạt bởi |
 | :--- | :--- |
-| `pre_up` / `post_up` | `up`, `env up` và `restart`. `env start` không chạy hook |
+| `pre_up` / `post_up` | `up`, `env up` và `restart`. `env start` có [sự kiện theo lệnh](#su-kien-theo-lenh) riêng |
 | `pre_stop` / `post_stop` | `stop`, `down` và `restart` |
 | `pre_sync` / `post_sync` | `sync`, trừ khi dùng `--plan` |
 | `pre_deploy` / `post_deploy` | `deploy`. `post_deploy` cũng chạy sau khi pipeline thất bại |
@@ -492,7 +492,7 @@ nơi chạy và trạng thái.
 | `GOVARD_PROFILE` | Profile đang dùng, rỗng nếu là mặc định |
 | `GOVARD_HOOK_EVENT` | Chỉ cho hook: tên sự kiện |
 | `GOVARD_HOOK_STATUS` | `post_deploy` và sự kiện `post_` theo lệnh: `success` hoặc `failure` |
-| `GOVARD_ACTIVE_HOOKS` | Chỉ cho hook: các sự kiện đang chạy, để govard do hook khởi chạy không kích hoạt lại |
+| `GOVARD_ACTIVE_HOOKS` | Chỉ cho hook: các sự kiện đang chạy. Govard do hook khởi chạy không kích hoạt lại cả `pre_` lẫn `post_` của các lệnh đó |
 | `GOVARD_SKIP_HOOKS` | Do bạn đặt: `1` hoặc `true` để bỏ qua lifecycle hook |
 | `GOVARD_CUSTOM_COMMAND` | Chỉ cho lệnh tùy chỉnh: tên lệnh |
 
@@ -501,7 +501,8 @@ cấu hình dự án không hợp lệ (có cảnh báo), lệnh chỉ nhận `G
 (thư mục hiện tại) và `GOVARD_CUSTOM_COMMAND`.
 
 Với `deploy --json`, output của hook deploy được ghi ra stderr, nên stdout vẫn là
-một tài liệu JSON duy nhất.
+một tài liệu JSON duy nhất. Bước `post_deploy` lỗi vẫn giữ `"result": "ok"`, vì
+bản phát hành đã chạy thật; exit code là 1 và lỗi nằm ở stderr.
 
 #### Sự kiện theo lệnh {#su-kien-theo-lenh}
 
@@ -530,8 +531,12 @@ bản clone bạn không tin cậy, hãy chạy `govard hooks list` trước.
   trợ giúp không có sự kiện.
 - Ngoài dự án chỉ hook toàn cục chạy, trên host, và `GOVARD_PROJECT_ROOT` là
   biến dự án duy nhất.
-- Khi cấu hình dự án không nạp được, không sự kiện theo lệnh nào chạy, nên
-  `config set` và `doctor` vẫn sửa được.
+- `govard test` không kèm bộ test là `test`, không phải `test_phpunit`: muốn chặn
+  mọi lần chạy, hãy đặt hook cho cả hai.
+- `govard vscode` tìm dự án từ thư mục con, và hook của nó chạy ở thư mục gốc dự
+  án.
+- Khi cấu hình dự án không nạp được, không sự kiện theo lệnh nào chạy, và
+  `doctor` vẫn chỉ ra lỗi. Hãy sửa file bằng tay: `config set` sẽ từ chối.
 
 #### File hook {#file-hook}
 

@@ -40,9 +40,6 @@ var dispatchGroups = map[string][][]string{
 // command, so the wrapper stays silent for them.
 var builtInEvents = []string{"up", "stop", "sync", "deploy", "db_connect", "db_import", "db_dump", "delete"}
 
-// serviceCommands forward their arguments to a container and print help without.
-var serviceCommands = []string{"elasticsearch", "opensearch", "redis", "valkey"}
-
 // hookEventsFor is the names, without pre_ or post_, of the events that running
 // cmd with args fires: canonical first, then those spelled with aliases.
 func hookEventsFor(cmd *cobra.Command, args []string) []string {
@@ -66,7 +63,7 @@ func hookEventsFor(cmd *cobra.Command, args []string) []string {
 		names = joinNames(names, append([]string{command.Name()}, command.Aliases...))
 	}
 	leaf := cmd.Name()
-	if slices.Contains(serviceCommands, leaf) && len(args) == 0 {
+	if leaf == "redis" && len(args) == 0 { // prints help
 		return nil
 	}
 	if cases := dispatchCases(cmd); cases != nil {
@@ -77,6 +74,8 @@ func hookEventsFor(cmd *cobra.Command, args []string) []string {
 			names = joinNames(names, cases[idx])
 		case leaf == "env" && sub == "ps":
 			names = []string{"ps"}
+		case leaf == "test" && sub == "":
+			// Runs the framework's default suite, under the command's own name.
 		default:
 			return nil
 		}
@@ -162,7 +161,7 @@ func commandEvents(root *cobra.Command) map[string]string {
 		}
 		cases := dispatchCases(command)
 		if cases == nil {
-			// Service commands fire only with arguments.
+			// redis fires only with arguments.
 			add(command, []string{"x"})
 			return
 		}
@@ -174,6 +173,7 @@ func commandEvents(root *cobra.Command) map[string]string {
 		if command.Name() == "env" {
 			add(command, []string{"ps"})
 		}
+		add(command, nil)
 	}
 	visit(root)
 	return events
@@ -219,6 +219,13 @@ func runWithHooks(cmd *cobra.Command, args []string, run func(*cobra.Command, []
 	if len(events) == 0 || slices.Contains(builtInEvents, events[0]) || engine.HooksSkipped() {
 		return run(cmd, args)
 	}
+	if cmd.Parent().Name() == vscodeCmd.Name() {
+		// Editors start these from any subdirectory, and they move to the project
+		// root themselves; its hooks have to be found first.
+		if project, err := findProjectRootUpward(); err == nil {
+			_ = os.Chdir(project)
+		}
+	}
 	root, err := os.Getwd()
 	if err != nil {
 		return run(cmd, args)
@@ -235,11 +242,8 @@ func runWithHooks(cmd *cobra.Command, args []string, run func(*cobra.Command, []
 	}
 	hookErr := runCommandHooks(cmd.ErrOrStderr(), root, profile, "post_", events, status)
 	if runErr == nil {
-		// The document is already on stdout; an error envelope after it would
-		// make two.
 		if asJSON, _ := cmd.Flags().GetBool("json"); asJSON && hookErr != nil {
-			pterm.Error.WithWriter(cmd.ErrOrStderr()).Println(hookErr)
-			return &reportedExitError{error: hookErr, code: cli.Code(hookErr)}
+			return reportAfterDocument(cmd, hookErr)
 		}
 		return hookErr
 	}
@@ -249,6 +253,13 @@ func runWithHooks(cmd *cobra.Command, args []string, run func(*cobra.Command, []
 	return runErr
 }
 
+// reportAfterDocument prints err to stderr when a JSON document is already on
+// stdout: an error envelope after it would make two.
+func reportAfterDocument(cmd *cobra.Command, err error) error {
+	pterm.Error.WithWriter(cmd.ErrOrStderr()).Println(err)
+	return &reportedExitError{error: err, code: cli.Code(err)}
+}
+
 // runCommandHooks fires one phase of a command's events. All output goes to
 // stderr, so that the command's stdout stays parseable.
 func runCommandHooks(stderr io.Writer, root, profile, phase string, events []string, status string) error {
@@ -256,14 +267,14 @@ func runCommandHooks(stderr io.Writer, root, profile, phase string, events []str
 	for i, event := range events {
 		names[i] = phase + event
 	}
-	if slices.Contains(engine.ActiveHookEvents(), names[0]) {
+	if engine.HookCommandActive(names[0]) {
 		return nil
 	}
 
 	// Loaded on each phase: the command may have written the config.
 	config, inProject, err := loadHookConfig(root, profile)
 	if err != nil {
-		// A broken config must not block the commands that repair it.
+		// A broken config must not block doctor, which explains it.
 		if engine.HookFileExists(root, names) {
 			pterm.Warning.WithWriter(stderr).Printf("Skipping %s hooks, the project config does not load: %v\n", names[0], err)
 		}

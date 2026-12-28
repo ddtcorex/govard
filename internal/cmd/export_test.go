@@ -7,7 +7,6 @@ import (
 	"net/http"
 	"os"
 	"os/exec"
-	"slices"
 	"strings"
 	"time"
 
@@ -1367,7 +1366,7 @@ func HasNoHookEventsForTest(name string, command *cobra.Command, rest []string) 
 		return true
 	case command.Annotations[annotationHelpOnly] != "" || !command.Runnable():
 		return true
-	case dispatchCases(command) != nil || slices.Contains(serviceCommands, command.Name()):
+	case dispatchCases(command) != nil || command.Name() == "redis":
 		return len(rest) == 0
 	}
 	return false
