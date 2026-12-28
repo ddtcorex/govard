@@ -83,7 +83,7 @@ hooks:
   pre_deploy:
     - run: echo pre-deploy-output
   post_deploy:
-    - run: echo post-deploy-output; printf '%s' "$GOVARD_HOOK_STATUS" > status.txt
+    - run: echo post-deploy-output; printf '%s' "$GOVARD_HOOK_STATUS" > status.txt; [ "$GOVARD_HOOK_STATUS" != failure ]
 deploy:
   hooks:
     - name: probe
