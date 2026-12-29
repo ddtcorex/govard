@@ -108,8 +108,8 @@ jobs:
       # CloudSmith (apt/dnf/apk): GoReleaser OSS has no cloudsmiths publisher
       # (Pro-only), so the workflow pushes the nfpms artifacts with
       # CloudSmith CLI — same rendered-then-pushed pattern as the Homebrew
-      # formula below. Runs on every tag incl. betas; per-repo retention
-      # (keep last 5) bounds the free-tier storage.
+      # formula below. Runs on every tag incl. betas; the cloudsmith-retention
+      # job below bounds the free-tier storage.
       - name: Push packages to Cloudsmith
         env:
           CLOUDSMITH_API_KEY: ${{ secrets.CLOUDSMITH_API_KEY }}
@@ -176,6 +176,14 @@ jobs:
             git commit -m "chore: bump govard to ${GITHUB_REF_NAME}"
             git push origin HEAD:master
           fi
+
+  cloudsmith-retention:
+    needs: release
+    uses: ./.github/workflows/cloudsmith-retention.yml
+    with:
+      live: true
+    secrets:
+      CLOUDSMITH_API_KEY: ${{ secrets.CLOUDSMITH_API_KEY }}
 
   macos-pkg:
     name: macOS Installer (${{ matrix.arch }})
