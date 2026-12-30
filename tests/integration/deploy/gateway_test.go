@@ -43,6 +43,9 @@ func TestGatewayEndToEnd(t *testing.T) {
 	origin, _ := seedDeployRevisions(t, 2)
 	seedSandboxCheckout(t, projectDir, origin)
 
+	publishProxyOnLoopback(t, projectDir)
+
+	t.Cleanup(func() { env.RunGovard(t, projectDir, "svc", "down") })
 	up := env.RunGovard(t, projectDir, "svc", "up", "-d")
 	if up.ExitCode != 0 {
 		if isRegistryUnavailable(up.Stdout + "\n" + up.Stderr) {
@@ -68,10 +71,7 @@ func TestGatewayEndToEnd(t *testing.T) {
 	if sandboxUp.ExitCode != 0 {
 		t.Fatalf("sandbox up failed (%d)\nstdout: %s\nstderr: %s", sandboxUp.ExitCode, sandboxUp.Stdout, sandboxUp.Stderr)
 	}
-	t.Cleanup(func() {
-		env.RunGovard(t, projectDir, "sandbox", "down", "--purge")
-		env.RunGovard(t, projectDir, "svc", "down")
-	})
+	t.Cleanup(func() { env.RunGovard(t, projectDir, "sandbox", "down", "--purge") })
 
 	// The gateway routes by registered ProjectName, and the deploy/code-only
 	// fixture pins project_name: deploy-code-only
@@ -164,6 +164,31 @@ func TestGatewayEndToEnd(t *testing.T) {
 	}
 	if !strings.Contains(string(downOut), "unknown target") {
 		t.Fatalf("expected the gateway's unknown-target message, got:\n%s", downOut)
+	}
+}
+
+// publishProxyOnLoopback overrides the project's proxy blueprint so Caddy takes
+// ports 80 and 443 on 127.0.0.1 only. Some GitHub runners keep their own
+// listener on 127.0.0.2:443, which makes a bind on every address fail.
+func publishProxyOnLoopback(t *testing.T, projectDir string) {
+	t.Helper()
+	dir := filepath.Join(projectDir, "blueprints")
+	harness.CopyBlueprints(t, dir)
+	proxyFile := filepath.Join(dir, "proxy.yml")
+	content, err := os.ReadFile(proxyFile)
+	if err != nil {
+		t.Fatalf("read proxy blueprint: %v", err)
+	}
+	rewritten := string(content)
+	for _, port := range []string{"80:80", "443:443"} {
+		published := `- "` + port + `"`
+		if !strings.Contains(rewritten, published) {
+			t.Fatalf("proxy blueprint no longer publishes %s", port)
+		}
+		rewritten = strings.Replace(rewritten, published, `- "127.0.0.1:`+port+`"`, 1)
+	}
+	if err := os.WriteFile(proxyFile, []byte(rewritten), 0o644); err != nil {
+		t.Fatalf("write proxy blueprint: %v", err)
 	}
 }
 
