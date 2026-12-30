@@ -5,6 +5,105 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.85.0] - 2026-12-31
+
+### Before you upgrade
+
+- **Laravel media** syncs from `storage/app/public`. A project that keeps its
+  media in `public/media` runs `govard config set media_path public/media`.
+- **Hooks run for every command.** Any `govard` command run in a project
+  directory now runs that project's hooks, so check a freshly cloned
+  repository with `govard hooks list` first. A `pre_up.sh` left by an earlier
+  `extensions init` starts running.
+- **Hook lists add up.** A `hooks` list in a profile, local or `GOVARD_ENV`
+  file adds to the earlier list instead of replacing it. Drop a named step with
+  `disabled: true`.
+- **`govard restart`** also runs the `pre_up` and `post_up` hooks.
+- **PHP versions:** a project on an affected framework version that does not
+  set `stack.php_version` moves to the new PHP on its next `env up` (see
+  Changed).
+- **Snapshots:** pulling or pushing a snapshot replaces one with the same name
+  at the destination as a whole.
+- **`govard sandbox down --volumes`** no longer removes the local environment's
+  volumes. Use `govard env down -v` for that.
+- **Desktop Tools tab:** PHP and Composer tools run inside the project
+  container, so the environment has to be running.
+
+### Added
+
+- Every command has a `pre_` and a `post_` hook event. A script named after the
+  event in `.govard/hooks/` or `~/.govard/hooks/` runs without being declared,
+  and `govard hooks add` creates one (#783, #787).
+- Hook steps can run inside a project container and take `service`, `user`,
+  `optional` and `disabled`. `~/.govard/hooks.yml` holds hooks for every
+  project, `govard hooks list` shows what will run, and `--skip-hooks` or
+  `GOVARD_SKIP_HOOKS=1` skips them (#781).
+- Custom commands also run at root level, as `govard <name>`, from any
+  subdirectory of the project, with their description in help and shell
+  completion. Built-in names always win (#785).
+- `frontend.mode` and `frontend.theme_dirs` in `.govard.yml` choose the Magento
+  frontend setup and its themes (#723).
+- `media_path` sets the media directory of any framework for sync, bootstrap
+  and snapshots (#766).
+- Desktop: syncs are listed in Operations and can be cancelled, failed ones can
+  be retried, and the status bar shows the running operation on every tab
+  (#757, #759).
+
+### Changed
+
+- Govard builds with Go 1.27.5, which fixes four standard library
+  vulnerabilities that Govard's code reaches (#735).
+- Framework version profiles follow each framework's own requirements. Drupal
+  12 and Drupal without a version use PHP 8.5; Laravel 9, Drupal 9 and
+  WordPress 6.0 to 6.2 use PHP 8.1; older Shopware and CakePHP versions move to
+  PHP 8.3 or 7.4; PrestaShop is set per version. Fresh installs pin the
+  requested major version, and Laravel without a version installs 13 (#741).
+- MariaDB, MySQL, Redis, Valkey, RabbitMQ and Varnish run from the official
+  images. OpenSearch and Elasticsearch move to the latest patch of each minor
+  version, and Magento on PHP 8.3 gets a current or a legacy image depending on
+  its version (#737).
+- The PHP images build GD with WebP support (except PHP 5.6) and check changed
+  files on every request (#724).
+- Luma `frontend start` deploys the LESS themes first, and frontend containers
+  run as the host user (#723).
+- Desktop: a new layout, readable contrast in both themes, a confirmation
+  before Stop All and before an import, and masked secret values. The smallest
+  window is 1200x640 (#755, #759).
+- Desktop moves to Wails 3.2.0. On Linux the tray menu follows the projects,
+  and a left click opens it (#751, #775).
+
+### Fixed
+
+- `govard sandbox down --volumes` deleted the local environment's volumes
+  (#753).
+- A snapshot pulled from or pushed to a remote restored no media while
+  reporting success (#770).
+- `govard env up` could wait minutes for the storefront instead of 20 seconds
+  when name lookups were slow (#765).
+- `govard env pull` renders the compose file first and fails when it lists no
+  images (#737).
+- `govard bootstrap` no longer waits for an `auth.json` prompt when it has no
+  terminal, and a fresh Magento install is no longer blocked by Composer
+  security advisories. The Varnish cache is cleared after the install
+  (#737, #739).
+- `post_deploy` receives `GOVARD_HOOK_STATUS`, hook output no longer breaks
+  `deploy --json`, and a custom command exits with its script's own code
+  (#779, #787).
+- Deleting a project in Desktop also removes its deploy sandbox (#759).
+- Desktop: a cancelled database dump no longer blocks or damages the next one,
+  the Deploy tab and onboarding work again, queries use the client the database
+  has, and operations record how they really ended (#745, #755, #757, #767).
+- The Cloudsmith retention job keeps the newest stable version (#789).
+
+### Blueprint Lifecycle
+
+- Blueprint version bumped from 1.47 to 1.48; projects re-render on their next
+  `govard env up` (#723).
+
+### Documentation
+
+- The framework reference describes version profiles and fresh installs (#743).
+
 ## [1.84.0] - 2026-12-18
 
 ### Added
