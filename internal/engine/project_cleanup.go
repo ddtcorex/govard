@@ -126,6 +126,12 @@ func DeleteProject(ctx context.Context, projectPath string, stdout, stderr io.Wr
 		}
 	}
 
+	// An interrupt also kills the proxy calls, which then look like a proxy that
+	// is not running.
+	if err := ctx.Err(); err != nil {
+		return fmt.Errorf("project %s was not fully deleted: %w", projectName, err)
+	}
+
 	// 5. Post-delete hooks (only if config exists)
 	if loadErr == nil {
 		if err := RunHooks(config, HookRun{Event: HookPostDelete, Root: projectPath, Stdout: stdout, Stderr: stderr}); err != nil {

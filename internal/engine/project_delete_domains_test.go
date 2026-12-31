@@ -3,10 +3,12 @@ package engine_test
 import (
 	"bytes"
 	"context"
+	"errors"
 	"os"
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 
 	"govard/internal/engine"
 )
@@ -199,5 +201,32 @@ func TestDeleteProjectKeepsResourcesAnotherLiveEntryShares(t *testing.T) {
 	}
 	if _, ok := engine.GetProjectRegistryEntry(moved); !ok {
 		t.Fatal("the moved project lost its entry")
+	}
+}
+
+func TestDeleteProjectInterruptedWhileRemovingRoutesKeepsTheEntry(t *testing.T) {
+	marker := filepath.Join(t.TempDir(), "routes")
+	root := registerGoneProject(t, "case \"$*\" in *curl*) touch '"+marker+"'; sleep 0.5; exit 1 ;; inspect*) echo true ;; esac\n")
+	hosts := filepath.Join(t.TempDir(), "hosts")
+	if err := os.WriteFile(hosts, []byte("127.0.0.1 gone.test\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(engine.SetHostsFilePathForTest(hosts))
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+	go func() {
+		for ctx.Err() == nil {
+			if _, err := os.Stat(marker); err == nil {
+				cancel()
+			}
+			time.Sleep(5 * time.Millisecond)
+		}
+	}()
+	out := &bytes.Buffer{}
+	if err := engine.DeleteProject(ctx, root, out, out); !errors.Is(err, context.Canceled) {
+		t.Fatalf("error = %v", err)
+	}
+	if _, ok := engine.GetProjectRegistryEntry(root); !ok {
+		t.Fatal("the registry entry must stay so the delete can be retried")
 	}
 }
