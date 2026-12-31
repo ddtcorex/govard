@@ -606,3 +606,35 @@ func detectProfilesForTest(dir string) []string {
 	}
 	return profiles
 }
+
+func TestProfileChangesKeepTheRestOfTheRegistryEntry(t *testing.T) {
+	dir := t.TempDir()
+	t.Setenv(engine.ProjectRegistryPathEnvVar, filepath.Join(t.TempDir(), "projects.json"))
+	for name, content := range map[string]string{".govard.yml": "project_name: sample\ndomain: sample.test\n", ".govard.upgrade.yml": "profile: upgrade\n"} {
+		if err := os.WriteFile(filepath.Join(dir, name), []byte(content), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	t.Chdir(dir)
+	if err := engine.UpsertProjectRegistryEntry(engine.ProjectRegistryEntry{
+		Path: dir, ProjectName: "sample", Domain: "sample.test", ExtraDomains: []string{"shop.test"}, Framework: "laravel",
+	}); err != nil {
+		t.Fatal(err)
+	}
+	for _, args := range [][]string{{"switch", "upgrade"}, {"clear"}} {
+		root := cmd.RootCommandForTest()
+		root.SetOut(io.Discard)
+		root.SetErr(io.Discard)
+		root.SetArgs(append([]string{"config", "profile"}, args...))
+		if err := root.Execute(); err != nil {
+			t.Fatalf("%v: %v", args, err)
+		}
+		entry, _ := engine.GetProjectRegistryEntry(dir)
+		if entry.ProjectName != "sample" || entry.Domain != "sample.test" || len(entry.ExtraDomains) != 1 || entry.Framework != "laravel" {
+			t.Fatalf("%v lost registry fields: %+v", args, entry)
+		}
+	}
+	if entry, _ := engine.GetProjectRegistryEntry(dir); entry.Profile != "" || entry.PreviousProfile != "upgrade" {
+		t.Fatalf("profile = %q, previous = %q", entry.Profile, entry.PreviousProfile)
+	}
+}
