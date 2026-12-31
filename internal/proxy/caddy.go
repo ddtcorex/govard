@@ -322,11 +322,14 @@ func fetchCaddyConfigWithETag(container string) (map[string]interface{}, string,
 	}
 
 	headers, body := splitCaddyHTTPResponse(output)
+	// Caddy answers "null" when it has no configuration. No body at all is a
+	// read that was cut off: an interrupted docker exec can still exit 0.
+	if len(bytes.TrimSpace(body)) == 0 {
+		return nil, "", fmt.Errorf("%w: the proxy returned no configuration", errCaddyConfigUnavailable)
+	}
 	config := map[string]interface{}{}
-	if len(bytes.TrimSpace(body)) > 0 {
-		if err := json.Unmarshal(body, &config); err != nil {
-			return nil, "", fmt.Errorf("decode caddy config: %w", err)
-		}
+	if err := json.Unmarshal(body, &config); err != nil {
+		return nil, "", fmt.Errorf("decode caddy config: %w", err)
 	}
 	if config == nil {
 		config = map[string]interface{}{}

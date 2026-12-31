@@ -1,6 +1,7 @@
 package proxy
 
 import (
+	"errors"
 	"slices"
 	"strings"
 	"testing"
@@ -328,5 +329,39 @@ func TestRegisterEnvironmentSkipsTheWriteWhenNothingChanged(t *testing.T) {
 	}
 	if posts != 0 {
 		t.Fatalf("a repeated registration still wrote %d times", posts)
+	}
+}
+
+// An interrupted `docker exec` can exit 0 with no output. Taking that for a
+// proxy without a configuration replaced the routes of every project.
+func TestAnEmptyReadNeverReseedsTheProxy(t *testing.T) {
+	for name, answer := range map[string]string{
+		"no output":    "",
+		"headers only": "HTTP/1.1 200 OK\r\nEtag: \"/config/ a\"\r\n\r\n",
+	} {
+		t.Run(name, func(t *testing.T) {
+			stubCaddyRunner(t, func(recordedCaddyCall) ([]byte, error) { return []byte(answer), nil })
+			seeded := false
+			t.Cleanup(SetInitCaddyCommandRunnerForTest(func(string, string) error { seeded = true; return nil }))
+			err := updateCaddyConfig("synthetic-caddy", func(map[string]interface{}) bool { return false })
+			if seeded {
+				t.Fatal("the proxy was reseeded after an empty read")
+			}
+			if !errors.Is(err, errCaddyConfigUnavailable) {
+				t.Fatalf("error = %v", err)
+			}
+		})
+	}
+}
+
+func TestAnUnconfiguredProxyIsStillSeeded(t *testing.T) {
+	stubCaddyRunner(t, func(recordedCaddyCall) ([]byte, error) { return caddyHTTPResponse(`"/config/ a"`, "null\n"), nil })
+	seeded := false
+	t.Cleanup(SetInitCaddyCommandRunnerForTest(func(string, string) error { seeded = true; return nil }))
+	if err := updateCaddyConfig("synthetic-caddy", func(map[string]interface{}) bool { return false }); err != nil {
+		t.Fatal(err)
+	}
+	if !seeded {
+		t.Fatal("an unconfigured proxy was not seeded")
 	}
 }
