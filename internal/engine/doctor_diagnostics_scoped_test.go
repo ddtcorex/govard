@@ -139,3 +139,39 @@ func TestDoctorSkipsProjectContainersWithoutDocker(t *testing.T) {
 		t.Fatalf("unexpected check: %+v", check)
 	}
 }
+
+// env up names the compose project from every config layer, or from the
+// directory when no layer sets project_name.
+func TestDoctorProjectContainersUsesTheNameEnvUpUses(t *testing.T) {
+	for name, tc := range map[string]struct{ base, local, want string }{
+		"inferred from the directory": {base: "framework: laravel\n", want: "shop"},
+		"set in the local layer":      {base: "project_name: base\nframework: laravel\n", local: "project_name: mine\n", want: "mine"},
+	} {
+		t.Run(name, func(t *testing.T) {
+			shim := t.TempDir()
+			script := "#!/bin/sh\ncase \"$*\" in *label=com.docker.compose.project=" + tc.want + "\\ *) echo 'php|running|Up 1 minute' ;; esac\n"
+			if err := os.WriteFile(filepath.Join(shim, "docker"), []byte(script), 0o755); err != nil {
+				t.Fatal(err)
+			}
+			t.Setenv("PATH", shim+string(os.PathListSeparator)+os.Getenv("PATH"))
+			root := filepath.Join(t.TempDir(), "shop")
+			if err := os.Mkdir(root, 0o755); err != nil {
+				t.Fatal(err)
+			}
+			for file, content := range map[string]string{".govard.yml": tc.base, ".govard.local.yml": tc.local} {
+				if content == "" {
+					continue
+				}
+				if err := os.WriteFile(filepath.Join(root, file), []byte(content), 0o644); err != nil {
+					t.Fatal(err)
+				}
+			}
+			deps := quietDoctorDependencies()
+			deps.CheckProjectContainers = nil
+			check, found := findDoctorCheck(engine.RunDoctorDiagnosticsInRoot(deps, root), "project.containers")
+			if !found || check.Status != engine.DoctorStatusPass {
+				t.Fatalf("check = %+v (found %v), want pass", check, found)
+			}
+		})
+	}
+}

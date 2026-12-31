@@ -568,12 +568,17 @@ func checkProjectContainersInRoot(projectRoot string) ([]ProjectContainer, bool,
 	if _, err := os.Stat(doctorConfigFilePath(projectRoot)); err != nil {
 		return nil, false, nil
 	}
-	name := loadConfigInRoot(projectRoot).ProjectName
-	if name == "" {
+	if projectRoot == "" {
+		projectRoot, _ = os.Getwd()
+	}
+	// The merged layers give the compose project name env up uses. A config that
+	// does not load has its own check.
+	config, _, err := LoadConfigFromDir(projectRoot, true)
+	if err != nil || config.ProjectName == "" {
 		return nil, false, nil
 	}
 	output, err := exec.Command("docker", "ps", "-a",
-		"--filter", "label=com.docker.compose.project="+name,
+		"--filter", "label=com.docker.compose.project="+config.ProjectName,
 		"--filter", "label=com.docker.compose.oneoff=False",
 		"--format", `{{.Label "com.docker.compose.service"}}|{{.State}}|{{.Status}}`,
 	).Output()
