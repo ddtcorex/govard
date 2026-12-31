@@ -2,6 +2,7 @@ package engine
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"io"
 	"os"
@@ -26,7 +27,8 @@ func DeleteProject(ctx context.Context, projectPath string, stdout, stderr io.Wr
 	// Derive project name: from config if available, otherwise from directory name
 	projectName := filepath.Base(projectPath)
 	var profiles []string
-	if entry, ok := GetProjectRegistryEntry(projectPath); ok {
+	entry, registered := GetProjectRegistryEntry(projectPath)
+	if registered {
 		// The registry remembers the name and profiles even when the project
 		// directory or its config is gone.
 		if entry.ProjectName != "" {
@@ -59,34 +61,45 @@ func DeleteProject(ctx context.Context, projectPath string, stdout, stderr io.Wr
 	}
 
 	stderr = quietStderr(stderr)
-	err := RunCompose(ctx, ComposeOptions{
-		ProjectDir:  projectPath,
-		ProjectName: projectName,
-		ComposeFile: composePath,
-		Args:        []string{"down", "-v", "--remove-orphans"},
-		Stdout:      stdout,
-		Stderr:      stderr,
-		Stdin:       os.Stdin,
-	})
-	if err != nil {
-		// During deletion, we treat docker failures as warnings to ensure
-		// the project can still be removed from the registry even if Docker is stuck.
-		fmt.Fprintf(stderr, "Warning: docker compose down -v: %v\n", err)
+	// Compose cannot start in a directory that is gone; the by-name cleanup
+	// below covers that case.
+	if _, statErr := os.Stat(projectPath); statErr == nil {
+		if err := RunCompose(ctx, ComposeOptions{
+			ProjectDir:  projectPath,
+			ProjectName: projectName,
+			ComposeFile: composePath,
+			Args:        []string{"down", "-v", "--remove-orphans"},
+			Stdout:      stdout,
+			Stderr:      stderr,
+			Stdin:       os.Stdin,
+		}); err != nil {
+			fmt.Fprintf(stderr, "Warning: docker compose down -v: %v\n", err)
+		}
 	}
 
 	// 3b. The frontend compose project, leftover containers/networks/volumes
 	// and the rendered files under the Govard home. Matched by exact name only.
-	cleanupProjectResidue(ctx, projectName, projectPath, profiles, stdout, stderr)
+	residueErr := cleanupProjectResidue(ctx, projectName, projectPath, profiles, stdout, stderr)
 
-	// 4. Unregister domains from proxy and hosts (only if config exists)
+	// 4. Unregister domains from proxy and hosts. Without a config the
+	// registry remembers them.
+	var domains []string
 	if loadErr == nil {
-		for _, domain := range config.AllDomains() {
-			if err := proxy.UnregisterDomain(domain); err != nil {
-				fmt.Fprintf(stderr, "Warning: Could not remove proxy route for %s: %v\n", domain, err)
-			}
-			if err := RemoveHostsEntry(domain); err != nil {
-				fmt.Fprintf(stderr, "Warning: Could not remove hosts entry for %s: %v\n", domain, err)
-			}
+		domains = config.AllDomains()
+	} else if registered {
+		domains = append([]string{entry.Domain}, entry.ExtraDomains...)
+	}
+	used := domainsOfOtherProjects(projectPath)
+	var left []string
+	for _, domain := range domains {
+		if domain == "" || used[domain] {
+			continue
+		}
+		if err := proxy.UnregisterDomain(domain); err != nil {
+			left = append(left, fmt.Sprintf("proxy route for %s: %v", domain, err))
+		}
+		if err := RemoveHostsEntry(domain); err != nil {
+			left = append(left, fmt.Sprintf("hosts entry for %s: %v", domain, err))
 		}
 	}
 
@@ -97,10 +110,39 @@ func DeleteProject(ctx context.Context, projectPath string, stdout, stderr io.Wr
 		}
 	}
 
-	// 6. Remove from registry (always)
-	if err := DeleteProjectRegistryEntry(projectPath); err != nil {
-		return fmt.Errorf("failed to remove project from registry: %w", err)
+	// 6. Remove from registry, unless Docker resources are left: the entry is
+	// what a retry finds the project by.
+	var dockerLeft *dockerCleanupError
+	if !errors.As(residueErr, &dockerLeft) {
+		if err := DeleteProjectRegistryEntry(projectPath); err != nil {
+			return fmt.Errorf("failed to remove project from registry: %w", err)
+		}
 	}
 
+	if residueErr != nil {
+		left = append([]string{residueErr.Error()}, left...)
+	}
+	if len(left) > 0 {
+		return fmt.Errorf("project %s was not fully deleted: %s", projectName, strings.Join(left, "; "))
+	}
 	return nil
+}
+
+// domainsOfOtherProjects lists the domains every other registered project uses.
+func domainsOfOtherProjects(projectPath string) map[string]bool {
+	used := map[string]bool{}
+	entries, err := ReadProjectRegistryEntries()
+	if err != nil {
+		return used
+	}
+	for _, other := range entries {
+		if normalizeProjectRegistryPath(other.Path) == normalizeProjectRegistryPath(projectPath) {
+			continue
+		}
+		used[other.Domain] = true
+		for _, domain := range other.ExtraDomains {
+			used[domain] = true
+		}
+	}
+	return used
 }

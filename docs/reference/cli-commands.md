@@ -773,6 +773,12 @@ govard project delete --force demo
 4. Removes project from registry (`projects.json`)
 5. Runs `post_delete` hooks
 
+A project whose directory is already gone is deleted too: its containers and volumes are
+found by project name, and its domains come from the registry. A domain another registered
+project uses is left alone. If something could not be removed, the command names it and
+fails; when containers or volumes are left, the registry entry is kept so you can run the
+delete again.
+
 ---
 
 ## 🔗 Remote, Sync, and Data Commands

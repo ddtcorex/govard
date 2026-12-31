@@ -301,7 +301,7 @@ func RemoveComposeProjectResources(ctx context.Context, name string, stdout, std
 			if err := cmd.Run(); err != nil {
 				fmt.Fprintf(stderr, "Warning: docker %s: %v\n", strings.Join(step.remove, " "), err)
 				if firstErr == nil {
-					firstErr = err
+					firstErr = fmt.Errorf("docker %s: %w", strings.Join(step.remove, " "), err)
 				}
 			}
 		}
@@ -367,16 +367,24 @@ func DeleteProjectByName(ctx context.Context, a ProjectArtifacts, stdout, stderr
 	if strings.TrimSpace(a.Root) != "" {
 		return DeleteProject(ctx, a.Root, stdout, stderr)
 	}
-	cleanupProjectResidue(ctx, a.Name, "", nil, stdout, stderr)
-	return nil
+	return cleanupProjectResidue(ctx, a.Name, "", nil, stdout, stderr)
+}
+
+// dockerCleanupError marks containers, networks or volumes that are still there.
+type dockerCleanupError struct{ err error }
+
+func (e *dockerCleanupError) Error() string {
+	return "Docker resources are left: " + e.err.Error()
 }
 
 // cleanupProjectResidue is the part of a delete that works from the project
 // name alone: the frontend compose project, leftover Docker resources and the
-// artifacts under the Govard home.
-func cleanupProjectResidue(ctx context.Context, name, root string, profiles []string, stdout, stderr io.Writer) {
+// artifacts under the Govard home. It reports what it could not remove; a
+// Docker daemon that is not running is only a warning, so a delete stays
+// possible then.
+func cleanupProjectResidue(ctx context.Context, name, root string, profiles []string, stdout, stderr io.Writer) error {
 	if !SafeProjectArtifactName(name) {
-		return
+		return nil
 	}
 	stderr = quietStderr(stderr)
 	for _, project := range []string{name, name + "-frontend"} {
@@ -388,7 +396,21 @@ func cleanupProjectResidue(ctx context.Context, name, root string, profiles []st
 			fmt.Fprintf(stderr, "Warning: docker compose -p %s down -v: %v\n", project, err)
 		}
 	}
-	_ = RemoveComposeProjectResources(ctx, name, stdout, stderr)
-	RemoveProjectArtifacts(CollectProjectArtifacts(name, root, profiles), stderr)
+	dockerErr := RemoveComposeProjectResources(ctx, name, stdout, stderr)
+	artifacts := CollectProjectArtifacts(name, root, profiles)
+	removed := map[string]bool{}
+	for _, path := range RemoveProjectArtifacts(artifacts, stderr) {
+		removed[path] = true
+	}
 	_ = RemoveActiveProject(name)
+
+	if dockerErr != nil && exec.CommandContext(ctx, "docker", "info").Run() == nil {
+		return &dockerCleanupError{dockerErr}
+	}
+	for _, path := range append(append(artifacts.Files, artifacts.Dirs...), artifacts.StoreDirs...) {
+		if !removed[path] {
+			return fmt.Errorf("could not remove %s", path)
+		}
+	}
+	return nil
 }
