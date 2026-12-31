@@ -164,6 +164,8 @@ jobs:
           path: tap
 
       - name: Publish Homebrew formula
+        # A beta would replace the version `brew upgrade` installs for everyone.
+        if: ${{ !contains(github.ref_name, '-') }}
         run: |
           cp dist/homebrew/govard.rb tap/govard.rb
           cd tap
