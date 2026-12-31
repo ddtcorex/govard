@@ -422,11 +422,16 @@ func (r *runner) removeTrial(ctx context.Context, ws workspace) error {
 	cleanupCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), tryCleanupTimeout)
 	defer cancel()
 
-	if err := r.deps.DeleteProject(cleanupCtx, ws.path); err != nil {
-		return fmt.Errorf("remove the trial: %w", err)
+	deleteErr := r.deps.DeleteProject(cleanupCtx, ws.path)
+	if deleteErr != nil {
+		deleteErr = fmt.Errorf("remove the trial: %w", deleteErr)
 	}
 
+	// The entry stays when the delete can be retried, so keep the workspace too.
 	if _, still := engine.GetProjectRegistryEntry(ws.path); still {
+		if deleteErr != nil {
+			return deleteErr
+		}
 		return fmt.Errorf("remove the trial: %s is still registered; run: govard project delete %s", ws.path, ws.path)
 	}
 
@@ -439,13 +444,13 @@ func (r *runner) removeTrial(ctx context.Context, ws workspace) error {
 	}
 
 	if !ws.generated {
-		return nil
+		return deleteErr
 	}
 	if err := os.RemoveAll(ws.path); err != nil {
 		return fmt.Errorf("remove the trial workspace %s: %w", ws.path, err)
 	}
 
-	return nil
+	return deleteErr
 }
 
 // runSelfCommand re-invokes this binary, so a trial runs exactly the commands a

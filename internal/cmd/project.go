@@ -171,12 +171,17 @@ func runProjectDelete(cmd *cobra.Command, query string) error {
 		return fmt.Errorf("match for %q is too weak for destructive operation", query)
 	}
 
+	owner := engine.LiveProjectWithName(match.Path, match.ProjectName)
 	if !projectDeleteForce {
 		human := cmd.ErrOrStderr()
 		pterm.Warning.WithWriter(human).Printf("You are about to delete project: %s\n", match.ProjectName)
-		pterm.Warning.WithWriter(human).Println("This will remove all Docker containers and VOLUMES (database data).")
 		pterm.Warning.WithWriter(human).Printf("Project path: %s\n", match.Path)
-		printProjectArtifactList(human, projectArtifactsForEntry(cmd, match))
+		if owner != "" {
+			pterm.Warning.WithWriter(human).Printf("Only this registration is removed: %s uses the containers and volumes.\n", owner)
+		} else {
+			pterm.Warning.WithWriter(human).Println("This will remove all Docker containers and VOLUMES (database data).")
+			printProjectArtifactList(human, projectArtifactsForEntry(cmd, match))
+		}
 		fmt.Fprintln(human)
 
 		result, confirmErr := confirmDestructive("Are you sure you want to proceed?", "--force")
@@ -200,6 +205,10 @@ func runProjectDelete(cmd *cobra.Command, query string) error {
 	if err != nil {
 		spinner.Fail(err.Error())
 		return err
+	}
+	if owner != "" {
+		spinner.Success(fmt.Sprintf("Registration removed. %s keeps the containers and volumes.", owner))
+		return nil
 	}
 	spinner.Success("Project deleted successfully.")
 

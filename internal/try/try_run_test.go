@@ -453,3 +453,25 @@ func TestTryETALineStatesTheMeasuredDurations(t *testing.T) {
 		t.Fatalf("unsampled ETA = %q, want the measured range only", withoutSample)
 	}
 }
+
+// A leftover such as a proxy route must not keep the generated workspace, which
+// `govard project delete` never removes. It is still reported.
+func TestTryRemovesItsWorkspaceWhenOnlyALeftoverIsReported(t *testing.T) {
+	home := t.TempDir()
+	t.Setenv("HOME", home)
+	t.Setenv("GOVARD_HOME_DIR", filepath.Join(home, ".govard"))
+	t.Setenv("GOVARD_PROJECT_REGISTRY_PATH", filepath.Join(home, "projects.json"))
+	var workspace string
+	err := runTrial(context.Background(), try.Options{Framework: "mageos", Sample: true, Timeout: time.Second}, try.Dependencies{
+		DeleteProject: func(_ context.Context, dir string) error {
+			workspace = dir
+			return errors.New("proxy route for shop.test: boom")
+		},
+	})
+	if err == nil || !strings.Contains(err.Error(), "proxy route for shop.test") {
+		t.Fatalf("the leftover is not reported: %v", err)
+	}
+	if _, statErr := os.Stat(workspace); workspace == "" || !os.IsNotExist(statErr) {
+		t.Fatalf("workspace %q is still there (%v)", workspace, statErr)
+	}
+}

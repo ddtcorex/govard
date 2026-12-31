@@ -80,3 +80,27 @@ func TestEnsureTLSConfigAddsTestPolicyAndListenPorts(t *testing.T) {
 		t.Fatalf("Expected policies to include *.govard.test")
 	}
 }
+
+func TestForgetDomainRemovesItsOwnPolicyOnly(t *testing.T) {
+	config := map[string]interface{}{}
+	proxy.EnsureTLSConfigForTest(config)
+	proxy.EnsureDomainPolicyForTest(config, "gone.test")
+	proxy.EnsureDomainPolicyForTest(config, "kept.test")
+	proxy.UpsertDomainRouteForTest(config, "gone.test", "gone-web-1")
+
+	if !proxy.ForgetDomainForTest(config, "gone.test") {
+		t.Fatal("expected a change")
+	}
+	policies := config["apps"].(map[string]interface{})["tls"].(map[string]interface{})["automation"].(map[string]interface{})["policies"].([]interface{})
+	if proxy.PolicyIncludesSubjectForTest(policies, "gone.test") {
+		t.Fatalf("gone.test is still in %v", policies)
+	}
+	for _, subject := range []string{"kept.test", "*.test", "*.govard.test"} {
+		if !proxy.PolicyIncludesSubjectForTest(policies, subject) {
+			t.Fatalf("%s was removed: %v", subject, policies)
+		}
+	}
+	if proxy.ForgetDomainForTest(config, "gone.test") {
+		t.Fatal("a second removal must not report a change")
+	}
+}

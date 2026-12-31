@@ -763,6 +763,14 @@ Lệnh `govard project delete` mặc định sẽ xóa hoàn toàn các volume d
 4. Xóa thông tin dự án khỏi registry (`projects.json`).
 5. Chạy các hook `post_delete`.
 
+Dự án đã mất thư mục vẫn xóa được: container và volume được tìm theo tên dự án, domain lấy
+từ registry. Domain mà một dự án đã đăng ký khác đang dùng được giữ nguyên. Khi một dự
+án đã đăng ký khác, còn thư mục, có cùng tên (chẳng hạn sau khi chuyển thư mục dự án), chỉ
+mục đăng ký của đường dẫn bạn xóa bị gỡ: container, volume và domain ở lại với dự án kia. Nếu có thứ
+không xóa được, lệnh nêu tên nó và báo lỗi; khi có thể còn sót container hay volume, hoặc
+bạn ngắt lệnh giữa chừng, mục registry được giữ lại để chạy xóa lần nữa. Không có quyền ghi
+file hosts chỉ là cảnh báo: hãy xóa dòng đó bằng quyền root.
+
 ---
 
 ## 🔗 Các lệnh Remote, Đồng bộ và Dữ liệu (Remote, Sync, & Data)

@@ -1,8 +1,10 @@
 package cmd
 
 import (
+	"maps"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"time"
 
@@ -34,6 +36,7 @@ func trackProjectRegistry(config engine.Config, cwd string, command string) erro
 		ProjectName:      normalizeProjectName(config.ProjectName, projectRoot),
 		Domain:           strings.TrimSpace(config.Domain),
 		ExtraDomains:     config.ExtraDomains,
+		StoreDomains:     slices.Sorted(maps.Keys(config.StoreDomains)),
 		Framework:        strings.TrimSpace(config.Framework),
 		LastCommand:      strings.TrimSpace(command),
 		LastSeenAt:       time.Now().UTC(),

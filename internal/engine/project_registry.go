@@ -6,6 +6,7 @@ import (
 	"govard/internal/conventions"
 	"os"
 	"path/filepath"
+	"slices"
 	"sort"
 	"strings"
 	"time"
@@ -23,6 +24,7 @@ type ProjectRegistryEntry struct {
 	ProjectName      string    `json:"project_name"`
 	Domain           string    `json:"domain,omitempty"`
 	ExtraDomains     []string  `json:"extra_domains,omitempty"`
+	StoreDomains     []string  `json:"store_domains,omitempty"`
 	Framework        string    `json:"framework,omitempty"`
 	LastSeenAt       time.Time `json:"last_seen_at"`
 	LastCommand      string    `json:"last_command,omitempty"`
@@ -30,6 +32,10 @@ type ProjectRegistryEntry struct {
 	Profile          string    `json:"profile,omitempty"`
 	PreviousProfile  string    `json:"previous_profile,omitempty"`
 	FrameworkVersion string    `json:"framework_version,omitempty"`
+}
+
+func (e ProjectRegistryEntry) allDomains() []string {
+	return slices.Concat([]string{e.Domain}, e.ExtraDomains, e.StoreDomains)
 }
 
 type projectRegistryDocument struct {
@@ -263,6 +269,9 @@ func normalizeProjectRegistryEntry(entry ProjectRegistryEntry) (ProjectRegistryE
 	entry.Domain = strings.TrimSpace(entry.Domain)
 	for i, d := range entry.ExtraDomains {
 		entry.ExtraDomains[i] = strings.TrimSpace(d)
+	}
+	for i, d := range entry.StoreDomains {
+		entry.StoreDomains[i] = strings.TrimSpace(d)
 	}
 	entry.Framework = strings.TrimSpace(strings.ToLower(entry.Framework))
 	entry.LastCommand = strings.TrimSpace(strings.ToLower(entry.LastCommand))
