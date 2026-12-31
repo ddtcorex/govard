@@ -178,8 +178,8 @@ func TestSandboxUpNoSeedSkipsSnapshot(t *testing.T) {
 // memory event on a multi-gigabyte origin. The seed streams the dump from the
 // origin container into the sandbox container; the only dump bytes resident are
 // one line at a time.
+// serial: TotalAlloc is process-wide and would count tests running alongside
 func TestSandboxSeedStreamsTheDumpWithoutBufferingIt(t *testing.T) {
-	t.Parallel()
 	// TotalAlloc counts every byte the program ever allocated, and the race
 	// detector adds shadow memory for every access it instruments. That turns a
 	// 2 MiB stream into ~146 MiB of accounting — not a shifted version of the
