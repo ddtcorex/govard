@@ -22,6 +22,7 @@ services:
     restart: always
     environment:
       - MP_MAX_MESSAGES=500
+      - MP_DATABASE=/data/mailpit.db
       - MP_SMTP_BIND_ADDR=0.0.0.0:1025
       - MP_HTTP_BIND_ADDR=0.0.0.0:8025
     ports:

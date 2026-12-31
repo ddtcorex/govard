@@ -63,7 +63,7 @@ PHPMyAdmin uses the same database credentials as your project. Connect using:
 
 ### Mailpit
 
-No authentication required. All outgoing mail from your project containers is captured and viewable at `https://mail.govard.test`.
+No authentication required. All outgoing mail from your project containers is captured and viewable at `https://mail.govard.test`. The newest 500 messages are kept, also when the service is recreated.
 
 #### Using Mailpit as SMTP Server
 

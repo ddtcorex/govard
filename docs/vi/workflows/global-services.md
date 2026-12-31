@@ -63,7 +63,7 @@ PHPMyAdmin sử dụng cùng database credentials với dự án của bạn. K�
 
 ### Mailpit
 
-Không cần đăng nhập. Tất cả email gửi đi từ container của dự án sẽ được bắt lại và xem tại `https://mail.govard.test`.
+Không cần đăng nhập. Tất cả email gửi đi từ container của dự án sẽ được bắt lại và xem tại `https://mail.govard.test`. 500 thư mới nhất được giữ lại, kể cả khi service được tạo lại.
 
 #### Sử dụng Mailpit như SMTP Server
 
