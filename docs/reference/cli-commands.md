@@ -1492,6 +1492,7 @@ Unlike `govard tool`, these resolve the project by walking up from the current d
 govard config get stack.php_version
 govard config set stack.php_version 8.4
 govard config set table_prefix demo_
+govard config set stack.features.varnish false
 govard config get deploy.settings.php_bin     # what the deploy will expand
 govard config set deploy.keep_releases 3
 govard config profile              # Show recommended profile for current framework
@@ -1507,6 +1508,10 @@ different order, Govard writes the original bytes back so the tracked file stays
 clean, retry after an unblocked read-only search index included. A genuine module change is left alone, and a restore it cannot write — a
 read-only checkout, or a config.php the container owns — is reported as a warning,
 not as a failed Magento command.
+
+`stack.features.varnish`, `stack.features.xdebug`, `stack.features.isolated`,
+`stack.features.frontend_sync` and `stack.features.mftf` take `true` or `false` only,
+and keep the same validation as a hand edit. Run `govard env up` to apply a change.
 
 `config get` reads the `deploy:` block as well as the project and stack keys:
 `deploy.keep_releases` (the effective count), `deploy.command_timeout`,
