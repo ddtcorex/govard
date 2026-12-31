@@ -870,12 +870,20 @@ govard db connect
 govard db dump
 govard db dump -e staging --local
 govard db query "SELECT COUNT(*) FROM sales_order"
+govard db query < changes.sql
+govard db query --root "SHOW GRANTS"
 govard db info
 govard db top
 govard db import --file backup.sql --drop
 govard db import --stream-db -e staging --drop
 govard db clone-volume warden_magento2_dbdata
 ```
+
+`db query` chạy câu SQL truyền làm tham số. Không có tham số thì nó đọc SQL từ stdin, nên
+chạy một file hay script dài bằng `govard db query < changes.sql`; có tham số thì tham số
+được ưu tiên. `--root` chạy bằng superuser của database local, cho các câu lệnh mà user của
+project không được phép. Cờ này chỉ dùng cho database local, không dùng với `-e <remote>`.
+Với PostgreSQL nó giữ user đã cấu hình, vốn đã là superuser.
 
 File dump chỉ thuộc về chủ sở hữu của nó. `db dump` và `db import --stream-db` tạo file
 local với mode `0600`, và một file đã tồn tại mà rộng quyền hơn thì bị siết về `0600` trước

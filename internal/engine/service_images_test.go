@@ -17,6 +17,8 @@ func TestServiceImageReference(t *testing.T) {
 	}{
 		{"mariadb", "11.4", "ddtcorex/govard-", "mariadb:11.4"},
 		{"mysql", "8.4", "ddtcorex/govard-", "mysql:8.4"},
+		{"postgres", "16", "ddtcorex/govard-", "postgres:16"},
+		{"postgresql", "16", "ddtcorex/govard-", "postgres:16"},
 		{"redis", "7.4", "ddtcorex/govard-", "redis:7.4-alpine"},
 		{"redis", "latest", "ddtcorex/govard-", "redis:alpine"},
 		{"valkey", "8.0", "ddtcorex/govard-", "valkey/valkey:8.0"},

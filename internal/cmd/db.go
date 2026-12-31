@@ -35,7 +35,8 @@ var dbCmd = &cobra.Command{
 	Short: "Interact with the database container",
 	Long: `Manage your project's database. Supports connecting to the container shell,
 importing SQL dumps, and creating backups. Works for both local and remote environments.
-Sub-actions: connect, import, dump, query (takes a SQL query argument),
+Sub-actions: connect, import, dump, query (runs its SQL argument, or SQL piped
+on stdin; --root runs it as the local database superuser),
 info, top (live SHOW FULL PROCESSLIST), clone-volume (takes a source volume name).
 
 Storage Behavior for Dumps:
@@ -71,6 +72,10 @@ Dumps are comprehensive (including routines and triggers) by default to ensure f
   # Execute a SQL query
   govard db query "SELECT * FROM core_config_data LIMIT 5"
 
+  # Run a SQL file, then a statement the project user may not run
+  govard db query < changes.sql
+  govard db query --root "SHOW GRANTS"
+
   # Show database info
   govard db info
 
@@ -84,9 +89,6 @@ Dumps are comprehensive (including routines and triggers) by default to ensure f
 			return errors.New("requires at least one argument (subcommand)")
 		}
 		subcommand := strings.ToLower(strings.TrimSpace(args[0]))
-		if subcommand == "query" && len(args) < 2 {
-			return errors.New("query subcommand requires a SQL query argument")
-		}
 		if subcommand == "clone-volume" && len(args) < 2 {
 			return errors.New("clone-volume subcommand requires a source volume name")
 		}
@@ -112,6 +114,7 @@ func init() {
 	dbCmd.Flags().Bool("drop", false, "For import: drop and recreate the database before importing")
 	dbCmd.Flags().Bool("local", false, "For dump/import: force local file operations for remote environments")
 	dbCmd.Flags().BoolP("yes", "y", false, "Skip confirmation prompts")
+	dbCmd.Flags().Bool("root", false, "For query: run as the database superuser (local database only)")
 }
 
 type DBCommandOptions struct {
@@ -124,6 +127,7 @@ type DBCommandOptions struct {
 	Drop        bool
 	Local       bool
 	AssumeYes   bool
+	Root        bool
 }
 
 type dbCommandOptions = DBCommandOptions
@@ -350,7 +354,9 @@ func readDBCommandOptions(cmd *cobra.Command) (dbCommandOptions, error) {
 	}
 	profile, _ := cmd.Flags().GetString("profile")
 	assumeYes, _ := cmd.Flags().GetBool("yes")
+	root, _ := cmd.Flags().GetBool("root")
 	return dbCommandOptions{
+		Root:        root,
 		Environment: strings.ToLower(strings.TrimSpace(environment)),
 		File:        strings.TrimSpace(file),
 		Profile:     profile,
@@ -366,6 +372,14 @@ func readDBCommandOptions(cmd *cobra.Command) (dbCommandOptions, error) {
 func validateDBCommandOptions(subcommand string, options dbCommandOptions) error {
 	if options.Environment == "" {
 		return errors.New("environment cannot be empty")
+	}
+	if options.Root {
+		if subcommand != "query" {
+			return errors.New("--root is only supported by db query")
+		}
+		if options.Environment != "local" {
+			return errors.New("--root is only supported for the local database")
+		}
 	}
 
 	switch subcommand {

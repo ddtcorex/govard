@@ -88,7 +88,11 @@ func dbEngineForFramework(framework string) string {
 	if !ok {
 		return ""
 	}
-	switch strings.ToLower(strings.TrimSpace(fwConfig.DefaultDB)) {
+	return dbEngineForService(fwConfig.DefaultDB)
+}
+
+func dbEngineForService(service string) string {
+	switch strings.ToLower(strings.TrimSpace(service)) {
 	case conventions.ServicePostgreSQL, "postgresql":
 		return conventions.ServicePostgreSQL
 	default:
@@ -227,9 +231,18 @@ func buildRemotePostgresQueryCommandString(credentials dbCredentials, query stri
 	if credentials.Port > 0 {
 		args = append(args, "-p"+strconv.Itoa(credentials.Port))
 	}
-	args = append(args, "-U"+engine.ShellQuote(credentials.Username), "-c", engine.ShellQuote(query), engine.ShellQuote(credentials.Database))
+	args = append(args, "-U"+engine.ShellQuote(credentials.Username), postgresQueryArgs(query), engine.ShellQuote(credentials.Database))
 
 	return credentials.postgresPasswordPrefix() + strings.Join(args, " ")
+}
+
+// postgresQueryArgs runs query, or, when it is empty, the SQL on stdin. psql
+// exits 0 after a failed stdin statement unless ON_ERROR_STOP is set.
+func postgresQueryArgs(query string) string {
+	if query == "" {
+		return "-v ON_ERROR_STOP=1"
+	}
+	return "-c " + engine.ShellQuote(query)
 }
 
 func buildLocalPostgresConnectCommand(containerName string, credentials dbCredentials) *exec.Cmd {
@@ -256,7 +269,7 @@ func buildLocalPostgresDumpCommand(containerName string, credentials dbCredentia
 func buildLocalPostgresQueryCommand(containerName string, credentials dbCredentials, query string) *exec.Cmd {
 	credentials = credentials.withDefaults()
 	script := credentials.postgresPasswordPrefix() +
-		"exec psql -U " + engine.ShellQuote(credentials.Username) + " -c " + engine.ShellQuote(query) + " " + engine.ShellQuote(credentials.Database)
+		"exec psql -U " + engine.ShellQuote(credentials.Username) + " " + postgresQueryArgs(query) + " " + engine.ShellQuote(credentials.Database)
 	return exec.Command("docker", "exec", "-i", containerName, "sh", "-lc", script)
 }
 
@@ -385,6 +398,10 @@ func projectRemoteDBCredentials(config engine.Config, metadata remote.RemoteData
 
 func resolveLocalDBCredentials(config engine.Config, containerName string) dbCredentials {
 	credentials := defaultDBCredentialsForFramework(config.Framework)
+	if credentials.Engine == "" && dbEngineForService(config.Stack.Services.DB) == conventions.ServicePostgreSQL {
+		credentials.Engine = conventions.ServicePostgreSQL
+		credentials.Port = conventions.PostgresPort
+	}
 	credentials.TablePrefix = engine.NormalizeTablePrefix(config.TablePrefix)
 	inspectCommand := exec.Command("docker", "inspect", "-f", "{{range .Config.Env}}{{println .}}{{end}}", containerName)
 	output, err := inspectCommand.Output()
@@ -393,17 +410,32 @@ func resolveLocalDBCredentials(config engine.Config, containerName string) dbCre
 	}
 
 	envMap := parseEnvMap(string(output))
-	if user := strings.TrimSpace(envMap["MYSQL_USER"]); user != "" {
+	userKey, passwordKey, databaseKey := "MYSQL_USER", "MYSQL_PASSWORD", "MYSQL_DATABASE"
+	if credentials.Engine == conventions.ServicePostgreSQL {
+		userKey, passwordKey, databaseKey = conventions.EnvPostgresUser, conventions.EnvPostgresPassword, conventions.EnvPostgresDatabase
+	}
+	if user := strings.TrimSpace(envMap[userKey]); user != "" {
 		credentials.Username = user
 	}
-	if password := envMap["MYSQL_PASSWORD"]; password != "" {
+	if password := envMap[passwordKey]; password != "" {
 		credentials.Password = password
 	}
-	if database := strings.TrimSpace(envMap["MYSQL_DATABASE"]); database != "" {
+	if database := strings.TrimSpace(envMap[databaseKey]); database != "" {
 		credentials.Database = database
 	}
 
 	return credentials.withDefaults()
+}
+
+// rootDBCredentials switches to the local database superuser, with the same
+// password `db import --drop` uses. PostgreSQL keeps the configured user, which
+// the official image creates as a superuser.
+func rootDBCredentials(credentials dbCredentials) dbCredentials {
+	if credentials.Engine != conventions.ServicePostgreSQL {
+		credentials.Username = "root"
+		credentials.Password = "root"
+	}
+	return credentials
 }
 
 func parseEnvMap(raw string) map[string]string {
@@ -755,12 +787,20 @@ func buildLocalDBQueryCommand(containerName string, credentials dbCredentials, q
 func buildLocalMySQLQueryCommandScript(credentials dbCredentials, query string) string {
 	credentials = credentials.withDefaults()
 
-	queryCmd := "exec \"$DB_CLI\" -u " + engine.ShellQuote(credentials.Username) + " -e " + engine.ShellQuote(query) + " " + engine.ShellQuote(credentials.Database)
+	queryCmd := "exec \"$DB_CLI\" -u " + engine.ShellQuote(credentials.Username) + mysqlQueryArg(query) + " " + engine.ShellQuote(credentials.Database)
 
 	return strings.Join([]string{
 		conventions.MySQLClientBinDetect,
 		queryCmd,
 	}, " && ")
+}
+
+// mysqlQueryArg is empty when query is, so the client reads the SQL from stdin.
+func mysqlQueryArg(query string) string {
+	if query == "" {
+		return ""
+	}
+	return " -e " + engine.ShellQuote(query)
 }
 
 func buildRemoteMySQLQueryCommandString(credentials dbCredentials, query string) string {
@@ -776,7 +816,7 @@ func buildRemoteMySQLQueryCommandString(credentials dbCredentials, query string)
 	if credentials.Port > 0 {
 		args = append(args, "-P"+strconv.Itoa(credentials.Port))
 	}
-	args = append(args, "-u"+engine.ShellQuote(credentials.Username), "-e", engine.ShellQuote(query), engine.ShellQuote(credentials.Database))
+	args = append(args, "-u"+engine.ShellQuote(credentials.Username)+mysqlQueryArg(query), engine.ShellQuote(credentials.Database))
 
 	return credentials.mysqlPasswordPrefix() + strings.Join(args, " ")
 }

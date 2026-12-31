@@ -884,12 +884,20 @@ govard db connect
 govard db dump
 govard db dump -e staging --local
 govard db query "SELECT COUNT(*) FROM sales_order"
+govard db query < changes.sql
+govard db query --root "SHOW GRANTS"
 govard db info
 govard db top
 govard db import --file backup.sql --drop
 govard db import --stream-db -e staging --drop
 govard db clone-volume warden_magento2_dbdata
 ```
+
+`db query` runs its SQL argument. Without one it reads the SQL from stdin, so a file or
+a long script runs with `govard db query < changes.sql`; an argument wins over stdin.
+`--root` runs as the local database superuser, for statements the project user may not
+run. It works on the local database only, not with `-e <remote>`. For PostgreSQL it
+keeps the configured user, which is already a superuser.
 
 A dump file is private to its owner. `db dump` and `db import --stream-db` create the
 local file with mode `0600`, and an existing file that is broader is tightened to
