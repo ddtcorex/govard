@@ -144,3 +144,35 @@ func TestUpStorefrontReadinessSucceedsOnceTheRefreshedCAIsTrusted(t *testing.T) 
 		t.Fatalf("the refreshed CA should have fixed the probe: %v", err)
 	}
 }
+
+func expiredCertificateError() error {
+	return &tls.CertificateVerificationError{Err: x509.CertificateInvalidError{Cert: &x509.Certificate{}, Reason: x509.Expired}}
+}
+
+// After the proxy was down longer than a leaf certificate lives, Caddy serves
+// the expired one until it has renewed it, about a second later.
+func TestUpStorefrontReadinessWaitsOutAnExpiredCertificate(t *testing.T) {
+	var probes int32
+	stubStorefrontProbe(t, func(string) error {
+		if atomic.AddInt32(&probes, 1) <= 3 {
+			return expiredCertificateError()
+		}
+		return nil
+	})
+	if err := waitForUpStorefrontReadiness(engine.Config{Domain: "sample-project.test"}, nil); err != nil {
+		t.Fatalf("the renewed certificate should have ended the wait: %v", err)
+	}
+}
+
+func TestUpStorefrontReadinessNamesAnExpiredCertificate(t *testing.T) {
+	stubStorefrontProbe(t, func(string) error { return expiredCertificateError() })
+	upStorefrontTimeout = 50 * time.Millisecond
+
+	err := waitForUpStorefrontReadiness(engine.Config{Domain: "sample-project.test"}, nil)
+	if err == nil || !strings.Contains(err.Error(), "expired certificate") || !strings.Contains(err.Error(), "govard svc restart") {
+		t.Fatalf("want an expired certificate and the restart that renews it, got %v", err)
+	}
+	if strings.Contains(err.Error(), "doctor trust") {
+		t.Fatalf("trusting the CA does not renew a certificate: %v", err)
+	}
+}
