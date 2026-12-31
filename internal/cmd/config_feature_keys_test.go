@@ -89,3 +89,16 @@ func TestConfigFeatureKeepsValidation(t *testing.T) {
 		t.Fatalf("file changed:\n%s", after)
 	}
 }
+
+func TestConfigFeatureVarnishOffKeepsAPinnedVersion(t *testing.T) {
+	dir := featureProject(t, "magento2")
+	testutil.WriteRuntimeConfig(t, dir, "project_name: sample-project\ndomain: sample.test\nframework: magento2\nstack:\n  varnish_version: \"7.5\"\n  features:\n    varnish: true\n")
+	for _, value := range []string{"false", "true"} {
+		if _, err := runConfigForTest(t, "set", "stack.features.varnish", value); err != nil {
+			t.Fatal(err)
+		}
+		if got := readProjectConfig(t); !strings.Contains(got, "varnish_version: \"7.5\"") {
+			t.Fatalf("varnish %s lost the pinned version:\n%s", value, got)
+		}
+	}
+}

@@ -237,7 +237,7 @@ func NormalizeConfig(config *Config, root string) {
 	}
 
 	if !config.Stack.Features.Varnish {
-		config.Stack.VarnishVersion = ""
+		// A pinned version stays for when varnish is turned on again.
 	} else if config.Stack.VarnishVersion == "" &&
 		profileAvailable &&
 		profile.VarnishVersion != "" {
