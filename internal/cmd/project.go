@@ -4,6 +4,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"regexp"
 	"sort"
 	"strings"
 
@@ -200,8 +201,8 @@ func runProjectDelete(cmd *cobra.Command, query string) error {
 	fmt.Fprintln(human)
 
 	spinner := ui.StartSpinner(human, "Cleaning up resources...")
-	deploy.CleanupProjectSandbox(cmd.Context(), match.ProjectName, match.Path, ui.NewPtermWriter(pterm.Info.WithWriter(human)), ui.NewPtermWriter(pterm.Error.WithWriter(human)))
-	err = engine.DeleteProject(cmd.Context(), match.Path, ui.NewPtermWriter(pterm.Info.WithWriter(human)), ui.NewPtermWriter(pterm.Error.WithWriter(human)))
+	deploy.CleanupProjectSandbox(cmd.Context(), match.ProjectName, match.Path, ui.NewPtermWriter(pterm.Info.WithWriter(human)), ui.NewPtermWriter(deleteStderrPrinter{human}))
+	err = engine.DeleteProject(cmd.Context(), match.Path, ui.NewPtermWriter(pterm.Info.WithWriter(human)), ui.NewPtermWriter(deleteStderrPrinter{human}))
 	if err != nil {
 		spinner.Fail(err.Error())
 		return err
@@ -213,6 +214,23 @@ func runProjectDelete(cmd *cobra.Command, query string) error {
 	spinner.Success("Project deleted successfully.")
 
 	return nil
+}
+
+var composeRemovalProgress = regexp.MustCompile(`^(Container|Network|Volume|Image) \S+\s+(Stopping|Stopped|Killing|Killed|Removing|Removed)$`)
+
+// deleteStderrPrinter labels each stderr line of a delete. Compose reports its
+// progress there too; a line it does not recognize stays an error.
+type deleteStderrPrinter struct{ out io.Writer }
+
+func (p deleteStderrPrinter) Println(args ...any) *pterm.TextPrinter {
+	line := strings.TrimSpace(fmt.Sprint(args...))
+	if composeRemovalProgress.MatchString(line) {
+		return pterm.Info.WithWriter(p.out).Println(line)
+	}
+	if warning, ok := strings.CutPrefix(line, "Warning: "); ok {
+		return pterm.Warning.WithWriter(p.out).Println(warning)
+	}
+	return pterm.Error.WithWriter(p.out).Println(line)
 }
 
 // runUnregisteredDelete removes a project that is not in the registry but left
@@ -242,8 +260,8 @@ func runUnregisteredDelete(cmd *cobra.Command, art engine.ProjectArtifacts) erro
 	fmt.Fprintln(human)
 
 	spinner := ui.StartSpinner(human, "Cleaning up leftover resources...")
-	deploy.CleanupProjectSandbox(cmd.Context(), art.Name, art.Root, ui.NewPtermWriter(pterm.Info.WithWriter(human)), ui.NewPtermWriter(pterm.Error.WithWriter(human)))
-	if err := engine.DeleteProjectByName(cmd.Context(), art, ui.NewPtermWriter(pterm.Info.WithWriter(human)), ui.NewPtermWriter(pterm.Error.WithWriter(human))); err != nil {
+	deploy.CleanupProjectSandbox(cmd.Context(), art.Name, art.Root, ui.NewPtermWriter(pterm.Info.WithWriter(human)), ui.NewPtermWriter(deleteStderrPrinter{human}))
+	if err := engine.DeleteProjectByName(cmd.Context(), art, ui.NewPtermWriter(pterm.Info.WithWriter(human)), ui.NewPtermWriter(deleteStderrPrinter{human})); err != nil {
 		spinner.Fail(err.Error())
 		return err
 	}
@@ -293,7 +311,7 @@ func runOrphanDelete(cmd *cobra.Command, orphan engine.OrphanProject) error {
 	fmt.Fprintln(human)
 
 	spinner := ui.StartSpinner(human, "Cleaning up orphaned resources...")
-	err := engine.DeleteOrphanProject(cmd.Context(), orphan.Name, ui.NewPtermWriter(pterm.Info.WithWriter(human)), ui.NewPtermWriter(pterm.Error.WithWriter(human)))
+	err := engine.DeleteOrphanProject(cmd.Context(), orphan.Name, ui.NewPtermWriter(pterm.Info.WithWriter(human)), ui.NewPtermWriter(deleteStderrPrinter{human}))
 	if err != nil {
 		spinner.Fail(err.Error())
 		return err
