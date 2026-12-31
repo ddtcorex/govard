@@ -43,6 +43,16 @@ func DeleteProject(ctx context.Context, projectPath string, stdout, stderr io.Wr
 		profiles = append(profiles, config.Profile)
 	}
 
+	// Docker resources, routes and hosts belong to the project name. A moved
+	// project registered at its new path still uses them.
+	if owner := liveProjectWithName(projectPath, projectName); owner != "" {
+		if err := DeleteProjectRegistryEntry(projectPath); err != nil {
+			return fmt.Errorf("failed to remove project from registry: %w", err)
+		}
+		fmt.Fprintf(stdout, "Only the registration of %s was removed. The containers, volumes and domains of %s are kept because %s uses them.\n", projectPath, projectName, owner)
+		return nil
+	}
+
 	// 2. Pre-delete hooks (only if config exists)
 	if loadErr == nil {
 		if err := RunHooks(config, HookRun{Event: HookPreDelete, Root: projectPath, Stdout: stdout, Stderr: stderr}); err != nil {
@@ -139,6 +149,24 @@ func DeleteProject(ctx context.Context, projectPath string, stdout, stderr io.Wr
 		return fmt.Errorf("project %s was not fully deleted: %s", projectName, strings.Join(left, "; "))
 	}
 	return nil
+}
+
+// liveProjectWithName returns the path of another registered project with this
+// name whose directory exists, or "".
+func liveProjectWithName(projectPath, projectName string) string {
+	entries, err := ReadProjectRegistryEntries()
+	if err != nil {
+		return ""
+	}
+	for _, other := range entries {
+		if other.Path == normalizeProjectRegistryPath(projectPath) || !strings.EqualFold(other.ProjectName, projectName) {
+			continue
+		}
+		if info, err := os.Stat(other.Path); err == nil && info.IsDir() {
+			return other.Path
+		}
+	}
+	return ""
 }
 
 // domainsOfOtherProjects lists the domains every other registered project uses.

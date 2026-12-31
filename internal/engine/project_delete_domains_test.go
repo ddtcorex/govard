@@ -166,3 +166,38 @@ func TestDeleteProjectOnlyWarnsAboutAHostsFileItMayNotWrite(t *testing.T) {
 		t.Fatalf("the hosts line that stays is not named:\n%s", out)
 	}
 }
+
+// Compose resources are shared by name, so deleting the old path of a moved
+// project would take the database of the one that lives on.
+func TestDeleteProjectKeepsResourcesAnotherLiveEntryShares(t *testing.T) {
+	log := filepath.Join(t.TempDir(), "docker.log")
+	root := registerGoneProject(t, "echo \"$*\" >> '"+log+"'\n")
+	moved := t.TempDir()
+	if err := engine.UpsertProjectRegistryEntry(engine.ProjectRegistryEntry{Path: moved, ProjectName: "gone", Domain: "gone.test"}); err != nil {
+		t.Fatal(err)
+	}
+	hosts := filepath.Join(t.TempDir(), "hosts")
+	if err := os.WriteFile(hosts, []byte("127.0.0.1 gone.test\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(engine.SetHostsFilePathForTest(hosts))
+	out := &bytes.Buffer{}
+	if err := engine.DeleteProject(context.Background(), root, out, out); err != nil {
+		t.Fatal(err)
+	}
+	if calls, _ := os.ReadFile(log); len(calls) > 0 {
+		t.Fatalf("docker was called:\n%s", calls)
+	}
+	if data, _ := os.ReadFile(hosts); string(data) != "127.0.0.1 gone.test\n" {
+		t.Fatalf("hosts = %q", data)
+	}
+	if !strings.Contains(out.String(), moved) {
+		t.Fatalf("the project that keeps the resources is not named:\n%s", out)
+	}
+	if _, ok := engine.GetProjectRegistryEntry(root); ok {
+		t.Fatal("the old entry is still registered")
+	}
+	if _, ok := engine.GetProjectRegistryEntry(moved); !ok {
+		t.Fatal("the moved project lost its entry")
+	}
+}
