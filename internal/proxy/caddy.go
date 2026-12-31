@@ -216,8 +216,32 @@ func RegisterEnvironment(registration EnvironmentRegistration) error {
 
 func UnregisterDomain(domain string) error {
 	return updateCaddyConfigIfAvailable("govard-proxy-caddy", func(config map[string]interface{}) bool {
-		return removeDomainRoute(config, domain)
+		return forgetDomain(config, domain)
 	})
+}
+
+// forgetDomain removes the route of a domain and the TLS policy that
+// registering it added.
+func forgetDomain(config map[string]interface{}, domain string) bool {
+	changed := removeDomainRoute(config, domain)
+	apps, _ := config["apps"].(map[string]interface{})
+	tls, _ := apps["tls"].(map[string]interface{})
+	automation, _ := tls["automation"].(map[string]interface{})
+	policies, _ := automation["policies"].([]interface{})
+	kept := make([]interface{}, 0, len(policies))
+	for _, item := range policies {
+		policy, _ := item.(map[string]interface{})
+		subjects, _ := policy["subjects"].([]interface{})
+		if len(subjects) == 1 && subjects[0] == domain {
+			continue
+		}
+		kept = append(kept, item)
+	}
+	if len(kept) == len(policies) {
+		return changed
+	}
+	automation["policies"] = kept
+	return true
 }
 
 func RegisterSearchDomains(domains []string, targetContainer string) error {

@@ -45,7 +45,9 @@ func DeleteProject(ctx context.Context, projectPath string, stdout, stderr io.Wr
 
 	// Docker resources, routes and hosts belong to the project name. A moved
 	// project registered at its new path still uses them.
-	if owner := liveProjectWithName(projectPath, projectName); owner != "" {
+	if owner := LiveProjectWithName(projectPath, projectName); owner != "" {
+		// The compose files are named after the path, so these are its own.
+		RemoveProjectArtifacts(ProjectArtifacts{Files: CollectProjectArtifacts(projectName, projectPath, profiles).Files}, stderr)
 		if err := DeleteProjectRegistryEntry(projectPath); err != nil {
 			return fmt.Errorf("failed to remove project from registry: %w", err)
 		}
@@ -73,7 +75,8 @@ func DeleteProject(ctx context.Context, projectPath string, stdout, stderr io.Wr
 	stderr = quietStderr(stderr)
 	// Compose cannot start in a directory that is gone; the by-name cleanup
 	// below covers that case.
-	if _, statErr := os.Stat(projectPath); statErr == nil {
+	reserved := !SafeProjectArtifactName(projectName)
+	if _, statErr := os.Stat(projectPath); statErr == nil && !reserved {
 		if err := RunCompose(ctx, ComposeOptions{
 			ProjectDir:  projectPath,
 			ProjectName: projectName,
@@ -148,6 +151,9 @@ func DeleteProject(ctx context.Context, projectPath string, stdout, stderr io.Wr
 		}
 	}
 
+	if reserved {
+		left = append(left, fmt.Sprintf("Docker resources were not touched because the name %q is reserved", projectName))
+	}
 	if residueErr != nil {
 		left = append([]string{residueErr.Error()}, left...)
 	}
@@ -157,9 +163,9 @@ func DeleteProject(ctx context.Context, projectPath string, stdout, stderr io.Wr
 	return nil
 }
 
-// liveProjectWithName returns the path of another registered project with this
+// LiveProjectWithName returns the path of another registered project with this
 // name whose directory exists, or "".
-func liveProjectWithName(projectPath, projectName string) string {
+func LiveProjectWithName(projectPath, projectName string) string {
 	entries, err := ReadProjectRegistryEntries()
 	if err != nil {
 		return ""

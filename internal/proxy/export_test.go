@@ -75,3 +75,14 @@ func SetInitCaddyCommandRunnerForTest(fn func(container string, initJSON string)
 		initCaddyCommandRunner = previous
 	}
 }
+
+// ForgetDomainForTest exposes route and policy removal for tests.
+func ForgetDomainForTest(config map[string]interface{}, domain string) bool {
+	return forgetDomain(config, domain)
+}
+
+// EnsureDomainPolicyForTest adds the TLS policy a registered domain gets.
+func EnsureDomainPolicyForTest(config map[string]interface{}, domain string) {
+	automation := config["apps"].(map[string]interface{})["tls"].(map[string]interface{})["automation"].(map[string]interface{})
+	automation["policies"], _ = ensurePolicySubject(automation["policies"].([]interface{}), domain, false)
+}

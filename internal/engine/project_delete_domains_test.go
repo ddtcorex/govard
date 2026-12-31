@@ -183,9 +183,24 @@ func TestDeleteProjectKeepsResourcesAnotherLiveEntryShares(t *testing.T) {
 		t.Fatal(err)
 	}
 	t.Cleanup(engine.SetHostsFilePathForTest(hosts))
+	oldCompose := engine.ComposeFilePathWithProfile(root, "gone", "")
+	newCompose := engine.ComposeFilePathWithProfile(moved, "gone", "")
+	for _, path := range []string{oldCompose, oldCompose + ".hash", newCompose} {
+		if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(path, nil, 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
 	out := &bytes.Buffer{}
 	if err := engine.DeleteProject(context.Background(), root, out, out); err != nil {
 		t.Fatal(err)
+	}
+	for path, want := range map[string]bool{oldCompose: false, oldCompose + ".hash": false, newCompose: true} {
+		if _, err := os.Stat(path); (err == nil) != want {
+			t.Fatalf("%s exists = %v, want %v", path, err == nil, want)
+		}
 	}
 	if calls, _ := os.ReadFile(log); len(calls) > 0 {
 		t.Fatalf("docker was called:\n%s", calls)
@@ -228,5 +243,20 @@ func TestDeleteProjectInterruptedWhileRemovingRoutesKeepsTheEntry(t *testing.T) 
 	}
 	if _, ok := engine.GetProjectRegistryEntry(root); !ok {
 		t.Fatal("the registry entry must stay so the delete can be retried")
+	}
+}
+
+func TestDeleteProjectWithAReservedNameSaysDockerWasNotTouched(t *testing.T) {
+	root := registerGoneProject(t, "exit 0\n")
+	if err := engine.UpsertProjectRegistryEntry(engine.ProjectRegistryEntry{Path: root, ProjectName: "warden"}); err != nil {
+		t.Fatal(err)
+	}
+	out := &bytes.Buffer{}
+	err := engine.DeleteProject(context.Background(), root, out, out)
+	if err == nil || !strings.Contains(err.Error(), "reserved") {
+		t.Fatalf("error = %v", err)
+	}
+	if _, ok := engine.GetProjectRegistryEntry(root); ok {
+		t.Fatal("a retry cannot help, so the entry must go")
 	}
 }

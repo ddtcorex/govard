@@ -313,3 +313,35 @@ esac
 		t.Fatal("the registry entry must stay so the delete can be retried")
 	}
 }
+
+func TestProjectDeleteOfAMovedProjectSaysWhatIsKept(t *testing.T) {
+	home := t.TempDir()
+	t.Setenv("GOVARD_HOME_DIR", home)
+	t.Setenv("GOVARD_PROJECT_REGISTRY_PATH", filepath.Join(home, "projects.json"))
+	fakeDockerForProjectDelete(t)
+	old, moved := filepath.Join(t.TempDir(), "old"), t.TempDir()
+	for _, path := range []string{old, moved} {
+		if err := engine.UpsertProjectRegistryEntry(engine.ProjectRegistryEntry{Path: path, ProjectName: "shifted"}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	run := func(args ...string) (string, error) {
+		c := cmd.RootCommandForTest()
+		output := &bytes.Buffer{}
+		c.SetOut(output)
+		c.SetErr(output)
+		c.SetArgs(append([]string{"project", "delete", old}, args...))
+		err := c.Execute()
+		return output.String(), err
+	}
+	if output, err := run("--force=false"); err == nil || strings.Contains(output, "VOLUMES") || !strings.Contains(output, moved) {
+		t.Fatalf("prompt: %v\n%s", err, output)
+	}
+	output, err := run("-f")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if strings.Contains(output, "Project deleted successfully.") || !strings.Contains(output, moved) {
+		t.Fatalf("output:\n%s", output)
+	}
+}
