@@ -3,6 +3,7 @@ package cmd
 import (
 	"context"
 	"crypto/tls"
+	"crypto/x509"
 	"errors"
 	"fmt"
 	"govard/internal/conventions"
@@ -890,6 +891,7 @@ var (
 // wait for it. A certificate the Govard CA does not vouch for is not a stack that
 // is still starting: the exported CA is refreshed once, and if the certificate is
 // still untrusted the wait stops instead of running out its timeout.
+// An expired certificate is waited for: the proxy renews it shortly after a start.
 func waitForUpStorefrontReadiness(config engine.Config, services []string) error {
 	domain := strings.TrimSpace(config.Domain)
 	if domain == "" || len(services) > 0 {
@@ -913,7 +915,7 @@ func waitForUpStorefrontReadiness(config engine.Config, services []string) error
 			return nil
 		}
 		var untrusted *tls.CertificateVerificationError
-		if errors.As(lastErr, &untrusted) {
+		if errors.As(lastErr, &untrusted) && !isExpiredCertificate(lastErr) {
 			if refreshed {
 				return fmt.Errorf("storefront at %s presented a certificate the Govard CA does not vouch for (run `govard doctor trust`): %w", url, lastErr)
 			}
@@ -925,7 +927,17 @@ func waitForUpStorefrontReadiness(config engine.Config, services []string) error
 			upReadinessSleep(upStorefrontProbeInterval)
 		}
 	}
+	if isExpiredCertificate(lastErr) {
+		return fmt.Errorf("storefront at %s still serves an expired certificate after %s (run `govard svc restart` to have the proxy renew it): %w", url, upStorefrontTimeout, lastErr)
+	}
 	return fmt.Errorf("storefront at %s did not answer within %s: %w", url, upStorefrontTimeout, lastErr)
+}
+
+// isExpiredCertificate separates a certificate the proxy has yet to renew from
+// one signed by an unknown CA, which waiting does not fix.
+func isExpiredCertificate(err error) bool {
+	var invalid x509.CertificateInvalidError
+	return errors.As(err, &invalid) && invalid.Reason == x509.Expired
 }
 
 func inspectUpContainerState(containerName string) (upContainerState, error) {
