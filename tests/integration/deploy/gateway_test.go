@@ -34,6 +34,8 @@ func TestGatewayEndToEnd(t *testing.T) {
 		t.Skip("sftp is not installed")
 	}
 
+	skipWhenProxyIsInUse(t)
+
 	env := harness.NewTestEnvironment(t)
 	projectDir := env.CreateProjectFromFixture(t, "deploy/code-only", "gateway-sandbox")
 
@@ -164,6 +166,19 @@ func TestGatewayEndToEnd(t *testing.T) {
 	}
 	if !strings.Contains(string(downOut), "unknown target") {
 		t.Fatalf("expected the gateway's unknown-target message, got:\n%s", downOut)
+	}
+}
+
+// skipWhenProxyIsInUse protects a developer's own environment: the proxy has
+// fixed container names, so this test would replace it and then remove it.
+func skipWhenProxyIsInUse(t *testing.T) {
+	t.Helper()
+	if os.Getenv("GOVARD_TEST_REPLACE_PROXY") == "1" {
+		return
+	}
+	out, err := exec.Command("docker", "ps", "-q", "--filter", "name=^govard-proxy-").Output()
+	if err == nil && len(strings.TrimSpace(string(out))) > 0 {
+		t.Skip("a Govard proxy is running here; run `govard svc down` first or set GOVARD_TEST_REPLACE_PROXY=1 to let this test replace it")
 	}
 }
 
