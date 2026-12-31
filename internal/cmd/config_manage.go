@@ -33,8 +33,9 @@ var configGetCmd = &cobra.Command{
 	Long: `Read a config value from .govard.yml. Accepted keys: project_name,
 framework, domain, framework_version, table_prefix, media_path, php_version
 (stack.php_version), python_version, node_version, db (stack.services.db),
-stack.db_version, stack.services.web_server/search/cache/queue, and deploy.*
-settings (e.g. deploy.keep_releases). Unknown keys are an error.`,
+stack.db_version, stack.services.web_server/search/cache/queue,
+stack.features.varnish/xdebug/isolated/frontend_sync/mftf (true or false), and
+deploy.* settings (e.g. deploy.keep_releases). Unknown keys are an error.`,
 	Example: `  govard config get stack.php_version
   govard config get deploy.keep_releases`,
 	Args: cobra.ExactArgs(1),
@@ -59,9 +60,11 @@ var configSetCmd = &cobra.Command{
 	Long: `Write a config value into .govard.yml. Accepted keys: project_name,
 framework, domain, framework_version, table_prefix, media_path, php_version
 (stack.php_version), python_version, node_version, db (stack.services.db),
-stack.db_version, stack.services.web_server/search/cache/queue, and deploy.*
-settings (e.g. deploy.keep_releases). Unknown keys are an error.`,
+stack.db_version, stack.services.web_server/search/cache/queue,
+stack.features.varnish/xdebug/isolated/frontend_sync/mftf (true or false), and
+deploy.* settings (e.g. deploy.keep_releases). Unknown keys are an error.`,
 	Example: `  govard config set stack.php_version 8.3
+  govard config set stack.features.varnish false
   govard config set deploy.keep_releases 5`,
 	Args: cobra.ExactArgs(2),
 	RunE: func(cmd *cobra.Command, args []string) error {
@@ -95,6 +98,9 @@ func getConfigValue(config engine.Config, key string) (string, bool) {
 	// naming the keys that exist.
 	if rest, isDeploy := strings.CutPrefix(strings.ToLower(key), "deploy."); isDeploy {
 		return getDeployValue(config.Deploy, rest)
+	}
+	if feature := featureFlag(&config, key); feature != nil {
+		return strconv.FormatBool(*feature), true
 	}
 
 	// Simple key mapping for common fields
@@ -137,6 +143,13 @@ func setConfigValue(config *engine.Config, key string, value string) (bool, erro
 	if rest, isDeploy := strings.CutPrefix(strings.ToLower(key), "deploy."); isDeploy {
 		return setDeployValue(&config.Deploy, rest, value)
 	}
+	if feature := featureFlag(config, key); feature != nil {
+		if value != "true" && value != "false" {
+			return false, fmt.Errorf("%s must be true or false, got %q", strings.ToLower(key), value)
+		}
+		*feature = value == "true"
+		return true, nil
+	}
 
 	switch strings.ToLower(key) {
 	case "project_name":
@@ -176,6 +189,24 @@ func setConfigValue(config *engine.Config, key string, value string) (bool, erro
 		return false, nil
 	}
 	return true, nil
+}
+
+// featureFlag returns the toggle a stack.features.* key names, or nil.
+func featureFlag(config *engine.Config, key string) *bool {
+	features := &config.Stack.Features
+	switch strings.ToLower(key) {
+	case "stack.features.varnish":
+		return &features.Varnish
+	case "stack.features.xdebug":
+		return &features.Xdebug
+	case "stack.features.isolated":
+		return &features.Isolated
+	case "stack.features.frontend_sync":
+		return &features.FrontendSync
+	case "stack.features.mftf":
+		return &features.MFTF
+	}
+	return nil
 }
 
 // getDeployValue reads one key of the deploy block.

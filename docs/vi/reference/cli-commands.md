@@ -1440,6 +1440,7 @@ Khác với `govard tool`, các lệnh này tự tìm project bằng cách đi n
 govard config get stack.php_version
 govard config set stack.php_version 8.4
 govard config set table_prefix demo_
+govard config set stack.features.varnish false
 govard config get deploy.settings.php_bin     # giá trị deploy sẽ expand
 govard config set deploy.keep_releases 3
 govard config profile              # Hiển thị cấu hình profile đề xuất cho framework
@@ -1455,6 +1456,10 @@ thứ tự, Govard ghi lại đúng các byte gốc để file đang được tr
 Một thay đổi module thật sẽ được giữ nguyên, và một thao tác khôi phục mà Govard
 không ghi được — checkout read-only, hoặc config.php thuộc container — chỉ được
 báo dưới dạng cảnh báo, không phải báo lỗi Magento.
+
+`stack.features.varnish`, `stack.features.xdebug`, `stack.features.isolated`,
+`stack.features.frontend_sync` và `stack.features.mftf` chỉ nhận `true` hoặc `false`, và
+được kiểm tra như khi sửa tay. Chạy `govard env up` để áp dụng thay đổi.
 
 `config get` đọc được cả block `deploy:` bên cạnh các key của project và stack:
 `deploy.keep_releases` (số lượng hiệu lực), `deploy.command_timeout`,
