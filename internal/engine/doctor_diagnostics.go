@@ -74,6 +74,16 @@ type DoctorDependencies struct {
 	CheckLegacyConfig        func() error
 	CheckConfigDrift         func() error
 	CheckGovardOwnership     func() error
+	// CheckProjectContainers lists the current project's containers; inProject
+	// is false outside a project, where there is nothing to report.
+	CheckProjectContainers func() (containers []ProjectContainer, inProject bool, err error)
+}
+
+// ProjectContainer is one container of the project's compose project.
+type ProjectContainer struct {
+	Service string
+	State   string // docker state, such as "running" or "exited"
+	Health  string // "healthy", "unhealthy", "starting" or empty
 }
 
 func RunDoctorDiagnostics(dependencies DoctorDependencies) DoctorReport {
@@ -142,11 +152,16 @@ func RunDoctorDiagnosticsInRoot(dependencies DoctorDependencies, projectRoot str
 		dependencies.CheckConfigDrift = func() error { return checkConfigDriftInRoot(root) }
 	}
 
+	if dependencies.CheckProjectContainers == nil {
+		dependencies.CheckProjectContainers = func() ([]ProjectContainer, bool, error) { return checkProjectContainersInRoot(root) }
+	}
+
 	report := DoctorReport{
 		Checks: make([]DoctorCheck, 0, 10),
 	}
 
-	if err := dependencies.CheckDockerStatus(); err != nil {
+	dockerErr := dependencies.CheckDockerStatus()
+	if err := dockerErr; err != nil {
 		report.Checks = append(report.Checks, DoctorCheck{
 			ID:               "docker.daemon",
 			Title:            "Docker daemon",
@@ -487,6 +502,12 @@ func RunDoctorDiagnosticsInRoot(dependencies DoctorDependencies, projectRoot str
 		})
 	}
 
+	if dockerErr == nil {
+		if check, ok := doctorProjectContainersCheck(dependencies.CheckProjectContainers); ok {
+			report.Checks = append(report.Checks, check)
+		}
+	}
+
 	classifyDoctorChecks(report.Checks)
 	for _, check := range report.Checks {
 		switch {
@@ -501,6 +522,87 @@ func RunDoctorDiagnosticsInRoot(dependencies DoctorDependencies, projectRoot str
 	report.IssueCards = buildDoctorIssueCards(report.Checks)
 
 	return report
+}
+
+func doctorProjectContainersCheck(probe func() ([]ProjectContainer, bool, error)) (DoctorCheck, bool) {
+	containers, inProject, err := probe()
+	check := DoctorCheck{ID: "project.containers", Title: "Project containers", Status: DoctorStatusWarn}
+	if err != nil {
+		check.Message = fmt.Sprintf("Failed to list project containers: %v", err)
+		return check, true
+	}
+	if !inProject {
+		return DoctorCheck{}, false
+	}
+
+	running := 0
+	var broken []string
+	for _, container := range containers {
+		switch {
+		case container.State != "running":
+			broken = append(broken, container.Service+" ("+container.State+")")
+		case container.Health == "unhealthy":
+			running++
+			broken = append(broken, container.Service+" (unhealthy)")
+		default:
+			running++
+		}
+	}
+	switch {
+	case running == 0:
+		check.Message = "No container of this project is running."
+		check.SuggestedCommand = "govard env up"
+	case len(broken) > 0:
+		check.Message = "Containers not healthy: " + strings.Join(broken, ", ")
+		check.SuggestedCommand = "govard env ps -a"
+	default:
+		check.Status = DoctorStatusPass
+		check.Message = "All project containers are running."
+	}
+	return check, true
+}
+
+// checkProjectContainersInRoot leaves out the "-frontend" compose project and
+// `compose run` containers: both are one-shot and exit on success.
+func checkProjectContainersInRoot(projectRoot string) ([]ProjectContainer, bool, error) {
+	if _, err := os.Stat(doctorConfigFilePath(projectRoot)); err != nil {
+		return nil, false, nil
+	}
+	if projectRoot == "" {
+		projectRoot, _ = os.Getwd()
+	}
+	// The merged layers give the compose project name env up uses. A config that
+	// does not load has its own check.
+	config, _, err := LoadConfigFromDir(projectRoot, true)
+	if err != nil || config.ProjectName == "" {
+		return nil, false, nil
+	}
+	output, err := exec.Command("docker", "ps", "-a",
+		"--filter", "label=com.docker.compose.project="+config.ProjectName,
+		"--filter", "label=com.docker.compose.oneoff=False",
+		"--format", `{{.Label "com.docker.compose.service"}}|{{.State}}|{{.Status}}`,
+	).Output()
+	if err != nil {
+		return nil, true, fmt.Errorf("docker ps: %w", err)
+	}
+	var containers []ProjectContainer
+	for _, line := range strings.Split(strings.TrimSpace(string(output)), "\n") {
+		fields := strings.SplitN(line, "|", 3)
+		if len(fields) != 3 {
+			continue
+		}
+		container := ProjectContainer{Service: fields[0], State: fields[1]}
+		switch status := fields[2]; {
+		case strings.HasSuffix(status, "(healthy)"):
+			container.Health = "healthy"
+		case strings.HasSuffix(status, "(unhealthy)"):
+			container.Health = "unhealthy"
+		case strings.HasSuffix(status, "(health: starting)"):
+			container.Health = "starting"
+		}
+		containers = append(containers, container)
+	}
+	return containers, true, nil
 }
 
 func buildDoctorIssueCards(checks []DoctorCheck) []DoctorIssueCard {
@@ -995,6 +1097,7 @@ var optionalDoctorChecks = map[string]struct {
 	"host.ssh.agent":         {"warning", []string{"remote", "sync"}},
 	"host.network.outbound":  {"warning", []string{"self-update", "remote", "tunnel"}},
 	"project.runtime.images": {"warning", []string{"env", "audit"}},
+	"project.containers":     {"warning", []string{"env", "db", "shell", "frontend"}},
 }
 
 // classifyDoctorChecks marks every check as required (core-blocking) unless it

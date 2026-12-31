@@ -140,6 +140,7 @@ var doctorKnownNoFix = map[string]bool{
 	"host.ssh.agent":        true,
 	"host.deps.docker":      true,
 	"host.deps.remote":      true,
+	"project.containers":    true,
 }
 
 var doctorRunDiagnosticsForDesktop = func() engine.DoctorReport {
