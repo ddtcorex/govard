@@ -38,3 +38,7 @@ func assertReleaseStepIsStableOnly(t *testing.T, name string) {
 func TestReleasePublishesHomebrewForStableTagsOnly(t *testing.T) {
 	assertReleaseStepIsStableOnly(t, "Publish Homebrew formula")
 }
+
+func TestReleasePublishesCloudsmithForStableTagsOnly(t *testing.T) {
+	assertReleaseStepIsStableOnly(t, "Push packages to Cloudsmith")
+}
