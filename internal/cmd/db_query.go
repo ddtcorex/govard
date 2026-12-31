@@ -1,7 +1,11 @@
 package cmd
 
 import (
+	"bufio"
+	"bytes"
+	"errors"
 	"fmt"
+	"io"
 	"os"
 	"strings"
 
@@ -13,15 +17,11 @@ import (
 )
 
 func runDBQuery(cmd *cobra.Command, config engine.Config, options dbCommandOptions, extraArgs []string) error {
+	query, stream, err := resolveDBQueryInput(extraArgs, cmd.InOrStdin())
+	if err != nil {
+		return err
+	}
 	return runDBHooks(config, engine.HookPreDBConnect, engine.HookPostDBConnect, cmd, func() error {
-		// Get the query from positional args passed to the command
-		query := strings.Join(extraArgs, " ")
-
-		// If still empty, check if there are any non-flag arguments
-		if query == "" {
-			return fmt.Errorf("query argument is required. Usage: govard db query \"<SQL_QUERY>\"")
-		}
-
 		if options.Environment == "local" {
 			containerName := dbContainerName(config)
 			if err := ensureLocalDBRunning(containerName); err != nil {
@@ -29,14 +29,26 @@ func runDBQuery(cmd *cobra.Command, config engine.Config, options dbCommandOptio
 			}
 
 			credentials := resolveLocalDBCredentials(config, containerName)
+			if options.Root {
+				credentials = rootDBCredentials(credentials)
+			}
 			// stderr, not stdout: a notice on stdout would be ingested as data by
 			// `govard db query ... | while read` loops.
 			fmt.Fprintf(os.Stderr, "Executing query on %s...\n", containerName)
 
 			queryCmd := buildLocalDBQueryCommand(containerName, credentials, query)
+			queryCmd.Stdin = stream
 			queryCmd.Stdout = cmd.OutOrStdout()
+			var clientErrors bytes.Buffer
 			queryCmd.Stderr = cmd.ErrOrStderr()
-			return queryCmd.Run()
+			if options.Root {
+				queryCmd.Stderr = io.MultiWriter(cmd.ErrOrStderr(), &clientErrors)
+			}
+			err := queryCmd.Run()
+			if err != nil && strings.Contains(clientErrors.String(), "Access denied for user 'root'") {
+				fmt.Fprintln(cmd.ErrOrStderr(), "The database refused the default root password. Its volume may have been created with another root password.")
+			}
+			return err
 		}
 
 		// The operator's SQL is interpolated verbatim into `mysql -e '<SQL>'`
@@ -54,8 +66,32 @@ func runDBQuery(cmd *cobra.Command, config engine.Config, options dbCommandOptio
 		}
 
 		queryCmd := remote.BuildSSHExecCommand(options.Environment, remoteCfg, false, buildRemoteMySQLQueryCommandString(credentials, query))
+		queryCmd.Stdin = stream
 		queryCmd.Stdout = cmd.OutOrStdout()
 		queryCmd.Stderr = cmd.ErrOrStderr()
 		return queryCmd.Run()
 	})
+}
+
+// resolveDBQueryInput returns the SQL argument, or else stdin when it is a pipe
+// or file with something in it. Exactly one of query and stream is set. SQL from
+// stdin is streamed because one argument is limited to 128 KiB on Linux.
+func resolveDBQueryInput(args []string, stdin io.Reader) (query string, stream io.Reader, err error) {
+	missing := errors.New("query subcommand requires a SQL query argument")
+	if len(args) > 0 {
+		if query = strings.Join(args, " "); query == "" {
+			return "", nil, missing
+		}
+		return query, nil, nil
+	}
+	if stdinIsTerminalFn() {
+		return "", nil, missing
+	}
+	buffered := bufio.NewReader(stdin)
+	if _, err := buffered.Peek(1); errors.Is(err, io.EOF) {
+		return "", nil, missing
+	} else if err != nil {
+		return "", nil, fmt.Errorf("read SQL from stdin: %w", err)
+	}
+	return "", buffered, nil
 }
