@@ -122,3 +122,17 @@ func TestProxyBlueprintPortainerPasswordMatchesConvention(t *testing.T) {
 			err, strings.ReplaceAll(pasted, "$", "$$"))
 	}
 }
+
+// Without MP_DATABASE Mailpit stores its messages in the container's /tmp, so
+// recreating the container empties the mailbox although a volume is mounted.
+func TestProxyBlueprintKeepsMailInItsVolume(t *testing.T) {
+	content, err := os.ReadFile(filepath.Join(testutil.RepoRoot(), "internal", "blueprints", "files", "proxy.yml"))
+	if err != nil {
+		t.Fatalf("read proxy blueprint: %v", err)
+	}
+	for _, want := range []string{"- MP_DATABASE=/data/mailpit.db", "- mail-data:/data"} {
+		if !strings.Contains(string(content), want) {
+			t.Fatalf("proxy.yml must contain %q so mail survives a recreated container", want)
+		}
+	}
+}
