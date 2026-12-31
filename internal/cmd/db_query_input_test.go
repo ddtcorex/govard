@@ -7,6 +7,7 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 
 	"govard/internal/cli"
 	"govard/internal/cmd"
@@ -25,6 +26,10 @@ if [ "${1:-}" = "inspect" ]; then
 fi
 if [ "${1:-}" = "exec" ]; then
   printf '%s' "${MYSQL_PWD:-}" > "$SHIM_LOG.pwd"
+  if [ -n "${SHIM_EXIT_EARLY:-}" ]; then
+    echo "ERROR 1064 (42000): You have an error in your SQL syntax" >&2
+    exit "$SHIM_EXIT_EARLY"
+  fi
   cat > "$SHIM_LOG.stdin"
   if [ -n "${SHIM_REFUSE_ROOT:-}" ]; then
     echo "ERROR 1045 (28000): Access denied for user 'root'@'localhost' (using password: YES)" >&2
@@ -211,5 +216,27 @@ func TestDBQueryStdinStopsPsqlOnError(t *testing.T) {
 	}
 	if log := testutil.ReadRuntimeLog(t, logPath); !strings.Contains(log, "-v ON_ERROR_STOP=1") {
 		t.Fatalf("psql does not stop on the first error:\n%s", log)
+	}
+}
+
+// A writer that stays open (a script feeding statements) must not keep the
+// command waiting once the client has exited.
+func TestDBQueryReturnsWhenTheClientExitsBeforeTheWriter(t *testing.T) {
+	for _, code := range []string{"1", "0"} {
+		t.Run("exit "+code, func(t *testing.T) {
+			t.Setenv("SHIM_EXIT_EARLY", code)
+			reader, writer := io.Pipe()
+			go func() { _, _ = io.WriteString(writer, "selec 1;\n") }()
+			release := time.AfterFunc(6*time.Second, func() { _ = writer.Close() })
+			defer func() { release.Stop(); _ = writer.Close() }()
+			started := time.Now()
+			run, _ := runQueryWithStdin(t, reader, "query")
+			if waited := time.Since(started); waited > 5*time.Second {
+				t.Fatalf("returned after %s, only when the writer closed", waited)
+			}
+			if (run.err != nil) != (code == "1") {
+				t.Fatalf("exit %s gave error %v", code, run.err)
+			}
+		})
 	}
 }
