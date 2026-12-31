@@ -367,15 +367,11 @@ func runProfileSwitch(cmd *cobra.Command, args []string) error {
 	// 2. Update project registry with new profile
 	// Empty profileName means "use default" - clear the saved profile
 	// Save current profile as previous_profile for shift detection
-	var previousProfile string
-	if existingEntry, ok := engine.GetProjectRegistryEntry(cwd); ok {
-		previousProfile = existingEntry.Profile
-	}
-	entry := engine.ProjectRegistryEntry{
-		Path:            cwd,
-		Profile:         profileName,
-		PreviousProfile: previousProfile, // Store old profile for shift detection
-	}
+	entry, _ := engine.GetProjectRegistryEntry(cwd)
+	previousProfile := entry.Profile
+	entry.Path = cwd
+	entry.Profile = profileName
+	entry.PreviousProfile = previousProfile
 	if err := engine.UpsertProjectRegistryEntry(entry); err != nil {
 		return fmt.Errorf("save profile to registry: %w", err)
 	}
@@ -403,17 +399,13 @@ func runProfileClear(cmd *cobra.Command, args []string) error {
 	cwd, _ := os.Getwd()
 
 	// Save current profile as previous_profile for shift detection
-	var previousProfile string
-	if existingEntry, ok := engine.GetProjectRegistryEntry(cwd); ok {
-		previousProfile = existingEntry.Profile
-	}
+	entry, _ := engine.GetProjectRegistryEntry(cwd)
+	previousProfile := entry.Profile
 
 	// Clear profile from project registry (including previous_profile)
-	entry := engine.ProjectRegistryEntry{
-		Path:            cwd,
-		Profile:         "",              // Empty = default profile
-		PreviousProfile: previousProfile, // Store old profile for shift detection
-	}
+	entry.Path = cwd
+	entry.Profile = ""
+	entry.PreviousProfile = previousProfile
 	if err := engine.UpsertProjectRegistryEntry(entry); err != nil {
 		return fmt.Errorf("clear profile from registry: %w", err)
 	}
