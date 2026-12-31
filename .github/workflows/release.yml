@@ -108,9 +108,10 @@ jobs:
       # CloudSmith (apt/dnf/apk): GoReleaser OSS has no cloudsmiths publisher
       # (Pro-only), so the workflow pushes the nfpms artifacts with
       # CloudSmith CLI — same rendered-then-pushed pattern as the Homebrew
-      # formula below. Runs on every tag incl. betas; the cloudsmith-retention
-      # job below bounds the free-tier storage.
+      # formula below. Stable tags only: the repos have no beta channel, so a
+      # beta would reach everyone on their next package upgrade.
       - name: Push packages to Cloudsmith
+        if: ${{ !contains(github.ref_name, '-') }}
         env:
           CLOUDSMITH_API_KEY: ${{ secrets.CLOUDSMITH_API_KEY }}
         run: |
@@ -164,6 +165,8 @@ jobs:
           path: tap
 
       - name: Publish Homebrew formula
+        # A beta would replace the version `brew upgrade` installs for everyone.
+        if: ${{ !contains(github.ref_name, '-') }}
         run: |
           cp dist/homebrew/govard.rb tap/govard.rb
           cd tap
