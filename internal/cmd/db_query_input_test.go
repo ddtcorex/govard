@@ -20,7 +20,8 @@ printf 'docker %s\n' "$*" >> "$SHIM_LOG"
 if [ "${1:-}" = "inspect" ]; then
   case "${3:-}" in
     "{{.State.Running}}") echo "true" ;;
-    *) printf 'MYSQL_USER=devuser\nMYSQL_PASSWORD=devpass\nMYSQL_DATABASE=devdb\n' ;;
+    *) [ -n "${SHIM_ENV:-}" ] && { printf "$SHIM_ENV"; exit 0; }
+      printf 'MYSQL_USER=devuser\nMYSQL_PASSWORD=devpass\nMYSQL_DATABASE=devdb\n' ;;
   esac
   exit 0
 fi
@@ -52,6 +53,9 @@ func runQueryWithStdin(t *testing.T, stdin io.Reader, args ...string) (queryRun,
 	dir := t.TempDir()
 	testutil.Chdir(t, dir)
 	writeProtectedRemoteProject(t, dir)
+	if service := os.Getenv("QUERY_DB_SERVICE"); service != "" {
+		testutil.WriteRuntimeConfig(t, dir, "project_name: sample-project\ndomain: sample.test\nframework: laravel\nstack:\n  services:\n    db: "+service+"\n")
+	}
 	logPath := filepath.Join(t.TempDir(), "docker.log")
 	installLoggingShim(t, "docker", queryShim, logPath)
 	prepareDBCommandForTest(t)
@@ -236,6 +240,24 @@ func TestDBQueryReturnsWhenTheClientExitsBeforeTheWriter(t *testing.T) {
 			}
 			if (run.err != nil) != (code == "1") {
 				t.Fatalf("exit %s gave error %v", code, run.err)
+			}
+		})
+	}
+}
+
+func TestDBQueryUsesTheConfiguredPostgresService(t *testing.T) {
+	t.Setenv("SHIM_ENV", "POSTGRES_USER=pguser\\nPOSTGRES_PASSWORD=pgpass\\nPOSTGRES_DB=pgdb\\n")
+	for _, service := range []string{"postgres", "postgresql"} {
+		t.Run(service, func(t *testing.T) {
+			t.Setenv("QUERY_DB_SERVICE", service)
+			run, _ := runQueryWithStdin(t, nil, "query", "select 1")
+			if run.err != nil {
+				t.Fatal(run.err)
+			}
+			for _, want := range []string{"psql", "pguser", "pgdb"} {
+				if !strings.Contains(run.log, want) {
+					t.Fatalf("%q missing from:\n%s", want, run.log)
+				}
 			}
 		})
 	}

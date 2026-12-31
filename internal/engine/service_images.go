@@ -3,7 +3,7 @@ package engine
 import "strings"
 
 // ServiceImageReference returns the Docker image reference for a stack
-// service. Govard only relabels mariadb, mysql, redis, valkey, rabbitmq and
+// service. Govard only relabels mariadb, mysql, postgres, redis, valkey, rabbitmq and
 // varnish, so those resolve to the official images directly and ignore repo
 // (GOVARD_IMAGE_REPOSITORY applies to Govard-built images only). Every other
 // service resolves to the Govard-built image under repo.
@@ -15,6 +15,8 @@ func ServiceImageReference(service, version, repo string) string {
 		return "mariadb:" + version
 	case "mysql":
 		return "mysql:" + version
+	case "postgres", "postgresql":
+		return "postgres:" + version
 	case "redis":
 		// redis:latest-alpine does not exist upstream.
 		if version == "latest" {

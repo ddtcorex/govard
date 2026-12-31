@@ -88,7 +88,11 @@ func dbEngineForFramework(framework string) string {
 	if !ok {
 		return ""
 	}
-	switch strings.ToLower(strings.TrimSpace(fwConfig.DefaultDB)) {
+	return dbEngineForService(fwConfig.DefaultDB)
+}
+
+func dbEngineForService(service string) string {
+	switch strings.ToLower(strings.TrimSpace(service)) {
 	case conventions.ServicePostgreSQL, "postgresql":
 		return conventions.ServicePostgreSQL
 	default:
@@ -394,6 +398,10 @@ func projectRemoteDBCredentials(config engine.Config, metadata remote.RemoteData
 
 func resolveLocalDBCredentials(config engine.Config, containerName string) dbCredentials {
 	credentials := defaultDBCredentialsForFramework(config.Framework)
+	if credentials.Engine == "" && dbEngineForService(config.Stack.Services.DB) == conventions.ServicePostgreSQL {
+		credentials.Engine = conventions.ServicePostgreSQL
+		credentials.Port = conventions.PostgresPort
+	}
 	credentials.TablePrefix = engine.NormalizeTablePrefix(config.TablePrefix)
 	inspectCommand := exec.Command("docker", "inspect", "-f", "{{range .Config.Env}}{{println .}}{{end}}", containerName)
 	output, err := inspectCommand.Output()
@@ -402,13 +410,17 @@ func resolveLocalDBCredentials(config engine.Config, containerName string) dbCre
 	}
 
 	envMap := parseEnvMap(string(output))
-	if user := strings.TrimSpace(envMap["MYSQL_USER"]); user != "" {
+	userKey, passwordKey, databaseKey := "MYSQL_USER", "MYSQL_PASSWORD", "MYSQL_DATABASE"
+	if credentials.Engine == conventions.ServicePostgreSQL {
+		userKey, passwordKey, databaseKey = conventions.EnvPostgresUser, conventions.EnvPostgresPassword, conventions.EnvPostgresDatabase
+	}
+	if user := strings.TrimSpace(envMap[userKey]); user != "" {
 		credentials.Username = user
 	}
-	if password := envMap["MYSQL_PASSWORD"]; password != "" {
+	if password := envMap[passwordKey]; password != "" {
 		credentials.Password = password
 	}
-	if database := strings.TrimSpace(envMap["MYSQL_DATABASE"]); database != "" {
+	if database := strings.TrimSpace(envMap[databaseKey]); database != "" {
 		credentials.Database = database
 	}
 
