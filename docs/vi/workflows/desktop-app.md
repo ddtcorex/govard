@@ -245,6 +245,7 @@ nào chưa từng được allowlist phân loại sẽ bị từ chối thay vì
 | `host.ssh.agent` | Không có | Không sửa trên desktop; làm theo gợi ý |
 | `host.deps.docker` | Không có | Không sửa trên desktop; làm theo gợi ý |
 | `host.deps.remote` | Không có | Không sửa trên desktop; làm theo gợi ý |
+| `project.containers` | Không có | Không sửa trên desktop; làm theo gợi ý |
 
 Các cách sửa chạm tới dự án (`host.search.index_block` và mọi mục
 `project.*`) yêu cầu đang chọn một dự án trong ứng dụng desktop; các cách sửa

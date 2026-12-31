@@ -246,6 +246,7 @@ allowlist has never seen is refused rather than given a button.
 | `host.ssh.agent` | None | No fix in the desktop; follow the hint |
 | `host.deps.docker` | None | No fix in the desktop; follow the hint |
 | `host.deps.remote` | None | No fix in the desktop; follow the hint |
+| `project.containers` | None | No fix in the desktop; follow the hint |
 
 Project-touching fixes (`host.search.index_block` and every `project.*`
 check) need a project selected in the desktop app; host-global fixes may run

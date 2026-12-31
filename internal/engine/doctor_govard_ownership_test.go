@@ -27,6 +27,7 @@ func quietDoctorDependencies() engine.DoctorDependencies {
 		CheckProfileSync:         func() error { return nil },
 		CheckLegacyConfig:        func() error { return nil },
 		CheckConfigDrift:         func() error { return nil },
+		CheckProjectContainers:   func() ([]engine.ProjectContainer, bool, error) { return nil, false, nil },
 	}
 }
 
