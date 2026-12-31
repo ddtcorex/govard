@@ -2,6 +2,7 @@ package cmd_test
 
 import (
 	"path/filepath"
+	"slices"
 	"testing"
 	"time"
 
@@ -13,9 +14,10 @@ func TestTrackProjectRegistryForTest(t *testing.T) {
 	t.Setenv("GOVARD_PROJECT_REGISTRY_PATH", filepath.Join(t.TempDir(), "projects.json"))
 
 	cfg := engine.Config{
-		ProjectName: "demo",
-		Domain:      "demo.test",
-		Framework:   "magento2",
+		ProjectName:  "demo",
+		Domain:       "demo.test",
+		Framework:    "magento2",
+		StoreDomains: engine.StoreDomainMappings{"b.test": {}, "a.test": {}},
 	}
 	if err := cmd.TrackProjectRegistryForTest(cfg, "/workspace/demo", "up"); err != nil {
 		t.Fatalf("track project registry: %v", err)
@@ -30,6 +32,9 @@ func TestTrackProjectRegistryForTest(t *testing.T) {
 	}
 	if entries[0].ProjectName != "demo" {
 		t.Fatalf("expected project name demo, got %s", entries[0].ProjectName)
+	}
+	if got := entries[0].StoreDomains; !slices.Equal(got, []string{"a.test", "b.test"}) {
+		t.Fatalf("store domains = %v", got)
 	}
 	if entries[0].LastCommand != "up" {
 		t.Fatalf("expected last command up, got %s", entries[0].LastCommand)

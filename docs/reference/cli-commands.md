@@ -776,8 +776,9 @@ govard project delete --force demo
 A project whose directory is already gone is deleted too: its containers and volumes are
 found by project name, and its domains come from the registry. A domain another registered
 project uses is left alone. If something could not be removed, the command names it and
-fails; when containers or volumes are left, the registry entry is kept so you can run the
-delete again.
+fails; when containers or volumes may be left, or you interrupt the delete, the registry
+entry is kept so you can run it again. A hosts file you may not write is only a warning:
+remove the line as root.
 
 ---
 

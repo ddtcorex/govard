@@ -80,6 +80,9 @@ func DeleteProject(ctx context.Context, projectPath string, stdout, stderr io.Wr
 	// 3b. The frontend compose project, leftover containers/networks/volumes
 	// and the rendered files under the Govard home. Matched by exact name only.
 	residueErr := cleanupProjectResidue(ctx, projectName, projectPath, profiles, stdout, stderr)
+	if err := ctx.Err(); err != nil {
+		return fmt.Errorf("project %s was not fully deleted: %w", projectName, err)
+	}
 
 	// 4. Unregister domains from proxy and hosts. Without a config the
 	// registry remembers them.
@@ -87,18 +90,28 @@ func DeleteProject(ctx context.Context, projectPath string, stdout, stderr io.Wr
 	if loadErr == nil {
 		domains = config.AllDomains()
 	} else if registered {
-		domains = append([]string{entry.Domain}, entry.ExtraDomains...)
+		domains = entry.allDomains()
 	}
-	used := domainsOfOtherProjects(projectPath)
+	used := domainsOfOtherProjects(projectPath, projectName)
 	var left []string
 	for _, domain := range domains {
-		if domain == "" || used[domain] {
+		if domain == "" {
 			continue
 		}
-		if err := proxy.UnregisterDomain(domain); err != nil {
-			left = append(left, fmt.Sprintf("proxy route for %s: %v", domain, err))
+		if used[domain] {
+			fmt.Fprintf(stdout, "Kept %s: another project uses it.\n", domain)
+			continue
 		}
-		if err := RemoveHostsEntry(domain); err != nil {
+		for _, unregister := range []func(string) error{proxy.UnregisterDomain, proxy.UnregisterSearchDomain, proxy.UnregisterRabbitMQDomain} {
+			if err := unregister(domain); err != nil {
+				left = append(left, fmt.Sprintf("proxy route for %s: %v", domain, err))
+				break
+			}
+		}
+		// A normal user cannot write the hosts file, so that alone is no failure.
+		if err := RemoveHostsEntry(domain); errors.Is(err, os.ErrPermission) {
+			fmt.Fprintf(stderr, "Warning: the hosts entry for %s is still there; remove it as root: %v\n", domain, err)
+		} else if err != nil {
 			left = append(left, fmt.Sprintf("hosts entry for %s: %v", domain, err))
 		}
 	}
@@ -129,18 +142,18 @@ func DeleteProject(ctx context.Context, projectPath string, stdout, stderr io.Wr
 }
 
 // domainsOfOtherProjects lists the domains every other registered project uses.
-func domainsOfOtherProjects(projectPath string) map[string]bool {
+// An entry with the same name is this project under another path.
+func domainsOfOtherProjects(projectPath, projectName string) map[string]bool {
 	used := map[string]bool{}
 	entries, err := ReadProjectRegistryEntries()
 	if err != nil {
 		return used
 	}
 	for _, other := range entries {
-		if normalizeProjectRegistryPath(other.Path) == normalizeProjectRegistryPath(projectPath) {
+		if normalizeProjectRegistryPath(other.Path) == normalizeProjectRegistryPath(projectPath) || other.ProjectName == projectName {
 			continue
 		}
-		used[other.Domain] = true
-		for _, domain := range other.ExtraDomains {
+		for _, domain := range other.allDomains() {
 			used[domain] = true
 		}
 	}

@@ -25,7 +25,7 @@ func deleteProjectWithoutDirectory(t *testing.T, others ...engine.ProjectRegistr
 	script := `#!/bin/sh
 case "$*" in
   *"-X POST"*) cat >> "` + postLog + `"; echo >> "` + postLog + `"; printf 200 ;;
-  *curl*) printf 'HTTP/1.1 200 OK\r\nEtag: e\r\n\r\n{"apps":{"http":{"servers":{"srv0":{"routes":[{"match":[{"host":["gone.test"]}]},{"match":[{"host":["b.gone.test"]}]}]}}}}}' ;;
+  *curl*) printf 'HTTP/1.1 200 OK\r\nEtag: e\r\n\r\n{"apps":{"http":{"servers":{"srv0":{"routes":[{"match":[{"host":["gone.test"]}]},{"match":[{"host":["b.gone.test"]}]},{"match":[{"host":["store.gone.test"]}]}]},"srv_search":{"routes":[{"match":[{"host":["gone.test"]}]}]},"srv_rabbitmq":{"routes":[{"match":[{"host":["gone.test"]}]}]}}}}}' ;;
   inspect*) echo true ;;
 esac
 `
@@ -35,13 +35,13 @@ esac
 	t.Setenv("PATH", shim+string(os.PathListSeparator)+os.Getenv("PATH"))
 
 	hostsPath := filepath.Join(t.TempDir(), "hosts")
-	if err := os.WriteFile(hostsPath, []byte("127.0.0.1 gone.test b.gone.test keep.test\n"), 0o644); err != nil {
+	if err := os.WriteFile(hostsPath, []byte("127.0.0.1 gone.test b.gone.test store.gone.test keep.test\n"), 0o644); err != nil {
 		t.Fatal(err)
 	}
 	t.Cleanup(engine.SetHostsFilePathForTest(hostsPath))
 
 	root := filepath.Join(t.TempDir(), "gone")
-	entry := engine.ProjectRegistryEntry{Path: root, ProjectName: "gone", Domain: "gone.test", ExtraDomains: []string{"b.gone.test"}}
+	entry := engine.ProjectRegistryEntry{Path: root, ProjectName: "gone", Domain: "gone.test", ExtraDomains: []string{"b.gone.test"}, StoreDomains: []string{"store.gone.test"}}
 	for _, e := range append([]engine.ProjectRegistryEntry{entry}, others...) {
 		if err := engine.UpsertProjectRegistryEntry(e); err != nil {
 			t.Fatal(err)
@@ -68,20 +68,101 @@ func TestDeleteProjectWithoutDirectoryRemovesStoredDomains(t *testing.T) {
 	if hosts != "127.0.0.1 keep.test\n" {
 		t.Fatalf("hosts = %q", hosts)
 	}
-	lines := strings.Split(strings.TrimSpace(posts), "\n")
-	if len(lines) != 2 || strings.Contains(lines[0], `"gone.test"`) || strings.Contains(lines[1], `"b.gone.test"`) {
-		t.Fatalf("both routes must be unregistered, proxy writes:\n%s", posts)
+	// One write per route: the three domains, and the search and RabbitMQ routes.
+	if n := len(strings.Split(strings.TrimSpace(posts), "\n")); n != 5 {
+		t.Fatalf("proxy written %d times, want 5:\n%s", n, posts)
 	}
 }
 
 func TestDeleteProjectKeepsADomainAnotherProjectUses(t *testing.T) {
-	_, hosts, posts := deleteProjectWithoutDirectory(t, engine.ProjectRegistryEntry{
-		Path: t.TempDir(), ProjectName: "other", Domain: "other.test", ExtraDomains: []string{"b.gone.test"},
+	output, hosts, posts := deleteProjectWithoutDirectory(t, engine.ProjectRegistryEntry{
+		Path: t.TempDir(), ProjectName: "other", Domain: "other.test", ExtraDomains: []string{"b.gone.test"}, StoreDomains: []string{"store.gone.test"},
 	})
-	if hosts != "127.0.0.1 b.gone.test keep.test\n" {
+	if hosts != "127.0.0.1 b.gone.test store.gone.test keep.test\n" {
 		t.Fatalf("hosts = %q", hosts)
 	}
-	if n := strings.Count(strings.TrimSpace(posts), "\n") + 1; n != 1 || strings.Contains(posts, `"gone.test"`) {
-		t.Fatalf("only gone.test may be unregistered, proxy writes:\n%s", posts)
+	if n := len(strings.Split(strings.TrimSpace(posts), "\n")); n != 3 {
+		t.Fatalf("only gone.test may be unregistered, proxy written %d times:\n%s", n, posts)
+	}
+	if !strings.Contains(output, "b.gone.test") {
+		t.Fatalf("the kept domain is not named:\n%s", output)
+	}
+}
+
+// A second entry with the same name is this project under another path.
+func TestDeleteProjectIgnoresAnotherEntryOfTheSameProject(t *testing.T) {
+	_, hosts, _ := deleteProjectWithoutDirectory(t, engine.ProjectRegistryEntry{
+		Path: filepath.Join(t.TempDir(), "old"), ProjectName: "gone", Domain: "gone.test",
+	})
+	if hosts != "127.0.0.1 keep.test\n" {
+		t.Fatalf("hosts = %q", hosts)
+	}
+}
+
+// registerGoneProject registers a project without a directory, with script as
+// the docker command.
+func registerGoneProject(t *testing.T, script string) (root string) {
+	t.Helper()
+	home, shim := t.TempDir(), t.TempDir()
+	t.Setenv("GOVARD_HOME_DIR", home)
+	t.Setenv("GOVARD_PROJECT_REGISTRY_PATH", filepath.Join(home, "projects.json"))
+	if err := os.WriteFile(filepath.Join(shim, "docker"), []byte("#!/bin/sh\n"+script), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	t.Setenv("PATH", shim+string(os.PathListSeparator)+os.Getenv("PATH"))
+	root = filepath.Join(t.TempDir(), "gone")
+	if err := engine.UpsertProjectRegistryEntry(engine.ProjectRegistryEntry{Path: root, ProjectName: "gone", Domain: "gone.test"}); err != nil {
+		t.Fatal(err)
+	}
+	return root
+}
+
+func TestDeleteProjectKeepsTheEntryWhenItCannotTellWhatIsLeft(t *testing.T) {
+	canceled, cancel := context.WithCancel(context.Background())
+	cancel()
+	for name, tc := range map[string]struct {
+		ctx    context.Context
+		script string
+	}{
+		"interrupted":    {canceled, "exit 0\n"},
+		"listing failed": {context.Background(), "[ \"$1 $2\" = 'volume ls' ] && exit 1\nexit 0\n"},
+	} {
+		t.Run(name, func(t *testing.T) {
+			root := registerGoneProject(t, tc.script)
+			t.Cleanup(engine.SetHostsFilePathForTest(filepath.Join(t.TempDir(), "none")))
+			out := &bytes.Buffer{}
+			if err := engine.DeleteProject(tc.ctx, root, out, out); err == nil {
+				t.Fatalf("delete reported success:\n%s", out)
+			}
+			if _, ok := engine.GetProjectRegistryEntry(root); !ok {
+				t.Fatal("the registry entry must stay so the delete can be retried")
+			}
+		})
+	}
+}
+
+// Govard cannot write /etc/hosts as a normal user, and the user may have added
+// the line by hand, as `govard try` suggests.
+func TestDeleteProjectOnlyWarnsAboutAHostsFileItMayNotWrite(t *testing.T) {
+	if os.Getuid() == 0 {
+		t.Skip("root writes any file")
+	}
+	root := registerGoneProject(t, "exit 0\n")
+	etc := t.TempDir()
+	hosts := filepath.Join(etc, "hosts")
+	if err := os.WriteFile(hosts, []byte("127.0.0.1 gone.test\n"), 0o444); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Chmod(etc, 0o555); err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = os.Chmod(etc, 0o755) })
+	t.Cleanup(engine.SetHostsFilePathForTest(hosts))
+	out := &bytes.Buffer{}
+	if err := engine.DeleteProject(context.Background(), root, out, out); err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(out.String(), "hosts entry for gone.test") {
+		t.Fatalf("the hosts line that stays is not named:\n%s", out)
 	}
 }

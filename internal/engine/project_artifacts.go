@@ -242,13 +242,10 @@ func isSymlinkedDir(path string, dirs []string) bool {
 	return false
 }
 
-func dockerListByLabel(ctx context.Context, args []string, project string) []string {
+func dockerListByLabel(ctx context.Context, args []string, project string) ([]string, error) {
 	full := append(append([]string{}, args...), "--filter", "label="+composeProjectLabel+"="+project)
 	out, err := exec.CommandContext(ctx, "docker", full...).Output()
-	if err != nil {
-		return nil
-	}
-	return strings.Fields(string(out))
+	return strings.Fields(string(out)), err
 }
 
 // ComposeProjectResourcesExist reports whether any container, network or
@@ -259,7 +256,7 @@ func ComposeProjectResourcesExist(ctx context.Context, name string) bool {
 	}
 	for _, project := range []string{name, name + "-frontend"} {
 		for _, args := range composeListArgs {
-			if len(dockerListByLabel(ctx, args, project)) > 0 {
+			if ids, _ := dockerListByLabel(ctx, args, project); len(ids) > 0 {
 				return true
 			}
 		}
@@ -291,7 +288,10 @@ func RemoveComposeProjectResources(ctx context.Context, name string, stdout, std
 			{[]string{"volume", "ls", "-q"}, []string{"volume", "rm"}},
 		}
 		for _, step := range steps {
-			ids := dockerListByLabel(ctx, step.list, project)
+			ids, err := dockerListByLabel(ctx, step.list, project)
+			if err != nil && firstErr == nil {
+				firstErr = fmt.Errorf("docker %s: %w", strings.Join(step.list, " "), err)
+			}
 			if len(ids) == 0 {
 				continue
 			}
@@ -301,7 +301,7 @@ func RemoveComposeProjectResources(ctx context.Context, name string, stdout, std
 			if err := cmd.Run(); err != nil {
 				fmt.Fprintf(stderr, "Warning: docker %s: %v\n", strings.Join(step.remove, " "), err)
 				if firstErr == nil {
-					firstErr = fmt.Errorf("docker %s: %w", strings.Join(step.remove, " "), err)
+					firstErr = fmt.Errorf("docker %s %s: %w", strings.Join(step.remove, " "), strings.Join(ids, " "), err)
 				}
 			}
 		}
@@ -370,11 +370,12 @@ func DeleteProjectByName(ctx context.Context, a ProjectArtifacts, stdout, stderr
 	return cleanupProjectResidue(ctx, a.Name, "", nil, stdout, stderr)
 }
 
-// dockerCleanupError marks containers, networks or volumes that are still there.
+// dockerCleanupError marks containers, networks or volumes that are, or may be,
+// still there.
 type dockerCleanupError struct{ err error }
 
 func (e *dockerCleanupError) Error() string {
-	return "Docker resources are left: " + e.err.Error()
+	return "Docker resources may be left: " + e.err.Error()
 }
 
 // cleanupProjectResidue is the part of a delete that works from the project
@@ -397,6 +398,9 @@ func cleanupProjectResidue(ctx context.Context, name, root string, profiles []st
 		}
 	}
 	dockerErr := RemoveComposeProjectResources(ctx, name, stdout, stderr)
+	if ctx.Err() != nil {
+		return &dockerCleanupError{ctx.Err()}
+	}
 	artifacts := CollectProjectArtifacts(name, root, profiles)
 	removed := map[string]bool{}
 	for _, path := range RemoveProjectArtifacts(artifacts, stderr) {
